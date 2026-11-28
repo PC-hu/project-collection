@@ -1,0 +1,43 @@
+<Window x:Class="QuickGloss.Presentation.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="QuickGloss 设置" Width="500" SizeToContent="Height" ResizeMode="NoResize"
+        Style="{StaticResource QuickGlossWindow}"
+        WindowStartupLocation="CenterScreen" ShowInTaskbar="False">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <Label Target="{Binding ElementName=EndpointText}" Content="API 端点" Padding="0,0,0,5"/>
+                <TextBox x:Name="EndpointText" AutomationProperties.Name="API 端点"/>
+                <Label Target="{Binding ElementName=ModelText}" Content="模型" Padding="0,0,0,5" Margin="0,12,0,0"/>
+                <TextBox x:Name="ModelText" AutomationProperties.Name="模型"/>
+                <Label Target="{Binding ElementName=KeyText}" Content="API 密钥" Padding="0,0,0,5" Margin="0,12,0,0"/>
+                <PasswordBox x:Name="KeyText" AutomationProperties.Name="API 密钥"/>
+                <TextBlock x:Name="CredentialStatus" Margin="0,5,0,0" TextWrapping="Wrap"
+                           Foreground="{StaticResource Muted}" FontSize="12"/>
+                <CheckBox x:Name="RemoveKey" Content="清除该端点已保存的密钥" Margin="0,8,0,0"/>
+                <Label Target="{Binding ElementName=Shortcut}" Content="全局快捷键" Padding="0,0,0,5" Margin="0,12,0,0"/>
+                <ComboBox x:Name="Shortcut" Width="145" HorizontalAlignment="Left" Padding="7,4"
+                          AutomationProperties.Name="全局快捷键"/>
+                <DockPanel Margin="0,12,0,5">
+                    <Button DockPanel.Dock="Right" Content="恢复默认" MinHeight="25" Padding="8,2" Click="OnResetPrompt"/>
+                    <Label Target="{Binding ElementName=PromptText}" Content="模型提示词" VerticalAlignment="Center" Padding="0"/>
+                </DockPanel>
+                <TextBox x:Name="PromptText" Height="105" AcceptsReturn="True" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto" AutomationProperties.Name="模型提示词"/>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1">
+            <TextBlock x:Name="ErrorText" Margin="0,12,0,0" TextWrapping="Wrap" Foreground="#8B302F"
+                       AutomationProperties.LiveSetting="Polite"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                <Button Content="取消" IsCancel="True" Margin="0,0,8,0"/>
+                <Button Content="保存" Style="{StaticResource Primary}" IsDefault="True" Click="OnSave"/>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Window>

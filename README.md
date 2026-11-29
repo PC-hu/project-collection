@@ -18,7 +18,7 @@ project-collection/
 
 在 Vercel 导入此 Git 仓库，**Root Directory 选择仓库根目录**，Framework Preset 选择 **Other**，Node.js 使用 22或以上。已连接 Vercel 的仓库可在现有项目中修改这些设置。根目录 `vercel.json` 指定安装命令 `npm run install:apps`、构建命令 `npm run build` 及输出目录 `dist`。Vercel 一次构建并发布整个仓库中的已注册应用。[Vercel 项目配置](https://vercel.com/docs/project-configuration/vercel-json)
 
-目前 `/` 会跳转到 `/p2p-transfer/`，房间服务使用 `/p2p-transfer/api/rooms`。Redis 凭据统一配置在这个 Vercel 项目的环境变量中，变量名见[直传部署说明](P2PTransfer/README.md#部署到-vercel)。
+首页 `/` 会跳转到 `/portal/`。直传房间服务使用 `/p2p-transfer/api/rooms`。Redis 凭据统一配置在这个 Vercel 项目的环境变量中，变量名见[直传部署说明](P2PTransfer/README.md#部署到-vercel)。
 
 ## 新增 Web 子项目
 
@@ -37,6 +37,7 @@ npm run build
 
 | 项目 | 运行方式 |
 | --- | --- |
+| [网站门户](Portal/index.html) | Vercel `/portal/`，也可直接用浏览器打开 HTML 文件，无需构建。 |
 | [QuickGloss](QuickGloss/README.md) | Windows 桌面取词助手，本地运行。 |
 | [直传](P2PTransfer/README.md) | Vercel `/p2p-transfer/`，浏览器点对点文件与文字传输。 |
 | [Codex Relay](CodexRelay/README.md) | 多 Agent 辩论与实时观测，使用本机 Codex CLI、SQLite 和 WebSocket 服务。 |

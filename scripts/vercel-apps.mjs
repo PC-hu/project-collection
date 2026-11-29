@@ -29,6 +29,7 @@ for (const { directory, slug, output } of apps) {
 if (command === 'build') {
   rmSync(dist, { recursive: true, force: true })
   mkdirSync(dist, { recursive: true })
+  cpSync(new URL('Portal/', root), new URL('portal/', dist), { recursive: true })
   for (const { directory, slug, output } of apps) {
     const source = fileURLToPath(new URL(`${directory}/${output}/`, root))
     const destination = fileURLToPath(new URL(`${slug}/`, dist))

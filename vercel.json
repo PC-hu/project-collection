@@ -5,10 +5,12 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
-    { "source": "/", "destination": "/p2p-transfer/", "permanent": false },
+    { "source": "/", "destination": "/portal/", "permanent": false },
+    { "source": "/portal", "destination": "/portal/", "permanent": true },
     { "source": "/p2p-transfer", "destination": "/p2p-transfer/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/portal/", "destination": "/portal/index.html" },
     { "source": "/p2p-transfer/api/rooms", "destination": "/api/p2p-transfer/rooms" },
     { "source": "/p2p-transfer/", "destination": "/p2p-transfer/index.html" },
     { "source": "/sw.js", "destination": "/p2p-transfer/sw.js" }

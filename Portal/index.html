@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>网站门户</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #f2f5fb;
+      color: #17243b;
+      font-family: system-ui, "Microsoft YaHei", sans-serif;
+      line-height: 1.5;
+    }
+
+    main {
+      width: min(100% - 2rem, 48rem);
+      margin: clamp(2.5rem, 12vw, 7rem) auto;
+    }
+
+    h1 {
+      margin: 0 0 1.75rem;
+      font-size: clamp(2rem, 6vw, 3.25rem);
+      line-height: 1.15;
+    }
+
+    ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+      gap: 1rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    a {
+      display: grid;
+      align-content: center;
+      gap: 0.35rem;
+      min-height: 7rem;
+      height: 100%;
+      padding: 1.25rem;
+      border: 1px solid #d7e1f0;
+      border-radius: 1rem;
+      background: #fff;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    a:hover { border-color: #567ac0; }
+    a:hover strong { text-decoration: underline; }
+    a:focus-visible { outline: 3px solid #245bb5; outline-offset: 3px; }
+    strong { font-size: 1.25rem; }
+
+    span {
+      color: #475c79;
+      font-size: 0.875rem;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>网站门户</h1>
+    <nav aria-label="网站入口">
+      <ul>
+        <li><a href="https://qr-ledger-henna.vercel.app/"><strong>QR Ledger</strong><span>qr-ledger-henna.vercel.app</span></a></li>
+        <li><a href="https://aa565627dd7cf1c3a.app.workbuddy.host/?sharecode=MSOD3GYAZZ"><strong>WorkBuddy</strong><span>aa565627dd7cf1c3a.app.workbuddy.host</span></a></li>
+        <li><a href="https://hulab.vercel.app/p2p-transfer/"><strong>直传</strong><span>hulab.vercel.app/p2p-transfer/</span></a></li>
+        <li><a href="https://www.google.com/"><strong>谷歌</strong><span>www.google.com</span></a></li>
+      </ul>
+    </nav>
+  </main>
+</body>
+</html>

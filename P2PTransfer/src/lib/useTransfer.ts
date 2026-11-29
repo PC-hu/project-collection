@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Diagnostics } from './diagnostics'
+import type { ConnectionContext, Diagnostics, FailureStage } from './diagnostics'
 import { FileTransfers, type FileActivity } from './files'
 import { decodeSignal, encodeSignal } from './offline'
 import { Peer } from './peer'
@@ -8,7 +8,7 @@ import { HttpSignaling, ROOM_TTL, SignalingError, isRoom, normalizeRoom, roomCod
 
 export type TextActivity = { id: string; direction: 'sent' | 'received'; text: string }
 export type Activity = (TextActivity | FileActivity) & { time: number }
-type Plan = { mode: 'online'; role: 'host' | 'guest'; host: Host } | { mode: 'offline'; role: 'host' | 'guest' }
+type Plan = ConnectionContext & ({ mode: 'online'; host: Host } | { mode: 'offline' })
 type Stage = 'idle' | 'preparing' | 'waiting' | 'connecting' | 'confirming' | 'connected' | 'recovering' | 'lost'
 type View = {
   stage: Stage; plan?: Plan; code?: string; confirmed?: boolean; error?: string;
@@ -30,15 +30,14 @@ export function useTransfer() {
   const [view, setView] = useState<View>({ stage: 'idle' })
   const [activity, setActivity] = useState<Activity[]>([])
   const current = useRef<Session | undefined>(undefined)
-  const lastPlan = useRef<Plan | undefined>(undefined)
 
-  function stop(reason: string, notify = false) {
+  function stop(reason: string, notify = false, failureStage?: FailureStage) {
     const session = current.current
     if (!session) return
     current.current = undefined
     session.controller.abort()
     session.files.close(reason)
-    return session.peer.close(notify, reason)
+    return session.peer.close(notify, reason, failureStage)
   }
 
   useEffect(() => () => { stop('页面已关闭。') }, [])
@@ -51,14 +50,13 @@ export function useTransfer() {
     })
   }
 
-  function lose(plan: Plan, message: string) {
-    const diagnostics = stop(message)
+  function lose(plan: Plan, message: string, failureStage = current.current?.peer.failureStage()) {
+    const diagnostics = stop(message, false, failureStage)
     setView({ stage: 'lost', plan, error: message, diagnostics })
   }
 
   function create(plan: Plan) {
     stop('连接已重置。')
-    lastPlan.current = plan
     setView({ stage: 'preparing', plan })
     const controller = new AbortController()
     const update = (patch: Partial<View>) => {
@@ -87,7 +85,7 @@ export function useTransfer() {
         if (packet?.type === 'text') add({ id: packet.id, text: packet.text, direction: 'received' })
         else if (packet) files.handle(packet)
       },
-    }, plan.mode === 'offline')
+    }, plan)
     const files = new FileTransfers(peer, add)
     const session: Session = { plan, peer, files, controller }
     current.current = session
@@ -180,7 +178,7 @@ export function useTransfer() {
           await session.peer.acceptAnswer(incoming.sdp)
           session.peer.startTimeout()
         } catch {
-          if (current.current === session) lose(session.plan, '无法应用回复信令，请重新生成配对码。')
+          if (current.current === session) lose(session.plan, '无法应用回复信令，请重新生成配对码。', 'signaling')
         }
         return
       }
@@ -208,17 +206,15 @@ export function useTransfer() {
   }
 
   function reconnect() {
-    const plan = lastPlan.current
-    if (plan?.mode === 'online' && plan.role === 'host') void startHost(plan.host)
-    else if (plan?.mode === 'online') void joinRoom(plan.host.room, true)
-    else if (plan?.role === 'host') void startOffline()
-    else setView({ stage: 'idle' })
+    const plan = view.plan
+    if (plan?.mode !== 'online') return
+    if (plan.role === 'host') void startHost(plan.host)
+    else void joinRoom(plan.host.room, true)
   }
 
   function disconnect() {
     const diagnostics = stop('已断开设备连接。', true)
-    lastPlan.current = undefined
-    setView({ stage: 'idle', diagnostics })
+    setView(previous => ({ stage: 'idle', diagnostics: diagnostics ?? previous.diagnostics }))
   }
 
   function sendText(text: string) {

@@ -4,6 +4,7 @@ export type Candidate = {
   type?: string
   protocol?: string
   address?: string
+  mdnsName?: string
   port?: number
   priority?: number
   server?: string
@@ -22,13 +23,17 @@ export type CandidatePair = {
   responses?: number
 }
 
-export type Diagnostics = {
+export type ConnectionContext = { mode: 'online' | 'offline'; role: 'host' | 'guest' }
+export type FailureStage = 'candidates' | 'signaling' | 'ice' | 'data-channel' | 'verification' | 'disconnected'
+
+export type Diagnostics = ConnectionContext & {
   started: number
   sampled: number
   closed: boolean
   servers: string[]
   states: { gathering: string; ice: string; peer: string; channel: string }
   events: { at: number; message: string }[]
+  failureStage?: FailureStage
   candidates: Candidate[]
   pairs: CandidatePair[]
   selected?: CandidatePair
@@ -57,12 +62,16 @@ function serverName(url?: string) {
   return url?.match(/^(stun[s]?|turn[s]?):(\[[\da-f:.]+\]|[\w.-]+)(:\d+)?(?=$|\?)/i)?.[0]
 }
 
+function mdnsName(address?: string) {
+  return address && /\.local\.?$/i.test(address) ? address : undefined
+}
+
 function parseCandidate(line: string, side: Candidate['side']): Candidate | undefined {
   const [foundation, component, protocol, priority, address, port, tag, type] = line.trim().split(/\s+/)
   if (!foundation.startsWith('candidate:') || component !== '1' || tag !== 'typ' || !type) return
   return {
     id: [side, foundation, protocol, priority, address, port, type].join('/'), side, type,
-    protocol: protocol.toLowerCase(), priority: Number(priority), address, port: Number(port),
+    protocol: protocol.toLowerCase(), priority: Number(priority), address, mdnsName: mdnsName(address), port: Number(port),
   }
 }
 
@@ -75,9 +84,29 @@ function matchingCandidate(candidate: Candidate, candidates: Candidate[]) {
     item.side === candidate.side && item.type === candidate.type && item.protocol === candidate.protocol &&
     item.port === candidate.port && (item.address === candidate.address ||
       (item.priority === candidate.priority && (!item.address || !candidate.address ||
-        item.address.endsWith('.local') || candidate.address.endsWith('.local')))),
+        item.mdnsName || candidate.mdnsName))),
   )
   return matches.length === 1 ? matches[0] : undefined
+}
+
+function mergeCandidates(reported: Iterable<Candidate>, signaled: Candidate[]) {
+  const candidates = new Map<string, Candidate>()
+  const matched = new Set<string>()
+  for (const candidate of reported) {
+    const fromSdp = matchingCandidate(candidate, signaled)
+    if (fromSdp) matched.add(fromSdp.id)
+    candidates.set(candidate.id, {
+      ...candidate, address: candidate.address ?? fromSdp?.address, mdnsName: candidate.mdnsName ?? fromSdp?.mdnsName,
+    })
+  }
+  for (const candidate of signaled) {
+    if (!matched.has(candidate.id)) candidates.set(candidate.id, candidate)
+  }
+  return candidates
+}
+
+function sortCandidates(candidates: Iterable<Candidate>) {
+  return [...candidates].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))
 }
 
 function pairPriority(local?: Candidate, remote?: Candidate, role?: string) {
@@ -112,15 +141,17 @@ export class ConnectionDiagnostics {
   private iceTransport?: IceTransport
   private timer?: ReturnType<typeof setInterval>
   private reading = false
+  private hasSampledStats = false
   private previousTraffic?: Traffic
   private lastPath?: Pick<Diagnostics, 'selected' | 'sampled' | 'sent' | 'received' | 'sendRate' | 'receiveRate' | 'buffered'>
 
-  constructor(private pc: RTCPeerConnection, private publish: (value: Diagnostics) => void) {
+  constructor(private pc: RTCPeerConnection, context: ConnectionContext, private publish: (value: Diagnostics) => void) {
     const started = Date.now()
     const servers = (pc.getConfiguration().iceServers ?? []).flatMap(server => server.urls)
       .flatMap(url => serverName(url) ?? [])
     this.snapshot = {
-      started, sampled: started, closed: false, servers, states: this.readStates(), candidates: [], pairs: [],
+      mode: context.mode, role: context.role, started, sampled: started, closed: false, servers,
+      states: this.readStates(), candidates: [], pairs: [],
       events: [{ at: started, message: '开始配对' }],
     }
     publish(this.snapshot)
@@ -160,6 +191,17 @@ export class ConnectionDiagnostics {
     }
   }
 
+  private signaledCandidates() {
+    return [
+      ...sdpCandidates(this.pc.localDescription?.sdp, 'local'),
+      ...sdpCandidates(this.pc.remoteDescription?.sdp, 'remote'),
+    ]
+  }
+
+  private refreshSignaledCandidates() {
+    return sortCandidates(mergeCandidates(this.snapshot.candidates, this.signaledCandidates()).values())
+  }
+
   private recordStates(states: Diagnostics['states']) {
     const names = { gathering: '收集候选', ice: 'ICE 检查', peer: '设备连接', channel: '数据通道' }
     for (const key of Object.keys(names) as (keyof typeof names)[]) {
@@ -190,28 +232,25 @@ export class ConnectionDiagnostics {
     catch { statsUnavailable = true }
     finally { this.reading = false }
     if (this.snapshot.closed) return
+    if (statsUnavailable && this.hasSampledStats) {
+      this.snapshot = { ...this.snapshot, statsUnavailable, candidates: this.refreshSignaledCandidates() }
+      this.publish(this.snapshot)
+      return
+    }
+    this.hasSampledStats = !statsUnavailable
 
     const at = Date.now()
-    const signaled = [
-      ...sdpCandidates(this.pc.localDescription?.sdp, 'local'),
-      ...sdpCandidates(this.pc.remoteDescription?.sdp, 'remote'),
-    ]
-    const candidates = new Map<string, Candidate>()
-    const matched = new Set<string>()
+    const reported: Candidate[] = []
     for (const item of records as CandidateStats[]) {
       if (item.type !== 'local-candidate' && item.type !== 'remote-candidate') continue
-      const candidate: Candidate = {
+      const address = item.address || item.ip || undefined
+      reported.push({
         id: item.id, side: item.type === 'local-candidate' ? 'local' : 'remote',
-        type: item.candidateType, protocol: item.protocol, address: item.address || item.ip || undefined,
+        type: item.candidateType, protocol: item.protocol, address, mdnsName: mdnsName(address),
         port: item.port, priority: item.priority, server: serverName(item.url), relayProtocol: item.relayProtocol,
-      }
-      const fromSdp = matchingCandidate(candidate, signaled)
-      if (fromSdp) matched.add(fromSdp.id)
-      candidates.set(item.id, { ...candidate, address: candidate.address ?? fromSdp?.address })
+      })
     }
-    for (const candidate of signaled) {
-      if (!matched.has(candidate.id)) candidates.set(candidate.id, candidate)
-    }
+    const candidates = mergeCandidates(reported, this.signaledCandidates())
 
     const transports = records.filter((item): item is TransportStats => item.type === 'transport')
     const transport = transports.find(item => item.selectedCandidatePairId) ?? transports[0]
@@ -265,7 +304,7 @@ export class ConnectionDiagnostics {
     }
     this.snapshot = {
       ...this.snapshot, statsUnavailable, selected, pairs, iceRole, dtlsState: transport?.dtlsState,
-      candidates: [...candidates.values()].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0)),
+      candidates: sortCandidates(candidates.values()),
       buffered: this.channel?.bufferedAmount,
     }
     if (selected) {
@@ -275,14 +314,15 @@ export class ConnectionDiagnostics {
     this.publish(this.snapshot)
   }
 
-  finish(reason: string) {
+  finish(reason: string, failureStage?: FailureStage) {
     if (!this.snapshot.closed) {
       clearInterval(this.timer)
       this.iceTransport?.removeEventListener('selectedcandidatepairchange', this.refresh)
       this.recordStates(this.readStates())
       // Some SDP parser errors echo the invalid input line.
       this.addEvent(reason.replace(/a=ice-(?:pwd|ufrag):\S+/gi, 'ICE 凭据已隐藏'))
-      this.snapshot = { ...this.snapshot, ...this.lastPath, closed: true }
+      const candidates = this.refreshSignaledCandidates()
+      this.snapshot = { ...this.snapshot, ...this.lastPath, candidates, failureStage, closed: true }
     }
     return this.snapshot
   }

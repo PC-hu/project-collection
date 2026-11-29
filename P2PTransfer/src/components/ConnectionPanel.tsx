@@ -11,10 +11,10 @@ export function ConnectionPanel({ transfer, open, copy }: Props) {
   const { view } = transfer
   const [mode, setMode] = useState<'online' | 'offline'>('online')
   const [room, setRoom] = useState(() => roomFrom(location.hash))
-  const [signal, setSignal] = useState('')
   const active = view.stage !== 'idle' && view.stage !== 'lost'
   const selected = active ? view.plan?.mode ?? mode : mode
   const host = view.plan?.role === 'host'
+  const retryOffline = view.stage === 'lost' && view.plan?.mode === 'offline'
   const activeRoom = view.plan?.mode === 'online' ? view.plan.host.room : undefined
   const share = activeRoom ? `${location.origin}${location.pathname}#room=${activeRoom}` : ''
 
@@ -27,7 +27,6 @@ export function ConnectionPanel({ transfer, open, copy }: Props) {
   const statuses = { idle: '未连接', preparing: '准备中', waiting: '等待配对', connecting: '连接中', confirming: '待确认', connected: '已连接', recovering: '恢复中', lost: '已断开' }
   const busy = view.stage === 'preparing' || view.stage === 'connecting' || view.stage === 'recovering'
   const kind = connectionKind(view.diagnostics?.selected)
-  function reset() { setSignal(''); transfer.disconnect() }
 
   return <section className="panel connection-panel" aria-labelledby="connection-title">
     <div className="panel-heading">
@@ -51,10 +50,16 @@ export function ConnectionPanel({ transfer, open, copy }: Props) {
     </div>}
 
     {!active && selected === 'offline' && <div className="connection-body">
-      <p className="field-hint">让两台设备连接同一个 Wi-Fi，交换二维码或配对文字。</p>
-      <button className="button primary full" onClick={transfer.startOffline}><Plus size={20} />生成离线邀请</button>
-      <div className="divider"><span>或导入另一台设备的邀请</span></div>
-      <SignalField value={signal} setValue={setSignal} submit={() => { void transfer.importSignal(signal) }} scan={() => open({ type: 'scan', offline: true })} />
+      {retryOffline ? (
+        host
+          ? <button className="button primary full" onClick={transfer.startOffline}><RotateCcw size={18} />生成新邀请</button>
+          : <p className="field-hint">导入发起端的新邀请，再将回复发给对方。</p>
+      ) : <>
+        <p className="field-hint">让两台设备连接同一个允许设备互访的 Wi-Fi，交换二维码或配对文字。</p>
+        <button className="button primary full" onClick={transfer.startOffline}><Plus size={20} />生成离线邀请</button>
+        <div className="divider"><span>或导入另一台设备的邀请</span></div>
+      </>}
+      {(!retryOffline || !host) && <SignalField submit={transfer.importSignal} scan={() => open({ type: 'scan', offline: true })} />}
     </div>}
 
     {busy && <div className="connection-body in-progress" role="status"><LoaderCircle className="spinner" size={25} /><p>{view.stage === 'recovering' ? '正在恢复已有连接…' : view.stage === 'preparing' ? '正在收集可用的网络地址…' : '正在建立设备间通道…'}</p></div>}
@@ -74,7 +79,7 @@ export function ConnectionPanel({ transfer, open, copy }: Props) {
         <button className="button secondary" onClick={() => copy(view.outgoingSignal!, '配对文字已复制')}><Copy size={16} />{host ? '复制邀请' : '复制回复'}</button>
         <button className="button secondary" onClick={() => open({ type: 'qr', value: view.outgoingSignal!, offline: true })}><QrCode size={17} />{host ? '邀请二维码' : '回复二维码'}</button>
       </div>
-      {host && <SignalField value={signal} setValue={setSignal} label="粘贴回复信令" action="导入回复" submit={() => { void transfer.importSignal(signal) }} scan={() => open({ type: 'scan', offline: true })} />}
+      {host && <SignalField label="粘贴回复信令" action="导入回复" submit={transfer.importSignal} scan={() => open({ type: 'scan', offline: true })} />}
     </div>}
 
     {view.stage === 'confirming' && <div className="connection-body">
@@ -90,18 +95,19 @@ export function ConnectionPanel({ transfer, open, copy }: Props) {
     </div>}
 
     {view.error && <p className="feedback" role="alert">{view.error}</p>}
-    {view.stage === 'lost' && <button className="button secondary full reconnect" onClick={transfer.reconnect}><RotateCcw size={16} />重新连接</button>}
+    {view.stage === 'lost' && view.plan?.mode === 'online' && selected === 'online' && <button className="button secondary full reconnect" onClick={transfer.reconnect}><RotateCcw size={16} />重新连接</button>}
     {(view.diagnostics || active) && <div className="connection-actions">
       {view.diagnostics && <button className="text-button" onClick={() => open({ type: 'diagnostics' })}><Activity size={16} />连接诊断</button>}
-      {active && <button className="text-button disconnect" onClick={reset}><Power size={16} />{view.stage === 'connected' || view.stage === 'recovering' ? '断开连接' : '取消配对'}</button>}
+      {active && <button className="text-button disconnect" onClick={transfer.disconnect}><Power size={16} />{view.stage === 'connected' || view.stage === 'recovering' ? '断开连接' : '取消配对'}</button>}
     </div>}
   </section>
 }
 
-function SignalField({ value, setValue, submit, scan, label = '粘贴邀请信令', action = '导入邀请' }: {
-  value: string; setValue: (value: string) => void; submit: () => void; scan: () => void; label?: string; action?: string;
+function SignalField({ submit, scan, label = '粘贴邀请信令', action = '导入邀请' }: {
+  submit: (value: string) => Promise<void>; scan: () => void; label?: string; action?: string;
 }) {
-  return <form className="signal-field" onSubmit={event => { event.preventDefault(); submit() }}>
+  const [value, setValue] = useState('')
+  return <form className="signal-field" onSubmit={event => { event.preventDefault(); void submit(value) }}>
     <textarea aria-label={label} placeholder={label} value={value} onChange={event => setValue(event.target.value)} maxLength={34000} rows={2} spellCheck={false} />
     <div className="two-buttons"><button type="submit" className="button secondary" disabled={!value.trim()}>{action}</button><button type="button" className="button secondary" onClick={scan}><ScanLine size={16} />扫码导入</button></div>
   </form>

@@ -8,6 +8,14 @@ const candidateTypes: Record<string, string> = {
 const pairStates: Record<string, string> = {
   frozen: '冻结', waiting: '等待检查', 'in-progress': '检查中', failed: '检查失败', succeeded: '检查通过',
 }
+const failureStages: Record<NonNullable<Diagnostics['failureStage']>, string> = {
+  candidates: '收集本机候选',
+  signaling: '交换信令',
+  ice: 'ICE 连通性检查',
+  'data-channel': '打开数据通道',
+  verification: '生成配对验证码',
+  disconnected: '数据通道打开后断线',
+}
 const bytes = (value?: number) => value === undefined ? '—' : formatBytes(value)
 const speed = (value?: number) => value === undefined ? '—' : `${formatBytes(value)}/s`
 const latency = (value?: number) => value === undefined ? '—' : `${(value * 1000).toFixed(1)} ms`
@@ -17,6 +25,7 @@ function CandidateRow({ candidate, selected }: { candidate: Candidate; selected:
   return <li className={selected ? 'diagnostics-selected' : undefined}>
     <strong>{candidateTypes[type] ?? type}{candidate.protocol && ` · ${candidate.protocol.toUpperCase()}`}{selected && ' · 已选中'}</strong>
     <code>{endpoint(candidate)}</code>
+    {candidate.mdnsName && <span>mDNS 候选{candidate.mdnsName !== candidate.address && ` · ${candidate.mdnsName}`}</span>}
     {candidate.priority !== undefined && <span>优先级 {candidate.priority}</span>}
     {candidate.server && <span>{candidate.server}{candidate.relayProtocol && ` · 到 TURN 使用 ${candidate.relayProtocol.toUpperCase()}`}</span>}
     {!candidate.server && candidate.relayProtocol && <span>到 TURN 使用 {candidate.relayProtocol.toUpperCase()}</span>}
@@ -72,7 +81,7 @@ export function ConnectionDetails({ value, copy }: { value: Diagnostics; copy: (
       <summary>候选与选路 · 本机 {local.length} / 对端 {remote.length} / 候选对 {checks.length}</summary>
       <p className="diagnostics-hint">浏览器 ICE 按优先级发起连通性检查，由主控端提名可用路径。选中标记来自浏览器报告，实际路径还取决于检查结果和浏览器的选路策略。</p>
       <p className="diagnostics-hint">ICE 角色 {role} · 服务器 {value.servers.join('、') || '未配置'}</p>
-      {value.statsUnavailable && <p className="diagnostics-hint">浏览器暂未返回连接统计，仍会显示信令中的候选。</p>}
+      {value.statsUnavailable && <p className="diagnostics-hint">浏览器暂未返回连接统计。这里显示信令中的候选和已有的统计。</p>}
       {[
         { name: '本机候选', list: local, selected: selected?.local },
         { name: '对端候选', list: remote, selected: selected?.remote },
@@ -90,6 +99,8 @@ export function ConnectionDetails({ value, copy }: { value: Diagnostics; copy: (
     <details open>
       <summary>连接时间线</summary>
       <dl className="diagnostics-stats">
+        <div><dt>配对方式 / 设备角色</dt><dd>{value.mode === 'offline' ? '离线配对' : '在线房间'} / {value.role === 'host' ? '发起端' : '接收端'}</dd></div>
+        {value.failureStage && <div><dt>失败阶段</dt><dd>{failureStages[value.failureStage]}</dd></div>}
         <div><dt>收集 / ICE 检查</dt><dd>{states.gathering} / {states.ice}</dd></div>
         <div><dt>设备连接 / 数据通道</dt><dd>{states.peer} / {states.channel}</dd></div>
         {value.dtlsState && <div><dt>DTLS</dt><dd>{value.dtlsState}</dd></div>}

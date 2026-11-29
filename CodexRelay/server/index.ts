@@ -23,7 +23,7 @@ const agent = z.object({
 const debate = z.object({
   topic: z.string().trim().min(1).max(300),
   rules: z.string().trim().max(8000),
-  rounds: z.number().int().min(1).max(30),
+  rounds: z.number().int().positive().safe().nullable(),
   provider: z.enum(['codex', 'demo']),
   quotaFloor: z.number().min(0).max(100),
   agents: z.array(agent).min(2).max(8),
@@ -64,6 +64,12 @@ app.setErrorHandler<{ statusCode?: number; message: string }>((error, request, r
 })
 
 await app.register(websocket, { options: { maxPayload: 2048 } })
+app.get('/api/settings', () => ({ config: store.settings() ?? null }))
+app.post('/api/settings', request => {
+  const config = validate(debate, request.body)
+  store.saveSettings(config)
+  return config
+})
 app.get('/api/runs', () => relay.list())
 app.post('/api/runs', (request, reply) => reply.code(201).send(relay.create(validate(debate, request.body))))
 app.get<{ Params: { id: string } }>('/api/runs/:id', request => relay.get(request.params.id))

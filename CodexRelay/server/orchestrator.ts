@@ -14,7 +14,7 @@ export const roundRobin: Schedule = {
   next({ run }) {
     const { config: { agents, rounds }, nextTurn: turn } = run
     const round = Math.floor(turn / agents.length) + 1
-    if (round <= rounds) return { agent: agents[turn % agents.length], round }
+    if (rounds === null || round <= rounds) return { agent: agents[turn % agents.length], round }
   },
 }
 

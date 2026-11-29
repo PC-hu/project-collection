@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import type { Message, Run, Snapshot } from '../shared/protocol.js'
+import type { DebateConfig, Message, Run, Snapshot } from '../shared/protocol.js'
 
 export interface AgentCheckpoint {
   id: string
@@ -27,6 +27,9 @@ export class Store {
         thread_id TEXT NOT NULL, cursor INTEGER NOT NULL,
         PRIMARY KEY(run_id, agent_id)
       );
+      CREATE TABLE IF NOT EXISTS settings (
+        id INTEGER PRIMARY KEY CHECK (id = 1), payload TEXT NOT NULL
+      );
     `)
     this.recover()
   }
@@ -34,6 +37,21 @@ export class Store {
   list(): Run[] {
     return this.db.prepare('SELECT payload FROM runs ORDER BY updated DESC').all()
       .map(row => JSON.parse(String(row.payload)) as Run)
+  }
+
+  settings(): DebateConfig | undefined {
+    const saved = this.db.prepare('SELECT payload FROM settings WHERE id = 1').get()
+    if (saved) return JSON.parse(String(saved.payload)) as DebateConfig
+    const latest = this.db.prepare(`
+      SELECT payload FROM runs ORDER BY json_extract(payload, '$.createdAt') DESC, updated DESC LIMIT 1
+    `).get()
+    return latest ? (JSON.parse(String(latest.payload)) as Run).config : undefined
+  }
+
+  saveSettings(config: DebateConfig) {
+    this.db.prepare(`
+      INSERT INTO settings VALUES (1, ?) ON CONFLICT(id) DO UPDATE SET payload=excluded.payload
+    `).run(JSON.stringify(config))
   }
 
   snapshot(id: string): Snapshot | undefined {

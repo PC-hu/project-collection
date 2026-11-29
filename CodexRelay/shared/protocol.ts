@@ -12,7 +12,7 @@ export interface AgentConfig {
 export interface DebateConfig {
   topic: string
   rules: string
-  rounds: number
+  rounds: number | null
   provider: Provider
   quotaFloor: number
   agents: AgentConfig[]

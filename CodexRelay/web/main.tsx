@@ -6,7 +6,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import type { AgentConfig, Control, LiveEvent, Message, QuotaWindow, Run, RuntimeInfo, Snapshot } from '../shared/protocol.js'
+import type { AgentConfig, Control, DebateConfig, LiveEvent, Message, QuotaWindow, Run, RuntimeInfo, Snapshot } from '../shared/protocol.js'
 import { api, useLive } from './client.js'
 import { ConfigDialog } from './config.js'
 import { clock, dateTime, effortLabel, newDraft, statusText, tones } from './display.js'
@@ -15,6 +15,7 @@ import './style.css'
 
 function App() {
   const [draft, setDraft] = useState(newDraft)
+  const [loadingSettings, setLoadingSettings] = useState(true)
   const [id, setId] = useState<string>()
   const [runs, setRuns] = useState<Run[]>([])
   const [initial, setInitial] = useState<Snapshot>()
@@ -41,7 +42,10 @@ function App() {
   const config = run?.config ?? draft
   const messages = snapshot?.messages ?? []
   const status = run?.status ?? 'ready'
-  const round = Math.min(config.rounds, Math.floor((run?.nextTurn ?? 0) / config.agents.length) + 1)
+  const round = Math.min(config.rounds ?? Infinity, Math.floor((run?.nextTurn ?? 0) / config.agents.length) + 1)
+  const roundLabel = config.rounds === null
+    ? (run ? `第 ${round} 轮 · 不限轮数` : '不限轮数')
+    : (run ? `第 ${round} / ${config.rounds} 轮` : `最多 ${config.rounds} 轮`)
   const scrollbox = useRef<HTMLDivElement>(null)
   const follow = useRef(true)
   const active = ['running', 'pausing', 'interrupting', 'ending'].includes(status)
@@ -56,12 +60,25 @@ function App() {
       .finally(() => setRefreshing(false))
   }, [])
 
+  const loadSettings = useCallback(async () => {
+    setLoadingSettings(true)
+    try {
+      const { config } = await api<{ config: DebateConfig | null }>('/api/settings')
+      setDraft(config ?? newDraft())
+    } catch (reason) {
+      setError((reason as Error).message)
+    } finally {
+      setLoadingSettings(false)
+    }
+  }, [])
+
   useEffect(() => {
     refresh()
+    void loadSettings()
     void api<Run[]>('/api/runs').then(list => {
       setRuns(current => [...current, ...list.filter(run => !current.some(item => item.id === run.id))])
     }).catch(reason => setError(reason.message))
-  }, [refresh])
+  }, [loadSettings, refresh])
 
   useEffect(() => {
     const element = scrollbox.current
@@ -71,11 +88,27 @@ function App() {
   function reset() {
     setId(undefined)
     setInitial(undefined)
-    setDraft(newDraft())
+    void loadSettings()
     setError('')
     setNote('')
     follow.current = true
     setMobilePane('discussion')
+  }
+
+  async function saveSettings(value: DebateConfig) {
+    setDraft(await api<DebateConfig>('/api/settings', value))
+    setError('')
+  }
+
+  async function toggleProvider() {
+    setBusy(true)
+    try {
+      await saveSettings({ ...draft, provider: draft.provider === 'demo' ? 'codex' : 'demo' })
+    } catch (reason) {
+      setError((reason as Error).message)
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function selectRun(runId: string) {
@@ -144,7 +177,7 @@ function App() {
     </nav>
     <div className={`layout show-${mobilePane}`}>
       <aside className="sidebar" aria-label="辩论历史">
-        <button type="button" className="button primary new-button" onClick={reset} disabled={busy}><Plus size={18} />新建辩论</button>
+        <button type="button" className="button primary new-button" onClick={reset} disabled={busy || loadingSettings}><Plus size={18} />新建辩论</button>
         <div className="sidebar-label"><History size={16} /><h2>辩论历史</h2></div>
         <div className="history-list">
           {runs.map(item => <button type="button" key={item.id} onClick={() => void selectRun(item.id)} disabled={busy}
@@ -164,7 +197,7 @@ function App() {
             <div className="breadcrumb"><MessagesSquare size={15} /> 辩论工作台 <ChevronRight size={13} /> <span>{run ? '辩论记录' : '新建辩论'}</span></div>
             <div className="title-row"><h1>{config.topic}</h1><span className={`run-pill ${status}`}><i className={`dot ${active ? 'green' : ''}`} />{statusText[status]}</span></div>
             <div className="run-info"><span><Users size={15} />{config.agents.length} 个 Agent</span><span className="meta-dot" />
-              <span><Clock3 size={15} />{run ? `第 ${round} / ${config.rounds} 轮` : `最多 ${config.rounds} 轮`}</span>
+              <span><Clock3 size={15} />{roundLabel}</span>
               {config.provider === 'demo' && <span className="demo-tag">演示模式</span>}
             </div>
             <div className="agent-strip">
@@ -172,14 +205,14 @@ function App() {
                 state={run?.activeAgent === agent.id ? '发言中' : active || status === 'paused' ? '等待' : '空闲'} />)}
             </div>
             <div className="toolbar">
-              <button className="button secondary" type="button" onClick={() => setEditing(true)} disabled={busy || (!!id && !run)}>
+              <button className="button secondary" type="button" onClick={() => setEditing(true)}
+                disabled={busy || (id ? !run : loadingSettings)}>
                 <Settings2 size={16} />{run ? '查看配置' : '辩论设置'}</button>
-              {!id && <button className="button subtle" type="button" disabled={busy}
-                onClick={() => setDraft(current => ({ ...current, provider: current.provider === 'demo' ? 'codex' : 'demo' }))}>
+              {!id && <button className="button subtle" type="button" disabled={busy || loadingSettings} onClick={() => void toggleProvider()}>
                 <Zap size={15} />{config.provider === 'demo' ? '使用 Codex' : '切换演示模式'}</button>}
               <div className="toolbar-spacer" />
               {(status === 'ready' || status === 'paused') && <button type="button" className="button primary"
-                disabled={busy || (!!id && !run)} onClick={() => void perform(status === 'paused' ? 'resume' : 'start')}>
+                disabled={busy || (id ? !run : loadingSettings)} onClick={() => void perform(status === 'paused' ? 'resume' : 'start')}>
                 <Play size={16} fill="currentColor" />{status === 'paused' ? '继续辩论' : '开始辩论'}</button>}
               {status === 'running' && <button type="button" className="button secondary" disabled={busy} onClick={() => void perform('pause')}><Pause size={16} />暂停</button>}
               {(status === 'running' || status === 'pausing') && <button type="button" className="button secondary" disabled={busy} onClick={() => void perform('interrupt')}><Square size={14} />中断发言</button>}
@@ -217,9 +250,8 @@ function App() {
       </main>
       <MetricsPanel key={id ?? 'draft'} config={config} messages={messages} runtime={runtime} quota={quota} refreshing={refreshing} refresh={refresh} />
     </div>
-    {editing && <ConfigDialog config={config} runtime={runtime} onClose={() => setEditing(false)} onSave={run ? undefined : value => {
-      setDraft(value)
-      setError('')
+    {editing && <ConfigDialog config={config} runtime={runtime} onClose={() => setEditing(false)} onSave={run ? undefined : async value => {
+      await saveSettings(value)
       setEditing(false)
     }} />}
   </div>

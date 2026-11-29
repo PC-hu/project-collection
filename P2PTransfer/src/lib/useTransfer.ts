@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Diagnostics } from './diagnostics'
 import { FileTransfers, type FileActivity } from './files'
 import { decodeSignal, encodeSignal } from './offline'
-import { Peer, type ConnectionKind } from './peer'
+import { Peer } from './peer'
 import { MAX_TEXT, readPacket } from './protocol'
 import { HttpSignaling, ROOM_TTL, SignalingError, isRoom, normalizeRoom, roomCode, sleep, token, type Host } from './signaling'
 
@@ -11,7 +12,7 @@ type Plan = { mode: 'online'; role: 'host' | 'guest'; host: Host } | { mode: 'of
 type Stage = 'idle' | 'preparing' | 'waiting' | 'connecting' | 'confirming' | 'connected' | 'recovering' | 'lost'
 type View = {
   stage: Stage; plan?: Plan; code?: string; confirmed?: boolean; error?: string;
-  kind?: ConnectionKind; outgoingSignal?: string; expires?: number;
+  diagnostics?: Diagnostics; outgoingSignal?: string; expires?: number;
 }
 type Session = { peer: Peer; controller: AbortController; files: FileTransfers; plan: Plan; id?: string }
 const signaling = new HttpSignaling(`${import.meta.env.BASE_URL}api/rooms`)
@@ -37,10 +38,10 @@ export function useTransfer() {
     current.current = undefined
     session.controller.abort()
     session.files.close(reason)
-    session.peer.close(notify)
+    return session.peer.close(notify, reason)
   }
 
-  useEffect(() => () => stop('页面已关闭。'), [])
+  useEffect(() => () => { stop('页面已关闭。') }, [])
 
   function add(item: FileActivity | TextActivity) {
     setActivity(previous => {
@@ -51,8 +52,8 @@ export function useTransfer() {
   }
 
   function lose(plan: Plan, message: string) {
-    stop(message)
-    setView({ stage: 'lost', plan, error: message })
+    const diagnostics = stop(message)
+    setView({ stage: 'lost', plan, error: message, diagnostics })
   }
 
   function create(plan: Plan) {
@@ -65,10 +66,20 @@ export function useTransfer() {
     }
     let ready = false
     const peer = new Peer({
-      open: code => update({ stage: 'confirming', code }),
-      ready: () => { ready = true; update({ stage: 'connected', outgoingSignal: undefined, expires: undefined }) },
-      state: state => update({ stage: state === 'recovering' ? 'recovering' : ready ? 'connected' : 'confirming' }),
-      kind: kind => update({ kind }),
+      open: code => {
+        peer.note('数据通道已打开，等待双方核对验证码')
+        update({ stage: 'confirming', code })
+      },
+      ready: () => {
+        ready = true
+        peer.note('双方已确认，可以传输')
+        update({ stage: 'connected', outgoingSignal: undefined, expires: undefined })
+      },
+      state: state => {
+        peer.note(state === 'recovering' ? '连接暂时中断，等待恢复' : '连接已恢复')
+        update({ stage: state === 'recovering' ? 'recovering' : ready ? 'connected' : 'confirming' })
+      },
+      diagnostics: diagnostics => update({ diagnostics }),
       end: message => { if (!controller.signal.aborted) lose(plan, message) },
       message: data => {
         if (typeof data !== 'string') { files.receive(data); return }
@@ -101,7 +112,9 @@ export function useTransfer() {
     return run({ mode: 'online', role: 'host', host }, async (session, signal) => {
       const generation = token()
       const sdp = await session.peer.offer(signal)
+      session.peer.note('正在上传房间邀请')
       await signaling.create(host, { generation, sdp }, signal)
+      session.peer.note('房间已创建，等待对端回复')
       const expires = Date.now() + ROOM_TTL * 1000
       patch(session, { stage: 'waiting', expires })
       const deadline = AbortSignal.timeout(ROOM_TTL * 1000)
@@ -111,6 +124,7 @@ export function useTransfer() {
         if (deadline.aborted && !signal.aborted) throw new Error('房间已过期，请重新连接以生成邀请。')
         throw error
       }
+      session.peer.note('已收到对端回复，正在应用候选')
       patch(session, { stage: 'connecting', expires: undefined })
       await session.peer.acceptAnswer(answer)
       session.peer.startTimeout()
@@ -126,6 +140,7 @@ export function useTransfer() {
     const host = { room, key: token() }
     return run({ mode: 'online', role: 'guest', host }, async (session, signal) => {
       patch(session, { stage: 'connecting' })
+      session.peer.note('正在读取房间邀请')
       let offer
       const deadline = Date.now() + (retry ? 25_000 : 0)
       while (!offer) {
@@ -135,8 +150,11 @@ export function useTransfer() {
           await sleep(1500, signal)
         }
       }
+      session.peer.note('已收到房间邀请，正在生成回复')
       const sdp = await session.peer.answer(offer.sdp, signal)
+      session.peer.note('正在上传配对回复')
       await signaling.answer(host, { sdp, generation: offer.generation }, signal)
+      session.peer.note('配对回复已上传')
       session.peer.startTimeout()
     })
   }
@@ -145,6 +163,7 @@ export function useTransfer() {
     return run({ mode: 'offline', role: 'host' }, async (session, signal) => {
       const id = session.id = token()
       const sdp = await session.peer.offer(signal)
+      session.peer.note('已生成离线邀请，等待导入回复')
       patch(session, { stage: 'waiting', outgoingSignal: encodeSignal({ id, type: 'offer', sdp }) })
     })
   }
@@ -157,6 +176,7 @@ export function useTransfer() {
         if (incoming.type !== 'answer' || incoming.id !== session.id) throw new Error('请导入本次配对对应的回复信令。')
         patch(session, { stage: 'connecting', error: undefined, outgoingSignal: undefined })
         try {
+          session.peer.note('已导入离线回复，正在应用候选')
           await session.peer.acceptAnswer(incoming.sdp)
           session.peer.startTimeout()
         } catch {
@@ -166,7 +186,9 @@ export function useTransfer() {
       }
       if (incoming.type !== 'offer') throw new Error('请导入发起设备生成的邀请信令。')
       await run({ mode: 'offline', role: 'guest' }, async (next, signal) => {
+        next.peer.note('已导入离线邀请，正在生成回复')
         const sdp = await next.peer.answer(incoming.sdp, signal)
+        next.peer.note('已生成离线回复，等待对端导入')
         patch(next, { stage: 'waiting', outgoingSignal: encodeSignal({ id: incoming.id, type: 'answer', sdp }) })
       })
     } catch (error) {
@@ -177,6 +199,7 @@ export function useTransfer() {
   function confirm() {
     if (!current.current) return
     try {
+      current.current.peer.note('本机已确认验证码')
       current.current.peer.confirm()
       patch(current.current, { confirmed: true })
     } catch (error) {
@@ -193,9 +216,9 @@ export function useTransfer() {
   }
 
   function disconnect() {
-    stop('已断开设备连接。', true)
+    const diagnostics = stop('已断开设备连接。', true)
     lastPlan.current = undefined
-    setView({ stage: 'idle' })
+    setView({ stage: 'idle', diagnostics })
   }
 
   function sendText(text: string) {

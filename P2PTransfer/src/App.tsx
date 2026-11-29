@@ -1,6 +1,7 @@
 import { ArrowLeftRight, Check, CircleHelp, Laptop2, LockKeyhole, ShieldCheck, Smartphone, Wifi, WifiOff } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Composer } from './components/Composer'
+import { ConnectionDetails } from './components/ConnectionDetails'
 import { ConnectionPanel, type PairModal } from './components/ConnectionPanel'
 import { History } from './components/History'
 import { Modal, ScanQr, ShowQr } from './components/PairDialog'
@@ -90,6 +91,9 @@ export default function App() {
     </Modal>}
     {modal?.type === 'scan' && <Modal title={modal.offline ? '扫描离线配对码' : '扫描房间邀请'} close={close}>
       <ScanQr complete={value => { const offline = modal.offline; close(); if (offline) void transfer.importSignal(value); else void transfer.joinRoom(value) }} />
+    </Modal>}
+    {modal?.type === 'diagnostics' && transfer.view.diagnostics && <Modal title="连接诊断" close={close} className="diagnostics-dialog">
+      <ConnectionDetails value={transfer.view.diagnostics} copy={report => { void copy(report, '诊断报告已复制') }} />
     </Modal>}
     {modal?.type === 'help' && <Modal title={manualCopy ? '手动复制' : '使用帮助'} close={close}>
       {manualCopy ? <textarea className="manual-copy" aria-label="要复制的内容" readOnly value={manualCopy} onFocus={event => event.currentTarget.select()} rows={5} /> :

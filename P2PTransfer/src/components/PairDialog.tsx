@@ -2,14 +2,14 @@ import { Camera, ChevronLeft, ChevronRight, ImagePlus, ScanLine, X } from 'lucid
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { FrameCollector, qrFrames } from '../lib/offline'
 
-export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+export function Modal({ title, close, children, className }: { title: string; close: () => void; children: ReactNode; className?: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const element = dialog.current
     element?.showModal()
     return () => element?.close()
   }, [])
-  return <dialog ref={dialog} aria-label={title} onCancel={close} onClick={event => { if (event.target === event.currentTarget) close() }}>
+  return <dialog ref={dialog} className={className} aria-label={title} onCancel={close} onClick={event => { if (event.target === event.currentTarget) close() }}>
     <div className="dialog-inner">
       <div className="dialog-head"><h2>{title}</h2><button type="button" className="icon-button" aria-label="关闭" onClick={close}><X size={20} /></button></div>
       {children}

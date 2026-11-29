@@ -1,9 +1,10 @@
-import { Cable, Check, Clock3, Copy, Globe2, Link2, LoaderCircle, Plus, Power, QrCode, RotateCcw, ScanLine, ShieldCheck, Wifi } from 'lucide-react'
+import { Activity, Cable, Check, Clock3, Copy, Globe2, Link2, LoaderCircle, Plus, Power, QrCode, RotateCcw, ScanLine, ShieldCheck, Wifi } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { connectionKind } from '../lib/diagnostics'
 import { formatRoom } from '../lib/signaling'
 import { roomFrom, type Transfer } from '../lib/useTransfer'
 
-export type PairModal = { type: 'qr'; value: string; offline: boolean } | { type: 'scan'; offline: boolean } | { type: 'help' }
+export type PairModal = { type: 'qr'; value: string; offline: boolean } | { type: 'scan'; offline: boolean } | { type: 'help' | 'diagnostics' }
 type Props = { transfer: Transfer; open: (modal: PairModal) => void; copy: (value: string, success: string) => void }
 
 export function ConnectionPanel({ transfer, open, copy }: Props) {
@@ -25,6 +26,7 @@ export function ConnectionPanel({ transfer, open, copy }: Props) {
 
   const statuses = { idle: '未连接', preparing: '准备中', waiting: '等待配对', connecting: '连接中', confirming: '待确认', connected: '已连接', recovering: '恢复中', lost: '已断开' }
   const busy = view.stage === 'preparing' || view.stage === 'connecting' || view.stage === 'recovering'
+  const kind = connectionKind(view.diagnostics?.selected)
   function reset() { setSignal(''); transfer.disconnect() }
 
   return <section className="panel connection-panel" aria-labelledby="connection-title">
@@ -83,13 +85,16 @@ export function ConnectionPanel({ transfer, open, copy }: Props) {
 
     {view.stage === 'connected' && <div className="connection-body live-connection">
       <div className="live-icon"><Wifi size={27} /></div>
-      <strong>{view.kind ?? '正在检测连接类型'}</strong>
-      <span>{view.kind === '局域网直连' ? '保持局域网连接即可继续传输' : '现在可以双向传输文字和文件'}</span>
+      <strong>{kind ?? '数据通道已连接'}</strong>
+      <span>现在可以双向传输文字和文件</span>
     </div>}
 
     {view.error && <p className="feedback" role="alert">{view.error}</p>}
     {view.stage === 'lost' && <button className="button secondary full reconnect" onClick={transfer.reconnect}><RotateCcw size={16} />重新连接</button>}
-    {active && <button className="text-button disconnect" onClick={reset}><Power size={16} />{view.stage === 'connected' || view.stage === 'recovering' ? '断开连接' : '取消配对'}</button>}
+    {(view.diagnostics || active) && <div className="connection-actions">
+      {view.diagnostics && <button className="text-button" onClick={() => open({ type: 'diagnostics' })}><Activity size={16} />连接诊断</button>}
+      {active && <button className="text-button disconnect" onClick={reset}><Power size={16} />{view.stage === 'connected' || view.stage === 'recovering' ? '断开连接' : '取消配对'}</button>}
+    </div>}
   </section>
 }
 

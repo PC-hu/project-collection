@@ -1,12 +1,12 @@
 import { sha256 } from '@noble/hashes/sha256'
+import { ConnectionDiagnostics, type Diagnostics } from './diagnostics'
 import { sleep } from './signaling'
 
-export type ConnectionKind = '局域网直连' | '公网直连' | 'TURN 中继' | '正在检测'
 type PeerEvents = {
   open: (code: string) => void
   ready: () => void
   state: (state: 'recovering' | 'restored') => void
-  kind: (kind: ConnectionKind) => void
+  diagnostics: (value: Diagnostics) => void
   end: (message: string) => void
   message: (data: string | ArrayBuffer) => void
 }
@@ -33,6 +33,7 @@ function verificationCode(local: string, remote: string) {
 
 export class Peer {
   private pc: RTCPeerConnection
+  private diagnostics: ConnectionDiagnostics
   private channel?: RTCDataChannel
   private closed = false
   private localConfirmed = false
@@ -48,6 +49,7 @@ export class Peer {
   constructor(private events: PeerEvents, offline: boolean) {
     if (!globalThis.RTCPeerConnection || !globalThis.isSecureContext) throw new Error('请在支持 WebRTC 的浏览器中通过 HTTPS 打开此页面。')
     this.pc = new RTCPeerConnection({ iceServers: offline ? [] : iceServers(), iceTransportPolicy: 'all' })
+    this.diagnostics = new ConnectionDiagnostics(this.pc, events.diagnostics)
     this.pc.ondatachannel = event => {
       if (!this.channel && event.channel.label === 'direct-v1') this.attach(event.channel)
       else event.channel.close()
@@ -64,12 +66,14 @@ export class Peer {
 
   async answer(sdp: string, signal: AbortSignal) {
     await this.pc.setRemoteDescription({ type: 'offer', sdp })
+    this.diagnostics.refresh()
     await this.pc.setLocalDescription(await this.pc.createAnswer())
     return this.gather(signal)
   }
 
-  acceptAnswer(sdp: string) {
-    return this.pc.setRemoteDescription({ type: 'answer', sdp })
+  async acceptAnswer(sdp: string) {
+    await this.pc.setRemoteDescription({ type: 'answer', sdp })
+    this.diagnostics.refresh()
   }
 
   private async gather(signal: AbortSignal) {
@@ -79,8 +83,12 @@ export class Peer {
     signal.throwIfAborted()
     const sdp = this.pc.localDescription?.sdp
     if (!sdp || !/^a=candidate:/m.test(sdp)) throw new Error('未找到可用的网络地址。请检查 Wi-Fi 或切换网络。')
+    if (this.pc.iceGatheringState !== 'complete') this.note('已达到候选收集等待上限，使用当前收集到的候选')
+    this.diagnostics.refresh()
     return sdp
   }
+
+  note(message: string) { this.diagnostics.note(message) }
 
   startTimeout() {
     if (this.opened || this.closed) return
@@ -92,6 +100,7 @@ export class Peer {
     this.channel = channel
     channel.binaryType = 'arraybuffer'
     channel.bufferedAmountLowThreshold = 256 * 1024
+    this.diagnostics.attach(channel)
     const onOpen = () => {
       if (this.opened || this.closed) return
       this.opened = true
@@ -99,7 +108,6 @@ export class Peer {
       this.responseAt = this.tickAt = Date.now()
       try { this.events.open(verificationCode(this.pc.localDescription?.sdp ?? '', this.pc.remoteDescription?.sdp ?? '')) }
       catch { this.fail('无法计算配对验证码。'); return }
-      void this.inspectPath()
       this.monitor = setInterval(() => this.checkPeer(), 5000)
     }
     channel.onopen = onOpen
@@ -130,7 +138,6 @@ export class Peer {
       return
     }
     if (!this.restoring) this.heartbeat('@ping')
-    void this.inspectPath()
   }
 
   private heartbeat(data: string) {
@@ -154,23 +161,6 @@ export class Peer {
       clearTimeout(this.timeout)
       this.events.state('restored')
     }
-  }
-
-  private async inspectPath() {
-    try {
-      const stats = await this.pc.getStats()
-      const records = [...stats.values()]
-      const transport = records.find(item => item.type === 'transport' && item.selectedCandidatePairId)
-      const pair = (transport && stats.get(transport.selectedCandidatePairId)) ?? records.find(item =>
-        item.type === 'candidate-pair' && item.state === 'succeeded' && (item.selected || item.nominated),
-      )
-      if (!pair || this.closed) return
-      const local = stats.get(pair.localCandidateId)?.candidateType
-      const remote = stats.get(pair.remoteCandidateId)?.candidateType
-      if (!local || !remote) return
-      this.events.kind(local === 'relay' || remote === 'relay' ? 'TURN 中继' :
-        local === 'host' && remote === 'host' ? '局域网直连' : '公网直连')
-    } catch { /* A browser may omit candidate statistics. */ }
   }
 
   confirm() {
@@ -214,19 +204,22 @@ export class Peer {
 
   private fail(message: string) {
     if (this.closed) return
-    this.close()
+    this.close(false, message)
     this.events.end(message)
   }
 
-  close(notify = false) {
-    if (this.closed) return
+  close(notify: boolean, reason: string) {
+    if (this.closed) return this.diagnostics.finish(reason)
     this.closed = true
     clearTimeout(this.timeout)
     clearInterval(this.monitor)
     if (notify && this.channel?.readyState === 'open') {
       try { this.send('@bye') } catch { /* The channel is closing. */ }
     }
+    // Keep the last states and measurements for diagnosis after disconnection.
+    const diagnostics = this.diagnostics.finish(reason)
     this.channel?.close()
     this.pc.close()
+    return diagnostics
   }
 }

@@ -1,0 +1,37 @@
+import { execFileSync } from 'node:child_process'
+import { accessSync, cpSync, mkdirSync, rmSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+const apps = [
+  { directory: 'P2PTransfer', slug: 'p2p-transfer', output: 'dist' },
+]
+
+const root = new URL('../', import.meta.url)
+const dist = new URL('dist/', root)
+const command = process.argv[2]
+const npm = process.env.npm_execpath
+
+if (!npm || !['install', 'build'].includes(command)) {
+  throw new Error('Run npm run install:apps or npm run build from the repository root.')
+}
+
+for (const { directory, slug, output } of apps) {
+  const cwd = new URL(`${directory}/`, root)
+  const args = command === 'install' ? ['ci', '--include=dev'] : ['run', 'build']
+  execFileSync(process.execPath, [npm, ...args], {
+    cwd,
+    stdio: 'inherit',
+    env: { ...process.env, APP_BASE_PATH: `/${slug}/` },
+  })
+  if (command === 'build') accessSync(new URL(`${output}/index.html`, cwd))
+}
+
+if (command === 'build') {
+  rmSync(dist, { recursive: true, force: true })
+  mkdirSync(dist, { recursive: true })
+  for (const { directory, slug, output } of apps) {
+    const source = fileURLToPath(new URL(`${directory}/${output}/`, root))
+    const destination = fileURLToPath(new URL(`${slug}/`, dist))
+    cpSync(source, destination, { recursive: true })
+  }
+}

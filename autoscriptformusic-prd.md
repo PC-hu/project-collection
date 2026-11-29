@@ -1,0 +1,1 @@
+<div class="btn-wrap" data-spm-anchor-id="a2o71.piaojiatransfer.0.i1.5c727d53njMFiF"><div class="btn ">接收</div></div> 页面ready后点击这个按钮 <div class="btn-wrap"><div class="btn ">接收</div></div>

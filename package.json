@@ -1,0 +1,10 @@
+{
+  "name": "project-collection",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "install:apps": "node scripts/vercel-apps.mjs install",
+    "build": "node scripts/vercel-apps.mjs build"
+  }
+}

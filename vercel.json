@@ -1,0 +1,24 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm run install:apps",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "redirects": [
+    { "source": "/", "destination": "/p2p-transfer/", "permanent": false },
+    { "source": "/p2p-transfer", "destination": "/p2p-transfer/", "permanent": true }
+  ],
+  "rewrites": [
+    { "source": "/p2p-transfer/api/rooms", "destination": "/api/p2p-transfer/rooms" },
+    { "source": "/p2p-transfer/", "destination": "/p2p-transfer/index.html" },
+    { "source": "/sw.js", "destination": "/p2p-transfer/sw.js" }
+  ],
+  "headers": [
+    { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/p2p-transfer/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
+    { "source": "/p2p-transfer/(.*)", "headers": [
+      { "key": "Referrer-Policy", "value": "no-referrer" },
+      { "key": "X-Content-Type-Options", "value": "nosniff" }
+    ] }
+  ]
+}

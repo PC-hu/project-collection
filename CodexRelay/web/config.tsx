@@ -1,6 +1,6 @@
 import { Plus, Settings2, Trash2, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import type { AgentConfig, DebateConfig, RuntimeInfo } from '../shared/protocol.js'
+import { defaultDeveloperInstructions, type AgentConfig, type DebateConfig, type RuntimeInfo } from '../shared/protocol.js'
 import { effortLabel, fallbackEfforts, newAgent, tones } from './display.js'
 
 export function ConfigDialog({ config, runtime, onSave, onClose }: {
@@ -29,6 +29,7 @@ export function ConfigDialog({ config, runtime, onSave, onClose }: {
       try {
         await onSave({
           topic: String(data.get('topic')).trim(), rules: String(data.get('rules')).trim(),
+          developerInstructions: String(data.get('developerInstructions')).trim(),
           rounds: rounds === '' ? null : Number(rounds),
           provider: data.get('provider') as DebateConfig['provider'],
           quotaFloor: Number(data.get('quotaFloor')), agents: agentsFromForm(data),
@@ -44,6 +45,9 @@ export function ConfigDialog({ config, runtime, onSave, onClose }: {
       <div className="config-body">
         <label>辩题<input name="topic" maxLength={300} defaultValue={config.topic} readOnly={readOnly} required /></label>
         <label>辩论规则<textarea name="rules" maxLength={8000} rows={3} defaultValue={config.rules} readOnly={readOnly} /></label>
+        <label>共享开发者指令<textarea name="developerInstructions" maxLength={8000} rows={3}
+          defaultValue={config.developerInstructions ?? defaultDeveloperInstructions} readOnly={readOnly} /></label>
+        {!readOnly && <small>用于每个 Agent 的开发者指令开头，留空可省略这段文字。</small>}
         <div className="config-grid">
           <label>运行时<select name="provider" defaultValue={config.provider} disabled={readOnly}><option value="codex">Codex App Server</option><option value="demo">演示运行时</option></select></label>
           <label>最大轮数<input type="number" name="rounds" min={1} defaultValue={config.rounds ?? ''}

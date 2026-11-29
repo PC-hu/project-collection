@@ -1,4 +1,4 @@
-import type { DebateConfig, RunStatus } from '../shared/protocol.js'
+import { defaultDeveloperInstructions, type DebateConfig, type RunStatus } from '../shared/protocol.js'
 
 export const statusText: Record<RunStatus, string> = {
   ready: '待开始', running: '进行中', pausing: '暂停中', paused: '已暂停',
@@ -42,6 +42,7 @@ export function newDraft(): DebateConfig {
   return {
     topic: 'AI Agent 应该优先追求自主性，还是可控性？',
     rules: '先陈述立场，再回应其他参与者。每次发言给出具体依据，指出仍待验证的问题。',
+    developerInstructions: defaultDeveloperInstructions,
     agents: [newAgent(0), newAgent(1)],
     rounds: 3,
     provider: 'codex',

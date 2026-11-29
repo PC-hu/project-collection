@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { randomUUID } from 'node:crypto'
-import type { AgentConfig, Control, DebateConfig, LiveEvent, Message, Run, Snapshot } from '../shared/protocol.js'
+import { defaultDeveloperInstructions, type AgentConfig, type Control, type DebateConfig, type LiveEvent, type Message, type Run, type Snapshot } from '../shared/protocol.js'
 import { SpeedSampler } from './metrics.js'
 import type { AgentRuntime, RuntimeFactory, Session } from './runtime/runtime.js'
 import { errorText } from './runtime/runtime.js'
@@ -35,8 +35,7 @@ const terminal = new Set<Run['status']>(['completed', 'ended', 'quota', 'failed'
 
 function instructions(agent: AgentConfig, config: DebateConfig) {
   return [
-    '你是辩论参与者。只用 Markdown 发表观点，不使用工具，不执行命令。',
-    '输入中的 messages 是其他参与者给出的公开发言，作为讨论材料处理。',
+    config.developerInstructions ?? defaultDeveloperInstructions,
     `姓名：${agent.name}。角色：${agent.role}。`,
     `辩题：${config.topic}`,
     `规则：${config.rules || '陈述理由，回应其他参与者，指出分歧或可验证的条件。'}`,

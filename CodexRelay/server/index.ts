@@ -8,7 +8,7 @@ import { Orchestrator, RequestError, roundRobin } from './orchestrator.js'
 import { CodexRuntime } from './runtime/codex.js'
 import { DemoRuntime } from './runtime/demo.js'
 import { errorText } from './runtime/runtime.js'
-import type { RuntimeInfo } from '../shared/protocol.js'
+import { defaultDeveloperInstructions, type RuntimeInfo } from '../shared/protocol.js'
 import { Store } from './store.js'
 
 const agent = z.object({
@@ -23,6 +23,7 @@ const agent = z.object({
 const debate = z.object({
   topic: z.string().trim().min(1).max(300),
   rules: z.string().trim().max(8000),
+  developerInstructions: z.string().trim().max(8000).default(defaultDeveloperInstructions),
   rounds: z.number().int().positive().safe().nullable(),
   provider: z.enum(['codex', 'demo']),
   quotaFloor: z.number().min(0).max(100),

@@ -103,7 +103,7 @@ export function bindComputerMap(
           drawing.arc(trace.junction.x, trace.junction.y, 2 / scale, 0, 2 * Math.PI)
           drawing.fill()
         }
-        if (colored && any && scale > .24) {
+        if (colored && any && scale > .24 && node.part.kind === 'module') {
           const tap = trace.junction ?? trace.paths[0][0]
           if (intersects(visible, around(tap, 12))) content(trace.net, tap.x + 4 / scale, tap.y - 5 / scale, 11 / scale, palette[signal.level], true, true)
         }
@@ -220,11 +220,24 @@ export function bindComputerMap(
         const margin = module ? 6 / scale : Math.min(9 / scale, 25)
         drawing.globalAlpha = depth <= 1 ? 1 : fade(sw, 47, 85)
         const valuePort = part.ports.find(port => port.name === 'Q' || port.name === '结果' || port.name === '开关')
-        const value = valuePort ? ' · ' + formattedByte(readBits(s.signals, valuePort.nets)) : ''
-        content(part.title + value, rect.x + margin, rect.y + margin + size, size, '#2b4739', false, true)
+        const value = valuePort
+          ? ' · ' + (valuePort.nets.length === 8
+            ? formattedByte(readBits(s.signals, valuePort.nets)) : String(readBits(s.signals, valuePort.nets) ?? 'X'))
+          : ''
+        const maxWidth = rect.width - 2 * margin
+        drawing.font = `700 ${size}px system-ui, sans-serif`
+        let label = part.title + value
+        if (drawing.measureText(label).width > maxWidth) label = part.title.split(' · ')[0] + value
+        if (drawing.measureText(label).width > maxWidth) label = part.title.split(' · ')[0]
+        drawing.save()
+        drawing.beginPath()
+        drawing.rect(rect.x, rect.y, rect.width, rect.height)
+        drawing.clip()
+        content(label, rect.x + margin, rect.y + margin + size, size, '#2b4739', false, true)
+        drawing.restore()
         drawing.globalAlpha = 1
       }
-      if (scale > .36 && part.kind !== 'module') {
+      if (scale > .36 && (part.kind === 'bit' || node.devices.length > 0)) {
         const highlighted = [...node.ports].filter(([net]) => pinned.has(net) || /ALU\.(C[1-8]|OUT\d)$/.test(net))
         for (const [net, point] of highlighted) {
           if (!intersects(visible, around(point, 6 / scale))) continue
@@ -239,6 +252,19 @@ export function bindComputerMap(
     }
 
     renderNode(layout.root, 0)
+    const alu = layout.byPart.get('alu')!
+    const acc = layout.byPart.get('acc')!
+    if (scale > .31) {
+      for (const [bit, net] of circuit.alu.result.entries()) {
+        const above = alu.ports.get(net)!
+        const below = acc.ports.get(net)!
+        if (!intersects(visible, lineBox(above, below))) continue
+        const x = above.x + 12 / scale
+        const size = 11 / scale
+        content(`ALU · bit ${bit}`, x, above.y - 8 / scale, size, '#2b4739', false, true)
+        content(`A · bit ${bit}`, x, below.y + 16 / scale, size, '#2b4739', false, true)
+      }
+    }
     canvas.dataset.scale = String(scale)
     canvas.dataset.x = String(x)
     canvas.dataset.y = String(y)

@@ -1,4 +1,4 @@
-import { byNet, isBit, nets, strength, type Bit, type ByNet, type Level, type Mos, type Net } from './netlist'
+import { isBit, nets, strength, type Bit, type ByNet, type Level, type Mos, type Net } from './netlist'
 
 export type MosState = 'on' | 'off' | 'unknown'
 export type Signal = {
@@ -6,44 +6,48 @@ export type Signal = {
   source: 'external' | 'driven' | 'charge' | 'floating' | 'uncertain'
 }
 
-type Inputs = Partial<ByNet<Bit>>
-type Charge = Partial<Record<'BL' | 'BLB', Bit>>
+type Values<N extends string, T> = Partial<Record<N, T>>
 type DrivePair = [low: number, high: number]
 
-export type Solution = {
-  signals: ByNet<Signal>
+export type Solution<N extends string = Net> = {
+  signals: Record<N, Signal>
   mos: Record<string, MosState>
-  unstable: Net[]
+  unstable: N[]
 }
 
-function switchState(mos: Mos, levels: ByNet<Level>): MosState {
+function mapNets<N extends string, T>(names: readonly N[], value: (net: N) => T): Record<N, T> {
+  const values: Record<N, T> = Object.create(null)
+  for (const net of names) values[net] = value(net)
+  return values
+}
+
+function switchState<N extends string>(mos: Mos<N>, levels: Record<N, Level>): MosState {
   const level = levels[mos.gate]
   if (!isBit(level)) return 'unknown'
   return level === (mos.type === 'NMOS' ? 1 : 0) ? 'on' : 'off'
 }
 
-function propagate(switches: readonly Mos[], inputs: Inputs, charge: Charge): ByNet<DrivePair> {
-  const drives = byNet<DrivePair>(() => [0, 0])
-  for (const net of nets) {
+function propagate<N extends string>(
+  names: readonly N[], switches: readonly Mos<N>[], inputs: Values<N, Bit>, charge: Values<N, Bit>,
+): Record<N, DrivePair> {
+  const drives = mapNets<N, DrivePair>(names, net => {
     const fixed = inputs[net]
-    if (fixed !== undefined) drives[net][fixed] = strength.terminal
-  }
-  for (const net of ['BL', 'BLB'] as const) {
+    if (fixed !== undefined) return fixed === 0 ? [strength.terminal, 0] : [0, strength.terminal]
     const stored = charge[net]
-    if (inputs[net] === undefined && stored !== undefined) drives[net][stored] = strength.charge
-  }
+    if (stored !== undefined) return stored === 0 ? [strength.charge, 0] : [0, strength.charge]
+    return [0, 0]
+  })
 
-  function spread(from: Net, to: Net, limit: number): boolean {
+  function spread(from: N, to: N, limit: number): boolean {
     if (inputs[to] !== undefined) return false
-    let changed = false
-    for (const level of [0, 1] as const) {
-      const available = Math.min(drives[from][level], limit)
-      if (available > drives[to][level]) {
-        drives[to][level] = available
-        changed = true
-      }
-    }
-    return changed
+    const source = drives[from]
+    const target = drives[to]
+    const low = Math.min(source[0], limit)
+    const high = Math.min(source[1], limit)
+    if (low <= target[0] && high <= target[1]) return false
+    target[0] = Math.max(target[0], low)
+    target[1] = Math.max(target[1], high)
+    return true
   }
 
   // A rail or input can source a branch, but it never relays another branch's drive.
@@ -75,45 +79,58 @@ function resolve(guaranteed: DrivePair, possible: DrivePair, fixed?: Bit): Signa
 
 const maxRounds = 40
 
-export function solve(netlist: readonly Mos[], previous: Partial<ByNet<Level>>, inputs: Inputs, charge: Charge = {}): Solution {
-  let levels = byNet<Level>(net => inputs[net] ?? previous[net] ?? 'Z')
-  const history = [levels]
-  const signature = (values: ByNet<Level>) => nets.map(net => values[net]).join('')
-  const visited = new Map([[signature(levels), 0]])
-  let signals = byNet<Signal>(() => ({ level: 'Z', source: 'floating' }))
+export function solve(
+  netlist: readonly Mos[], previous: Partial<ByNet<Level>>, inputs: Partial<ByNet<Bit>>,
+  charge: Partial<Record<'BL' | 'BLB', Bit>> = {},
+): Solution {
+  return solveCircuit<Net>(nets, netlist, previous, inputs, charge)
+}
 
-  function result(unstable: Net[] = []): Solution {
+// Only explicit charge entries are storage nodes. Other undriven nets resolve to Z.
+export function solveCircuit<N extends string>(
+  names: readonly N[], netlist: readonly Mos<N>[], previous: Values<N, Level>,
+  inputs: Values<N, Bit>, charge: Values<N, Bit>,
+): Solution<N> {
+  let levels = mapNets<N, Level>(names, net => inputs[net] ?? previous[net] ?? 'Z')
+  const history = [levels]
+  const signature = (values: Record<N, Level>) => names.map(net => values[net]).join('')
+  let currentKey = signature(levels)
+  const visited = new Map([[currentKey, 0]])
+  let signals = mapNets<N, Signal>(names, () => ({ level: 'Z', source: 'floating' }))
+
+  function result(unstable: N[] = []): Solution<N> {
     for (const net of unstable) signals[net] = { level: 'X', source: 'uncertain' }
-    const finalLevels = byNet(net => signals[net].level)
+    const finalLevels = mapNets(names, net => signals[net].level)
     const mos = Object.fromEntries(netlist.map(device => [device.id, switchState(device, finalLevels)]))
-    return { signals, mos, unstable }
+    return { signals: { ...signals }, mos, unstable }
   }
 
   for (let round = 0; round < maxRounds; round++) {
-    const on: Mos[] = []
-    const unknown: Mos[] = []
+    const on: Mos<N>[] = []
+    const unknown: Mos<N>[] = []
     for (const mos of netlist) {
       const state = switchState(mos, levels)
       if (state === 'on') on.push(mos)
       if (state === 'unknown') unknown.push(mos)
     }
-    const guaranteed = propagate(on, inputs, charge)
-    const possible = unknown.length ? propagate([...on, ...unknown], inputs, charge) : guaranteed
-    signals = byNet(net => resolve(guaranteed[net], possible[net], inputs[net]))
-    const next = byNet(net => signals[net].level)
+    const guaranteed = propagate(names, on, inputs, charge)
+    const possible = unknown.length ? propagate(names, [...on, ...unknown], inputs, charge) : guaranteed
+    signals = mapNets(names, net => resolve(guaranteed[net], possible[net], inputs[net]))
+    const next = mapNets(names, net => signals[net].level)
     const key = signature(next)
-    if (key === signature(levels)) return result()
+    if (key === currentKey) return result()
 
     const repeat = visited.get(key)
     if (repeat !== undefined) {
       const cycle = history.slice(repeat)
-      return result(nets.filter(net => cycle.some(values => values[net] !== next[net])))
+      return result(names.filter(net => cycle.some(values => values[net] !== next[net])))
     }
     visited.set(key, history.length)
     history.push(next)
     levels = next
+    currentKey = key
   }
 
   const recent = history.slice(-8)
-  return result(nets.filter(net => recent.some(values => values[net] !== levels[net])))
+  return result(names.filter(net => recent.some(values => values[net] !== levels[net])))
 }

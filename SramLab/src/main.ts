@@ -1,19 +1,14 @@
 import './style.css'
 import { bindCamera } from './camera'
+import { board } from './layout'
+import { bindPlayback, element } from './lab-controls'
+import { mountMemoryLab } from './memory-ui'
 import { createExperiment, type Command, type Operation } from './experiment'
 import type { Mos, Net, Row } from './netlist'
 import { buildSchematic, sourceText, stateText } from './schematic'
 
-function element<T extends Element>(selector: string): T {
-  const node = document.querySelector<T>(selector)
-  if (!node) throw new Error(`Missing element ${selector}`)
-  return node
-}
-
 const experiment = createExperiment()
 let command: Command = { row: 0, operation: 'write-1' }
-let playing = false
-let timer: number | undefined
 let probe: Net | null = null
 let selectedMos: Mos | null = null
 
@@ -60,10 +55,11 @@ bindCamera(svg, schematic.world, {
   plus: element<HTMLButtonElement>('#zoom-in'),
   home: element<HTMLButtonElement>('#zoom-home'),
   readout: element<HTMLOutputElement>('#zoom-level'),
-}, schematic.setScale)
+}, board, schematic.setScale)
 
 function render() {
   const snapshot = experiment.snapshot
+  const { playing } = playback
   const failed = snapshot.unstable.length > 0
   rowField.disabled = operationField.disabled = snapshot.busy || failed
   nextButton.disabled = playing || failed
@@ -122,18 +118,10 @@ function render() {
   schematic.update(snapshot, probe, selectedMos)
 }
 
-function stop() {
-  window.clearTimeout(timer)
-  timer = undefined
-  playing = false
-}
-
-function advance() {
+const playback = bindPlayback(nextButton, playButton, () => {
   const snapshot = experiment.advance(command)
-  if (snapshot.unstable.length || !snapshot.busy) stop()
-  if (playing) timer = window.setTimeout(advance, 760)
-  render()
-}
+  return snapshot.unstable.length === 0 && snapshot.busy
+}, render)
 
 for (const button of rows) button.addEventListener('click', () => {
   command = { ...command, row: Number(button.dataset.row) as Row }
@@ -143,18 +131,8 @@ for (const button of operations) button.addEventListener('click', () => {
   command = { ...command, operation: button.dataset.operation as Operation }
   render()
 })
-nextButton.addEventListener('click', advance)
-playButton.addEventListener('click', () => {
-  if (playing) {
-    stop()
-    render()
-  } else {
-    playing = true
-    advance()
-  }
-})
 element('#reset').addEventListener('click', () => {
-  stop()
+  playback.stop()
   experiment.reset()
   render()
 })
@@ -168,3 +146,23 @@ element('#clear-device').addEventListener('click', () => {
 })
 
 render()
+
+const teachingLab = element<HTMLElement>('#teaching-lab')
+const memoryPanel = element<HTMLElement>('#memory-lab')
+const teachingMode = element<HTMLButtonElement>('#mode-teaching')
+const memoryMode = element<HTMLButtonElement>('#mode-memory')
+let memoryLab: ReturnType<typeof mountMemoryLab> | undefined
+
+function showMemory(enabled: boolean) {
+  playback.stop()
+  render()
+  teachingLab.hidden = enabled
+  memoryPanel.hidden = !enabled
+  teachingMode.setAttribute('aria-pressed', String(!enabled))
+  memoryMode.setAttribute('aria-pressed', String(enabled))
+  if (enabled) memoryLab ??= mountMemoryLab()
+  else memoryLab?.pause()
+}
+
+teachingMode.addEventListener('click', () => showMemory(false))
+memoryMode.addEventListener('click', () => showMemory(true))

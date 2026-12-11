@@ -1,9 +1,10 @@
-import { board } from './layout'
-
 type Camera = { scale: number; x: number; y: number }
 type Controls = { minus: HTMLButtonElement; plus: HTMLButtonElement; home: HTMLButtonElement; readout: HTMLOutputElement }
 
-export function bindCamera(svg: SVGSVGElement, world: SVGGElement, controls: Controls, setScale: (scale: number) => void) {
+export function bindCamera(
+  svg: SVGSVGElement, world: SVGGElement, controls: Controls,
+  board: { width: number; height: number }, setScale: (scale: number) => void = () => {},
+) {
   const margin = 18
   let size = { width: 0, height: 0 }
   let fit: Camera = { scale: 1, x: 0, y: 0 }
@@ -121,4 +122,5 @@ export function bindCamera(svg: SVGSVGElement, world: SVGGElement, controls: Con
 
   new ResizeObserver(resize).observe(svg)
   resize()
+  return { home }
 }

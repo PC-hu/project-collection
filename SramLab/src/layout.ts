@@ -1,13 +1,13 @@
-import { cellNets, netlist, type Mos, type Net, type Row } from './netlist'
+import { cellNets, netlist, type Mos, type Net, type cellRoles } from './netlist'
 
 export type Point = readonly [x: number, y: number]
 type Facing = 'left' | 'right' | 'up' | 'down'
 type Pin = 'a' | 'b' | 'gate'
 type Label = { at: Point; text: string; anchor?: 'start' | 'middle' | 'end' }
 
-export type Device = { mos: Mos; at: Point; facing: Facing; label: Label }
-type Trace = { net: Net; path: readonly Point[]; overview: boolean }
-type Terminal = { net: Net; at: Point; overview: boolean }
+export type Device<N extends string = Net> = { mos: Mos<N>; at: Point; facing: Facing; label: Label }
+type Trace<N extends string> = { net: N; path: readonly Point[]; overview: boolean }
+type Terminal<N extends string> = { net: N; at: Point; overview: boolean }
 
 export const board = { width: 1064, height: 644 }
 export const modules = [
@@ -26,29 +26,6 @@ export const cellFrames = [
   { row: 1, x: 500, y: 365, width: 505, height: 248 },
 ] as const
 
-export const traces: Trace[] = []
-export const junctions: Terminal[] = []
-export const tags: Terminal[] = []
-export const devices: Device[] = []
-
-const parts = new Map(netlist.map(mos => [mos.id, mos]))
-
-function trace(net: Net, ...path: Point[]) {
-  traces.push({ net, path, overview: false })
-}
-
-function bus(net: Net, ...path: Point[]) {
-  traces.push({ net, path, overview: true })
-}
-
-function junction(net: Net, x: number, y: number, overview = false) {
-  junctions.push({ net, at: [x, y], overview })
-}
-
-function tag(net: Net, x: number, y: number, overview = false) {
-  tags.push({ net, at: [x, y], overview })
-}
-
 const ports: Record<Facing, Record<Pin, Point>> = {
   left: { a: [0, -20], b: [0, 20], gate: [-24, 0] },
   right: { a: [0, -20], b: [0, 20], gate: [24, 0] },
@@ -56,22 +33,46 @@ const ports: Record<Facing, Record<Pin, Point>> = {
   down: { a: [-20, 0], b: [20, 0], gate: [0, 24] },
 }
 
-export function terminal(device: Device, pin: Pin): Point {
+export function terminal(device: Device<string>, pin: Pin): Point {
   const [dx, dy] = ports[device.facing][pin]
   return [device.at[0] + dx, device.at[1] + dy]
 }
 
-function place(id: string, at: Point, facing: Facing, label: Label): Device {
-  const mos = parts.get(id)
-  if (!mos) throw new Error(`No MOS for diagram placement ${id}`)
-  const device = { mos, at, facing, label }
-  devices.push(device)
-  return device
+export type CircuitGeometry<N extends string> = {
+  traces: readonly Trace<N>[]
+  junctions: readonly Terminal<N>[]
+  tags: readonly Terminal<N>[]
+  devices: readonly Device<N>[]
 }
 
-function lead(device: Device, pin: Pin, ...route: Point[]) {
-  trace(device.mos[pin], terminal(device, pin), ...route)
+export function circuitLayout<N extends string>(parts: ReadonlyMap<string, Mos<N>>) {
+  const traces: Trace<N>[] = []
+  const junctions: Terminal<N>[] = []
+  const tags: Terminal<N>[] = []
+  const devices: Device<N>[] = []
+
+  return {
+    traces, junctions, tags, devices,
+    trace(net: N, ...path: Point[]) { traces.push({ net, path, overview: false }) },
+    bus(net: N, ...path: Point[]) { traces.push({ net, path, overview: true }) },
+    junction(net: N, x: number, y: number, overview = false) { junctions.push({ net, at: [x, y], overview }) },
+    tag(net: N, x: number, y: number, overview = false) { tags.push({ net, at: [x, y], overview }) },
+    place(id: string, at: Point, facing: Facing, label: Label): Device<N> {
+      const mos = parts.get(id)
+      if (!mos) throw new Error(`No MOS for diagram placement ${id}`)
+      const device = { mos, at, facing, label }
+      devices.push(device)
+      return device
+    },
+    lead(device: Device<N>, pin: Pin, ...route: Point[]) {
+      traces.push({ net: device.mos[pin], path: [terminal(device, pin), ...route], overview: false })
+    },
+  }
 }
+
+export const teachingLayout = circuitLayout(new Map(netlist.map(mos => [mos.id, mos])))
+export const { traces, junctions, tags, devices } = teachingLayout
+const { trace, bus, junction, tag, place, lead } = teachingLayout
 
 const bl = 374
 const blb = 414
@@ -178,13 +179,18 @@ junction('DOUT', 321, 550)
 trace('DOUT', [321, 550], [348, 550])
 tag('DOUT', 340, 550)
 
-function drawCell(row: Row, y: number) {
-  const { word, q, qb } = cellNets[row]
-  const id = `R${row}_`
-  const left = 635
-  const right = 873
-  const leftAccess = 553
-  const rightAccess = 954
+export function drawCell<N extends string>(
+  layout: ReturnType<typeof circuitLayout<N>>, id: (role: typeof cellRoles[number]) => string, x: number, y: number,
+  { word, q, qb, bl, blb, vdd, gnd }: { word: N; q: N; qb: N; bl: N; blb: N; vdd: N; gnd: N },
+  labelLift = 0,
+) {
+  const { trace, bus, junction, tag, place, lead } = layout
+  const left = x + 135
+  const right = x + 373
+  const leftAccess = x + 53
+  const rightAccess = x + 454
+  const arrayBl = x - 20
+  const arrayBlb = x + 528
   const pY = y + 108
   const nY = y + 204
   const qY = y + 151
@@ -192,38 +198,43 @@ function drawCell(row: Row, y: number) {
   const vddY = y + 74
   const gndY = y + 234
 
-  const pq = place(`${id}P_Q`, [left, pY], 'right', { at: [left - 12, pY + 4], text: 'P_Q', anchor: 'end' })
-  const nq = place(`${id}N_Q`, [left, nY], 'right', { at: [left - 12, nY + 4], text: 'N_Q', anchor: 'end' })
-  const pqb = place(`${id}P_QB`, [right, pY], 'left', { at: [right + 12, pY + 4], text: 'P_QB' })
-  const nqb = place(`${id}N_QB`, [right, nY], 'left', { at: [right + 12, nY + 4], text: 'N_QB' })
-  const aq = place(`${id}A_Q`, [leftAccess, qY], 'up', { at: [leftAccess, qY + 29], text: 'A_Q', anchor: 'middle' })
-  const aqb = place(`${id}A_QB`, [rightAccess, qY], 'up', { at: [rightAccess, qY + 29], text: 'A_QB', anchor: 'middle' })
+  const pq = place(id('P_Q'), [left, pY], 'right', { at: [left - 12, pY + 4], text: 'P_Q', anchor: 'end' })
+  const nq = place(id('N_Q'), [left, nY], 'right', { at: [left - 12, nY + 4], text: 'N_Q', anchor: 'end' })
+  const pqb = place(id('P_QB'), [right, pY], 'left', { at: [right + 12, pY + 4], text: 'P_QB' })
+  const nqb = place(id('N_QB'), [right, nY], 'left', { at: [right + 12, nY + 4], text: 'N_QB' })
+  const aq = place(id('A_Q'), [leftAccess, qY], 'up', { at: [leftAccess, qY + 29], text: 'A_Q', anchor: 'middle' })
+  const aqb = place(id('A_QB'), [rightAccess, qY], 'up', { at: [rightAccess, qY + 29], text: 'A_QB', anchor: 'middle' })
 
   lead(pq, 'a', [left, vddY], [right, vddY], terminal(pqb, 'a'))
   lead(nq, 'b', [left, gndY], [right, gndY], terminal(nqb, 'b'))
-  tag('VDD', 754, vddY)
-  tag('GND', 754, gndY)
+  tag(vdd, x + 254, vddY)
+  tag(gnd, x + 254, gndY)
   lead(pq, 'b', terminal(nq, 'a'))
   lead(pqb, 'b', terminal(nqb, 'a'))
 
-  bus('BL', [arrayBl, qY], terminal(aq, 'a'))
-  bus('BLB', [arrayBlb, qY], terminal(aqb, 'b'))
-  junction('BL', arrayBl, qY, true)
-  junction('BLB', arrayBlb, qY, true)
+  bus(bl, [arrayBl, qY], terminal(aq, 'a'))
+  bus(blb, [arrayBlb, qY], terminal(aqb, 'b'))
+  junction(bl, arrayBl, qY, true)
+  junction(blb, arrayBlb, qY, true)
   lead(aq, 'b', [left, qY])
   lead(aqb, 'a', [right, qY])
   junction(q, left, qY)
   junction(qb, right, qY)
-  tag(q, 601, qY)
-  tag(qb, 912, qY)
+  for (const [storage, labelX] of [[q, x + 101], [qb, x + 412]] as const) {
+    if (labelLift) {
+      trace(storage, [labelX, qY], [labelX, qY - labelLift])
+      junction(storage, labelX, qY)
+    }
+    tag(storage, labelX, qY - labelLift)
+  }
 
-  bus(word, [511, wordY], [rightAccess, wordY], terminal(aqb, 'gate'))
+  bus(word, [x + 11, wordY], [rightAccess, wordY], terminal(aqb, 'gate'))
   bus(word, [leftAccess, wordY], terminal(aq, 'gate'))
   junction(word, leftAccess, wordY, true)
-  tag(word, 526, wordY, true)
+  tag(word, x + 26, wordY, true)
 
-  const feedbackLeft = 703
-  const feedbackRight = 804
+  const feedbackLeft = x + 203
+  const feedbackRight = x + 304
   const qTurn = qY + 20
   const qbTurn = qY - 16
   lead(pq, 'gate', [feedbackLeft, pY], [feedbackLeft, nY], terminal(nq, 'gate'))
@@ -236,4 +247,8 @@ function drawCell(row: Row, y: number) {
   junction(q, feedbackRight, qTurn)
 }
 
-for (const { row, y } of cellFrames) drawCell(row, y)
+for (const { row, x, y } of cellFrames) {
+  drawCell(teachingLayout, role => `R${row}_${role}`, x, y, {
+    ...cellNets[row], bl: 'BL', blb: 'BLB', vdd: 'VDD', gnd: 'GND',
+  })
+}

@@ -83,7 +83,7 @@ export function solve(
   netlist: readonly Mos[], previous: Partial<ByNet<Level>>, inputs: Partial<ByNet<Bit>>,
   charge: Partial<Record<'BL' | 'BLB', Bit>> = {},
 ): Solution {
-  return solveCircuit<Net>(nets, netlist, previous, inputs, charge)
+  return solveCircuit<Net>(nets, netlist, previous, inputs, { BL: charge.BL, BLB: charge.BLB })
 }
 
 // Only explicit charge entries are storage nodes. Other undriven nets resolve to Z.

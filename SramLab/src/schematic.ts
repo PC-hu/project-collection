@@ -1,11 +1,11 @@
 import type { Snapshot } from './experiment'
-import { blocks, cellFrames, devices, junctions, modules, tags, traces } from './layout'
+import { blocks, cellFrames, modules, teachingLayout, type CircuitGeometry } from './layout'
 import { cellNets, nets, type Mos, type Net } from './netlist'
 import type { MosState, Signal } from './solver'
 
 const svgNamespace = 'http://www.w3.org/2000/svg'
 
-function add<K extends keyof SVGElementTagNameMap>(
+export function add<K extends keyof SVGElementTagNameMap>(
   parent: SVGElement, element: K, attrs: Record<string, string | number> = {}, content?: string,
 ): SVGElementTagNameMap[K] {
   const node = document.createElementNS(svgNamespace, element)
@@ -45,8 +45,38 @@ export function buildSchematic(svg: SVGSVGElement, selectNet: (net: Net) => void
     return { row, value, text }
   })
 
+  const parts = buildCircuitParts(world, nets, teachingLayout, selectNet, selectMos)
+
+  function update(snapshot: Snapshot, probe: Net | null, selected: Mos | null) {
+    parts.update(snapshot, probe, selected)
+    for (const { row, value, text } of cellValues) {
+      const level = String(snapshot.signals[cellNets[row].q].level)
+      value.dataset.level = level
+      text.textContent = level
+    }
+  }
+
+  let detailVisible: boolean | undefined
+  function setScale(scale: number) {
+    const clamp = (value: number) => Math.min(1, Math.max(0, value))
+    svg.style.setProperty('--detail', String(clamp((scale - 0.38) / 0.86)))
+    svg.style.setProperty('--labels', String(clamp((scale - 0.98) / 0.5)))
+    const visible = scale >= 0.58
+    if (visible === detailVisible) return
+    detailVisible = visible
+    svg.dataset.detail = String(visible)
+    parts.setDetail(visible)
+  }
+
+  return { world, update, setScale }
+}
+
+export function buildCircuitParts<N extends string>(
+  world: SVGGElement, names: readonly N[], { traces, junctions, tags, devices }: CircuitGeometry<N>,
+  selectNet: (net: N) => void, selectMos: (mos: Mos<N>) => void,
+) {
   const wireLayer = add(world, 'g')
-  const netsInView = nets.map(net => {
+  const netsInView = names.map(net => {
     const paths = traces.filter(trace => trace.net === net)
     const group = add(wireLayer, 'g', { class: 'net', 'data-net': net, role: 'button' })
     for (const { path, overview } of paths) {
@@ -95,18 +125,21 @@ export function buildSchematic(svg: SVGSVGElement, selectNet: (net: Net) => void
     if (!part) return
     const device = deviceViews.find(({ group }) => group === part)
     if (device) selectMos(device.mos)
-    else selectNet(part.dataset.net as Net)
+    else selectNet(part.dataset.net as N)
   }
 
-  svg.addEventListener('click', event => select(event.target))
-  svg.addEventListener('keydown', event => {
-    if (event.target !== svg && (event.key === 'Enter' || event.key === ' ')) {
+  world.addEventListener('click', event => select(event.target))
+  world.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault()
       select(event.target)
     }
   })
 
-  function update(snapshot: Snapshot, probe: Net | null, selected: Mos | null) {
+  function update(
+    snapshot: { signals: Readonly<Record<N, Signal>>; mos: Readonly<Record<string, MosState>> },
+    probe: N | null, selected: Mos<N> | null,
+  ) {
     for (const { net, group, values } of netsInView) {
       const signal = snapshot.signals[net]
       const pinned = probe === net
@@ -125,25 +158,12 @@ export function buildSchematic(svg: SVGSVGElement, selectNet: (net: Net) => void
       group.setAttribute('aria-pressed', String(picked))
       group.setAttribute('aria-label', `${mos.id}，${mos.type}，${stateText[state]}`)
     }
-    for (const { row, value, text } of cellValues) {
-      const level = String(snapshot.signals[cellNets[row].q].level)
-      value.dataset.level = level
-      text.textContent = level
-    }
   }
 
-  let detailVisible: boolean | undefined
-  function setScale(scale: number) {
-    const clamp = (value: number) => Math.min(1, Math.max(0, value))
-    svg.style.setProperty('--detail', String(clamp((scale - 0.38) / 0.86)))
-    svg.style.setProperty('--labels', String(clamp((scale - 0.98) / 0.5)))
-    const visible = scale >= 0.58
-    if (visible === detailVisible) return
-    detailVisible = visible
-    svg.dataset.detail = String(visible)
+  function setDetail(visible: boolean) {
     for (const { group, prominent } of netsInView) group.setAttribute('tabindex', visible || prominent ? '0' : '-1')
     for (const { group } of deviceViews) group.setAttribute('tabindex', visible ? '0' : '-1')
   }
 
-  return { world, update, setScale }
+  return { update, setDetail }
 }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f3f5ed" />
-    <meta name="description" content="逐相读写两行 6T SRAM，沿共享位线观察 MOS 晶体管的通断。" />
+    <meta name="description" content="逐相读写 6T SRAM 和固定连线 ROM，沿字线、位线与数据总线观察 MOS 晶体管。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23214f3a'/%3E%3Cpath d='M10 11h12v10H10zM13 7v4m6-4v4m-6 10v4m6-4v4m3-12h4m-4 6h4M6 13h4m-4 6h4' fill='none' stroke='%23dcf0d7' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E" />
     <title>6T SRAM 显微镜</title>
   </head>
@@ -27,7 +27,15 @@
       </div>
     </header>
 
-    <main class="workbench">
+    <nav class="lab-modes" aria-label="实验模式">
+      <div class="segments">
+        <button type="button" id="mode-teaching" aria-controls="teaching-lab" aria-pressed="true">两行实验</button>
+        <button type="button" id="mode-memory" aria-controls="memory-lab" aria-pressed="false">可寻址存储器</button>
+      </div>
+    </nav>
+
+    <main>
+      <div class="workbench" id="teaching-lab">
       <section class="panel diagram" aria-labelledby="diagram-heading">
         <div class="diagram-toolbar">
           <div class="diagram-title">
@@ -47,7 +55,7 @@
           </div>
         </div>
         <div class="viewport">
-          <svg id="circuit" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="共享外围与两行 6T SRAM 电路" aria-describedby="camera-guide"></svg>
+          <svg id="circuit" class="circuit-surface" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="共享外围与两行 6T SRAM 电路" aria-describedby="camera-guide"></svg>
           <div class="camera-guide" id="camera-guide">滚轮缩放 · 拖动平移 · 点击探查</div>
         </div>
         <ul class="legend" aria-label="电路图图例">
@@ -143,6 +151,112 @@
           </div>
         </section>
       </aside>
+      </div>
+
+      <div class="workbench" id="memory-lab" hidden>
+        <section class="panel diagram memory-diagram" aria-labelledby="memory-heading">
+          <div class="diagram-toolbar">
+            <div class="diagram-title">
+              <h2 id="memory-heading">存储阵列</h2>
+              <span>64 B ROM · 16 B SRAM</span>
+            </div>
+            <div class="camera-controls" aria-label="存储阵列视图控制">
+              <div class="zoom-controls">
+                <button type="button" id="mem-zoom-out" aria-label="缩小">−</button>
+                <output id="mem-zoom-level" aria-label="缩放比例">100%</output>
+                <button type="button" id="mem-zoom-in" aria-label="放大">+</button>
+              </div>
+              <button class="home-button" type="button" id="mem-zoom-home">全景</button>
+            </div>
+          </div>
+          <div class="memory-views">
+            <div class="segments" role="group" aria-label="观察视图">
+              <button type="button" id="mem-array-view" aria-pressed="true">阵列概览</button>
+              <button type="button" id="mem-detail-view" aria-pressed="false">电路近景</button>
+            </div>
+            <label for="mem-bit">观察位
+              <select id="mem-bit">
+                <option value="7">bit 7</option><option value="6">bit 6</option><option value="5">bit 5</option>
+                <option value="4">bit 4</option><option value="3">bit 3</option><option value="2">bit 2</option>
+                <option value="1">bit 1</option><option value="0">bit 0</option>
+              </select>
+            </label>
+          </div>
+          <div class="viewport memory-viewport">
+            <svg id="memory-circuit" class="circuit-surface" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="ROM 和 SRAM 电路观察" aria-describedby="mem-camera-guide"></svg>
+            <div class="camera-guide" id="mem-camera-guide">滚轮缩放 · 拖动平移 · 点击探查</div>
+          </div>
+          <ul class="legend" aria-label="存储电路图例">
+            <li data-level="1"><span class="legend-trace"></span><b>1</b> 高电平</li>
+            <li data-level="0"><span class="legend-trace"></span><b>0</b> 低电平</li>
+            <li data-level="X"><span class="legend-trace"></span><b>X</b> 不确定</li>
+            <li data-level="Z"><span class="legend-trace"></span><b>Z</b> 悬空</li>
+            <li class="legend-mos"><span class="legend-trace"></span> MOS 导通</li>
+          </ul>
+        </section>
+
+        <aside class="sidebar" aria-label="存储器实验面板">
+          <section class="panel experiment" aria-labelledby="mem-control-heading">
+            <div class="panel-heading">
+              <h2 id="mem-control-heading">总线控制</h2>
+              <button class="text-button" id="mem-reset" type="button"><span aria-hidden="true">↺</span> 复位控制</button>
+            </div>
+            <p class="initial">SRAM 教学初值为 00，复位控制保留存储内容。</p>
+            <fieldset class="memory-inputs" id="mem-inputs" aria-label="总线命令">
+              <label for="mem-address">地址 (HEX)<input id="mem-address" value="80" autocomplete="off" spellcheck="false" maxlength="4" /></label>
+              <label for="mem-operation">操作<select id="mem-operation"><option value="read">读</option><option value="write">写</option></select></label>
+              <label for="mem-value">写入 (HEX)<input id="mem-value" value="5A" autocomplete="off" spellcheck="false" maxlength="4" /></label>
+            </fieldset>
+            <p class="memory-target" id="mem-target" aria-live="polite"></p>
+            <p class="memory-problem" id="mem-input-issue" hidden></p>
+            <div class="phase" id="mem-phase" aria-live="polite" aria-atomic="true">
+              <div class="phase-header"><span id="mem-issued">当前阶段</span><span id="mem-phase-count"></span></div>
+              <strong id="mem-phase-name">空闲</strong>
+              <p id="mem-phase-hint"></p>
+              <p class="memory-problem" id="mem-phase-issue" hidden></p>
+              <div class="phase-progress" id="mem-phase-progress" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <div class="experiment-actions">
+              <button type="button" class="action primary" id="mem-next"><span aria-hidden="true">→</span> 下一相</button>
+              <button type="button" class="action secondary" id="mem-play"><span id="mem-play-icon" aria-hidden="true">▶</span><span id="mem-play-label">播放</span></button>
+            </div>
+          </section>
+
+          <section class="panel observation" aria-labelledby="mem-observation-heading">
+            <div class="panel-heading">
+              <h2 id="mem-observation-heading">信号观测</h2>
+              <span class="sequence" id="mem-sequence">相序 0</span>
+            </div>
+            <div class="memory-bus-label"><h3>数据总线</h3><output id="mem-bus-value" aria-label="数据总线字节"></output></div>
+            <div id="mem-bus" class="memory-bus" aria-label="数据总线 D7 至 D0"></div>
+            <dl class="readout">
+              <div><dt>选中字节</dt><dd id="mem-selected-byte">—</dd></div>
+              <div><dt>上次采样</dt><dd id="mem-sample">—</dd></div>
+            </dl>
+            <div id="mem-net-signals" class="memory-net-signals" aria-label="近景节点"></div>
+            <div class="inspector">
+              <div class="panel-heading">
+                <h3>固定探针</h3>
+                <button type="button" id="mem-clear-probe" class="text-button" hidden>取消固定</button>
+              </div>
+              <p class="inspector-intro" id="mem-probe-hint">点击信号或连线固定探针，点击晶体管查看详情。</p>
+              <div class="probe-value" id="mem-probe" hidden aria-live="polite">
+                <b id="mem-probe-net"></b><span id="mem-probe-reading"></span>
+              </div>
+              <div class="device-detail" id="mem-device" hidden aria-live="polite">
+                <div class="panel-heading">
+                  <h3><code id="mem-device-id"></code> <span id="mem-device-type"></span></h3>
+                  <button type="button" id="mem-clear-device" class="text-button" aria-label="关闭晶体管详情">关闭</button>
+                </div>
+                <p id="mem-device-state" class="device-state"></p>
+                <p id="mem-device-pins"></p>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
     </main>
 
     <script type="module" src="/src/main.ts"></script>

@@ -67,7 +67,7 @@ function phaseList(command: MemoryCommand, target: Target): readonly Phase[] {
   return ['ignored']
 }
 
-function capture(circuit: MemoryCircuit, snapshot: MemorySnapshot, target: Target) {
+function capture(circuit: MemoryCircuit, snapshot: MemorySnapshot, target: Target, address: number) {
   const { signals, phase } = snapshot
   const { pins, ram, rom } = circuit
   const ramRead = phase === 'read-sample'
@@ -96,7 +96,7 @@ function capture(circuit: MemoryCircuit, snapshot: MemorySnapshot, target: Targe
     value |= bus.level << bit
   }
 
-  return issue ? { issue } : { sample: { value, address: snapshot.command!.address, sequence: snapshot.sequence } }
+  return issue ? { issue } : { sample: { value, address, sequence: snapshot.sequence } }
 }
 
 export function createMemory(circuit: MemoryCircuit) {
@@ -168,9 +168,9 @@ export function createMemory(circuit: MemoryCircuit) {
     solution ??= settle(phase, command, previous)
     remember(solution, phase, command)
     snapshot = { ...solution, phase, sequence, step, total: list.length, busy: step < list.length,
-      command, sample: snapshot.sample, issue: null }
+      command, sample: snapshot.sample, issue: step > 1 ? snapshot.issue : null }
     if (!solution.unstable.length && (phase === 'read-sample' || phase === 'rom-sample')) {
-      snapshot = { ...snapshot, ...capture(circuit, snapshot, target) }
+      snapshot = { ...snapshot, ...capture(circuit, snapshot, target, command.address) }
     }
     return snapshot
   }

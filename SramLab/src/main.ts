@@ -1,5 +1,6 @@
 import './style.css'
 import { bindCamera } from './camera'
+import { mountComputerLab } from './computer-ui'
 import { board } from './layout'
 import { bindPlayback, element } from './lab-controls'
 import { mountMemoryLab } from './memory-ui'
@@ -147,22 +148,28 @@ element('#clear-device').addEventListener('click', () => {
 
 render()
 
-const teachingLab = element<HTMLElement>('#teaching-lab')
-const memoryPanel = element<HTMLElement>('#memory-lab')
-const teachingMode = element<HTMLButtonElement>('#mode-teaching')
-const memoryMode = element<HTMLButtonElement>('#mode-memory')
+const modes = ['teaching', 'memory', 'computer'] as const
+type Mode = typeof modes[number]
+const panels = Object.fromEntries(modes.map(mode => [mode, element<HTMLElement>('#' + mode + '-lab')]))
+const navigation = Object.fromEntries(modes.map(mode => [mode, element<HTMLButtonElement>('#mode-' + mode)]))
 let memoryLab: ReturnType<typeof mountMemoryLab> | undefined
+let computerLab: ReturnType<typeof mountComputerLab> | undefined
+let activeMode: Mode = 'teaching'
 
-function showMemory(enabled: boolean) {
-  playback.stop()
-  render()
-  teachingLab.hidden = enabled
-  memoryPanel.hidden = !enabled
-  teachingMode.setAttribute('aria-pressed', String(!enabled))
-  memoryMode.setAttribute('aria-pressed', String(enabled))
-  if (enabled) memoryLab ??= mountMemoryLab()
-  else memoryLab?.pause()
+function showMode(mode: Mode) {
+  if (activeMode === mode) return
+  if (activeMode === 'teaching') {
+    playback.stop()
+    render()
+  } else if (activeMode === 'memory') memoryLab?.pause()
+  else computerLab?.pause()
+  activeMode = mode
+  for (const name of modes) {
+    panels[name].hidden = name !== mode
+    navigation[name].setAttribute('aria-pressed', String(name === mode))
+  }
+  if (mode === 'memory') memoryLab ??= mountMemoryLab()
+  if (mode === 'computer') computerLab ??= mountComputerLab()
 }
 
-teachingMode.addEventListener('click', () => showMemory(false))
-memoryMode.addEventListener('click', () => showMemory(true))
+for (const mode of modes) navigation[mode].addEventListener('click', () => showMode(mode))

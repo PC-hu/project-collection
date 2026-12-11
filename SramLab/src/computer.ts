@@ -1,5 +1,5 @@
 import type { Wire } from './circuit-parts'
-import type { ComputerCircuit } from './computer-netlist'
+import { buildComputer, type ComputerCircuit } from './computer-netlist'
 import { bitOf } from './memory-netlist'
 import { isBit, type Bit, type Level } from './netlist'
 import { compileCircuit, type Signal, type Solution } from './solver'
@@ -29,7 +29,7 @@ const levelsOf = (solution: Solution<Wire>): LevelTable =>
 
 export function createComputer(circuit: ComputerCircuit) {
   const { pins, memory, registers } = circuit
-  const solve = compileCircuit(circuit.nets, circuit.mos, 256)
+  let solve = compileCircuit(circuit.nets, circuit.mos, 256)
   const bitlines = memory.ram.columns.flatMap(({ bl, blb }) => [bl, blb])
   const latchSeed = [...circuit.cold, ...memory.ram.cells.flat()]
   const inputs: Record<Wire, Bit> = Object.fromEntries(pins.switches.map(net => [net, 0]))
@@ -71,9 +71,10 @@ export function createComputer(circuit: ComputerCircuit) {
   }
 
   function prepare() {
-    const precharge = levels[circuit.control.readRam] === 1
-    settle('总线建立', { slave: 0, charge: Number(precharge) as Bit, busEnable: 1 })
-    if (precharge) settle('释放预充', { charge: 0 })
+    // The clock always provides the same sequence. CMOS chip-select logic
+    // decides whether an individual memory sees each pulse.
+    settle('总线建立', { slave: 0, charge: 1, busEnable: 1 })
+    settle('释放预充', { charge: 0 })
     settle('读取选通', { access: 1 })
   }
 
@@ -109,9 +110,10 @@ export function createComputer(circuit: ComputerCircuit) {
     return publish()
   }
 
-  function stepInstruction() {
+  function stepInstruction(observe?: (snapshot: ComputerSnapshot) => void) {
     for (let i = 0; i < 4; i++) {
       const next = tick()
+      observe?.(next)
       if (next.step === 0 || next.halted || next.failure) break
     }
     return snapshot
@@ -125,6 +127,16 @@ export function createComputer(circuit: ComputerCircuit) {
     return publish()
   }
 
+  function loadRom(image: Uint8Array) {
+    const replacement = buildComputer(image)
+    const compiled = compileCircuit(replacement.nets, replacement.mos, 256)
+    failure = null
+    settle('替换 ROM 前释放总线', closed)
+    circuit = replacement
+    solve = compiled
+    return reset()
+  }
+
   // Cold power-up establishes the disconnected controls first. The starting
   // charge in the feedback latches is the teaching initial condition.
   settle('冷启动', closed)
@@ -133,5 +145,9 @@ export function createComputer(circuit: ComputerCircuit) {
     levels[qb] = 1
   }
   reset()
-  return { get snapshot() { return snapshot }, tick, stepInstruction, reset, setSwitches }
+  return {
+    get snapshot() { return snapshot },
+    get circuit() { return circuit },
+    tick, stepInstruction, reset, setSwitches, loadRom,
+  }
 }

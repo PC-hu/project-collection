@@ -4,6 +4,7 @@ import { assemble, AssemblyError, examplePrograms } from '../src/assembler'
 import { part, type CircuitPart } from '../src/circuit-parts'
 import { circuitBuilder } from '../src/cmos'
 import { createComputer, readBits } from '../src/computer'
+import { buildComputerLayout, type LayoutNode } from '../src/computer-layout'
 import { buildComputer, instructions } from '../src/computer-netlist'
 import type { Bit } from '../src/netlist'
 import { compileCircuit } from '../src/solver'
@@ -54,6 +55,54 @@ test('every device and port in the hierarchy references the physical simulated c
   for (const layer of [first, second, gate]) assert.ok(layer.ports.some(port => port.nets.includes(link)))
   assert.ok(gate.devices.every(device => device.a === link || device.b === link))
   assert.ok(modules.get('acc.b4')?.ports.some(port => port.nets.includes(c.alu.result[4])))
+})
+
+test('world geometry includes every MOS and connects identical carry and writeback anchors across parts', () => {
+  const c = buildComputer(new Uint8Array(64))
+  const layout = buildComputerLayout(c)
+  assert.equal(layout.byDevice.size, c.mos.length)
+  const visited = new Set<string>()
+  function visit(node: LayoutNode) {
+    const { x, y, width, height } = node.rect
+    const contains = (p: { x: number; y: number }) => p.x >= x && p.x <= x + width && p.y >= y && p.y <= y + height
+    for (const point of node.ports.values()) assert.ok(contains(point), node.part.id)
+    for (const placement of node.devices) {
+      assert.ok(!visited.has(placement.device.id))
+      visited.add(placement.device.id)
+      for (const [pin, point] of Object.entries(placement.pins)) {
+        assert.ok(contains(point))
+        const net = placement.device[pin as 'a' | 'b' | 'gate']
+        const wire = node.wires.find(trace => trace.net === net)
+        // A private one-terminal node can properly have no drawn wire.
+        if (!wire) continue
+        assert.ok(wire.paths.some(([a, b]) =>
+          point.x >= Math.min(a.x, b.x) && point.x <= Math.max(a.x, b.x) &&
+          point.y >= Math.min(a.y, b.y) && point.y <= Math.max(a.y, b.y)), placement.device.id + ' ' + pin)
+      }
+    }
+    for (const child of node.children) {
+      assert.ok(contains(child.rect), child.part.id)
+      assert.ok(contains({ x: child.rect.x + child.rect.width, y: child.rect.y + child.rect.height }), child.part.id)
+      visit(child)
+    }
+  }
+  visit(layout.root)
+  assert.equal(visited.size, c.mos.length)
+  const carry = c.alu.carry[4]
+  const alu = layout.byPart.get('alu')!
+  const bit3 = layout.byPart.get('alu.b3')!
+  const bit4 = layout.byPart.get('alu.b4')!
+  const p0 = bit3.ports.get(carry)!
+  const p1 = bit4.ports.get(carry)!
+  assert.equal(p0.y, p1.y)
+  assert.ok(alu.wires.find(wire => wire.net === carry)?.paths.some(([a, b]) => a.y === p0.y && a.x <= p0.x && b.x >= p1.x))
+  const writeback = c.alu.result[4]
+  const cpu = layout.byPart.get('cpu')!
+  const aReg = layout.byPart.get('acc')!
+  const from = alu.ports.get(writeback)!
+  const to = aReg.ports.get(writeback)!
+  assert.equal(from.x, to.x)
+  assert.ok(cpu.wires.find(wire => wire.net === writeback)?.paths.some(([a, b]) => a.x === from.x && a.y <= from.y && b.y >= to.y))
 })
 
 function machine(source: string, switches = 0) {
@@ -108,6 +157,11 @@ HLT`, 0xf0)
   for (const register of ['PC', 'SC', 'Z', 'C', 'LED', 'HALT'] as const) assert.equal(x.reg(register), 0)
   assert.equal(readBits(x.m.snapshot.signals, x.c.memory.pins.address), 0)
   assert.equal(readBits(x.m.snapshot.signals, x.c.memory.pins.data), 3)
+  x.m.loadRom(assemble('LDA 0x80\nSTA 0xFF\nHLT').image)
+  assert.equal(x.ram(0), 15)
+  x.instruction()
+  x.instruction()
+  assert.equal(x.reg('LED'), 15)
 })
 
 test('input plus one is sampled at ADD T3 and appears at LED only on the next STA edge', () => {

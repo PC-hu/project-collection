@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f5ed" />
+    <meta name="description" content="逐相读写两行 6T SRAM，沿共享位线观察 MOS 晶体管的通断。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23214f3a'/%3E%3Cpath d='M10 11h12v10H10zM13 7v4m6-4v4m-6 10v4m6-4v4m3-12h4m-4 6h4M6 13h4m-4 6h4' fill='none' stroke='%23dcf0d7' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <title>6T SRAM 显微镜</title>
+  </head>
+  <body>
+    <header class="page-header">
+      <div class="header-inner">
+        <div class="identity">
+          <div class="app-icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="8" y="8" width="16" height="16" rx="2" />
+              <path d="M12 4v4m8-4v4m-8 16v4m8-4v4M4 12h4m-4 8h4m16-8h4m-4 8h4M12 17h3l2-4v6l2-3h1" />
+            </svg>
+          </div>
+          <div>
+            <h1>6T SRAM 显微镜</h1>
+            <p>沿共享位线，观察存储单元如何写入、保持和读出。</p>
+          </div>
+        </div>
+        <p class="model-label"><span aria-hidden="true"></span>MOS 数字开关仿真</p>
+      </div>
+    </header>
+
+    <main class="workbench">
+      <section class="panel diagram" aria-labelledby="diagram-heading">
+        <div class="diagram-toolbar">
+          <div class="diagram-title">
+            <h2 id="diagram-heading">电路图</h2>
+            <span>2 行 × 1 位</span>
+          </div>
+          <div class="camera-controls" aria-label="视图控制">
+            <div class="zoom-controls">
+              <button type="button" id="zoom-out" aria-label="缩小" title="缩小">−</button>
+              <output id="zoom-level" aria-label="缩放比例">100%</output>
+              <button type="button" id="zoom-in" aria-label="放大" title="放大">+</button>
+            </div>
+            <button type="button" id="zoom-home" class="home-button" title="恢复初始取景">
+              <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3H3v3m7-3h3v3M3 10v3h3m7-3v3h-3" /></svg>
+              全景
+            </button>
+          </div>
+        </div>
+        <div class="viewport">
+          <svg id="circuit" xmlns="http://www.w3.org/2000/svg" tabindex="0" role="group" aria-label="共享外围与两行 6T SRAM 电路" aria-describedby="camera-guide"></svg>
+          <div class="camera-guide" id="camera-guide">滚轮缩放 · 拖动平移 · 点击探查</div>
+        </div>
+        <ul class="legend" aria-label="电路图图例">
+          <li data-level="1"><span class="legend-trace"></span><b>1</b> 高电平</li>
+          <li data-level="0"><span class="legend-trace"></span><b>0</b> 低电平</li>
+          <li data-level="X"><span class="legend-trace"></span><b>X</b> 不确定</li>
+          <li data-level="Z"><span class="legend-trace"></span><b>Z</b> 悬空</li>
+          <li class="legend-mos"><span class="legend-trace"></span> MOS 导通</li>
+        </ul>
+      </section>
+
+      <aside class="sidebar" aria-label="实验面板">
+        <section class="panel experiment" aria-labelledby="experiment-heading">
+          <div class="panel-heading">
+            <h2 id="experiment-heading">实验控制</h2>
+            <button class="text-button" id="reset" type="button"><span aria-hidden="true">↺</span> 重置实验</button>
+          </div>
+          <p class="initial">初始条件 <span>行 0 = 0，行 1 = 1</span></p>
+
+          <fieldset id="row-controls">
+            <legend>选择行</legend>
+            <div class="segments">
+              <button type="button" data-row="0" aria-pressed="true">行 0</button>
+              <button type="button" data-row="1" aria-pressed="false">行 1</button>
+            </div>
+          </fieldset>
+
+          <fieldset id="operation-controls">
+            <legend>读写操作</legend>
+            <div class="segments">
+              <button type="button" data-operation="read" aria-pressed="false">读</button>
+              <button type="button" data-operation="write-0" aria-pressed="false">写 0</button>
+              <button type="button" data-operation="write-1" aria-pressed="true">写 1</button>
+            </div>
+          </fieldset>
+
+          <div class="phase" id="phase" aria-live="polite" aria-atomic="true">
+            <div class="phase-header"><span>当前阶段</span><span id="phase-count"></span></div>
+            <strong id="phase-name">空闲</strong>
+            <p id="phase-hint"></p>
+            <p id="phase-issue" hidden></p>
+            <div class="phase-progress" id="phase-progress" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <div class="experiment-actions">
+            <button type="button" class="action primary" id="next"><span aria-hidden="true">→</span> 下一相</button>
+            <button type="button" class="action secondary" id="play"><span id="play-icon" aria-hidden="true">▶</span><span id="play-label">播放</span></button>
+          </div>
+        </section>
+
+        <section class="panel observation" aria-labelledby="observation-heading">
+          <div class="panel-heading">
+            <h2 id="observation-heading">信号观测</h2>
+            <span class="sequence" id="sequence">相序 0</span>
+          </div>
+
+          <div class="signal-grid">
+            <div class="signal-card"><span>WL0</span><span class="signal-bit" data-signal="WL0"></span><small>字线</small></div>
+            <div class="signal-card"><span>WL1</span><span class="signal-bit" data-signal="WL1"></span><small>字线</small></div>
+            <div class="signal-card"><span>BL</span><span class="signal-bit" data-signal="BL"></span><small data-source="BL"></small></div>
+            <div class="signal-card"><span>BLB</span><span class="signal-bit" data-signal="BLB"></span><small data-source="BLB"></small></div>
+          </div>
+
+          <div class="memory-grid">
+            <div><strong>行 0</strong><span>Q <b class="signal-bit" data-signal="Q0"></b></span><span>QB <b class="signal-bit" data-signal="QB0"></b></span></div>
+            <div><strong>行 1</strong><span>Q <b class="signal-bit" data-signal="Q1"></b></span><span>QB <b class="signal-bit" data-signal="QB1"></b></span></div>
+          </div>
+
+          <dl class="readout">
+            <div><dt><code>DOUT</code> 实时引脚</dt><dd><b class="signal-bit" data-signal="DOUT"></b></dd></div>
+            <div><dt>上次采样</dt><dd id="last-sample">—</dd></div>
+          </dl>
+
+          <div class="inspector">
+            <div class="panel-heading">
+              <h3>固定探针</h3>
+              <button type="button" id="clear-probe" class="text-button" hidden>取消固定</button>
+            </div>
+            <p class="inspector-intro" id="probe-hint">点击导线固定探针，点击晶体管查看详情。</p>
+            <div class="probe-value" id="probe" hidden aria-live="polite">
+              <b id="probe-net"></b><span id="probe-reading"></span>
+            </div>
+            <div class="device-detail" id="device" hidden aria-live="polite">
+              <div class="panel-heading">
+                <h3><code id="device-id"></code> <span id="device-type"></span></h3>
+                <button type="button" id="clear-device" class="text-button" aria-label="关闭晶体管详情">关闭</button>
+              </div>
+              <p id="device-state" class="device-state"></p>
+              <p id="device-pins"></p>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -27,3 +27,5 @@ python3 tests/smoke.py
 The shell build uses only Android SDK tools and Java. The script verifies the APK and prints its hash. Use the same password for the store and key. Preserve your own key outside the repository. Different signing keys and archive timestamps change the hash.
 
 [Research](docs/research.md) · [Acceptance criteria](docs/product.md) · [Architecture and roadmap](docs/architecture.md)
+
+[Build and test evidence](docs/verification.md)

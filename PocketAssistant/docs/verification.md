@@ -1,0 +1,8 @@
+# Verification · 11 December 2026
+
+- Built release-mode DEX with JDK 17.0.14, Android platform 35 and SDK Build Tools 35.0.0. apksigner verified v2 and v3 signatures with one new RSA-3072 sideload test certificate.
+- Artifact size 24,999 bytes. APK SHA-256: dace2bcf0dc8679f95fb70ee77db7fa2ebbfe008074284df96672aa6f89be540. Certificate SHA-256: 756d63c06b12ab3856d385955de0f9d8d9e3a26de33a0fdfa2ba70e62ba35102.
+- Android 11 AOSP x86_64, software emulation. Installed the signed APK. Cold MAIN/LAUNCHER start returned Status ok for app.pocket.privateassistant/app.pocket.Main. UI Automator verified initial idle, typed “Explain memory”, Send, expected explanation, Stop and stopped status. Six host-side local response cases passed.
+- Used Android's system picker to create and grant a local folder. Force-stopped and cold-started the app. Entered a synthetic task, confirmed Save, verified its UTF-8 contents from shared storage, reopened it in the app, exported through the create-document picker and verified the copy's content. Confirmed Delete removed the original and preserved the export.
+- Cloud had no hardware virtualization. An initial emulator lacked a mounted data partition. A formatted disposable image booted; a transient System UI timeout was dismissed before the passing launcher test. Emulator timings are unsuitable for battery or performance claims.
+- No physical phone, API 31+ audio trial, actual speech, battery measurement or live paid model request was verified. Provider-specific SAF synchronization, revocation, cancellation during process death and device-specific TTS availability remain field checks.

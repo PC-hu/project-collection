@@ -11,3 +11,18 @@ The system keeps the selected VoiceInteractionService running. Assistant role av
 Android TTS supports installed engines and voices with language and network requirements. Wait for initialization, choose an installed offline voice, and keep text visible if unavailable. External Google Cloud STT bills by audio duration and service tier. OpenAI offers metered transcription, generation and synthesis. Remote STT transfers activated audio, remote generation receives prompt text, and remote synthesis receives reply text. Network transit, provider processing and radio usage affect latency and energy. Local engines avoid API fees and network transit but use phone compute and model storage. Push-to-talk has zero idle microphone duty by design. No measured energy ranking or fixed price is assumed. [Voice](https://developer.android.com/reference/android/speech/tts/Voice) · [Google pricing](https://cloud.google.com/speech-to-text/pricing) · [OpenAI pricing](https://openai.com/api/pricing/)
 
 Android's Storage Access Framework picker grants scoped document or tree access. Persist the grant for reuse. A user can revoke it or move files, and a cloud-backed provider can sync them. Prefer a local folder for offline private memory. [Shared documents](https://developer.android.com/training/data-storage/shared/documents-files)
+
+## Provider choices
+
+| Stage | Phone or self-hosted option | Hosted option | Decision |
+| --- | --- | --- | --- |
+| Addressing | Tap-to-talk needs no idle audio. Local microWakeWord repeatedly processes frames and needs device benchmarks. | A continuously streamed wake-word service exposes ambient audio and consumes radio time. | Ship tap activation. Evaluate local wake words separately. |
+| Transcribe | API 31+ on-device recognizer avoids request uploads. Locale support varies. | Google Cloud Speech-to-Text or OpenAI transcription adds network latency, audio disclosure and metered use. | Device-only adapter and typed fallback. |
+| Answer | Local rules produce immediate predictable answers in a small domain. | Hosted chat models accept broad questions, bill for tokens and may retain request data under the provider's terms. | Explicit one-request HTTPS chat-completions adapter. |
+| Speak | Android TTS can use a downloaded voice. English voices vary by installed engine. | Google Cloud TTS bills by synthesis volume/model. OpenAI speech synthesis also sends reply text to a provider. | Opt-in read-aloud using an installed offline engine voice. |
+
+Provider data controls depend on endpoint and account. Check contract and retention before sending sensitive text. [Google synthesis pricing](https://cloud.google.com/text-to-speech/pricing) · [OpenAI API data controls](https://platform.openai.com/docs/guides/your-data)
+
+## Physical measurement protocol
+
+Record phone model, Android build, language pack, selected STT/TTS engine and battery temperature. Repeat three matched 60-minute screen-off runs with app closed and then with app previously opened and backgrounded. Record starting charge, ending charge and per-UID batterystats. Control network, brightness and background workloads. For active trials measure tap-to-final-transcript and send-to-visible-answer for 20 identical synthetic requests, report median and p95, recognition failures and energy where hardware instrumentation allows. For a later wake-word prototype also log false wakes per hour and missed wakes against a consented prerecorded evaluation set. Do not extrapolate emulator energy or timing to a phone.

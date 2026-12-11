@@ -8,3 +8,5 @@ Acceptance checks:
 - Show proposed content before disk writes. Reopening the app reads approved items from the chosen folder. Export a selected item and confirm deletion. A revoked grant produces a recoverable message.
 - Local answers name supported topics. Unknown questions get an honest fallback. Speech output requires an explicit tap.
 - Verify package signature, install and launch where infrastructure permits. On a physical phone compare baseline and app idle over matched screen-off intervals, then repeat with 20 activated requests, logging recognition latency, battery and model availability. Report measured results only.
+
+One optional online text request requires entering a trusted HTTPS destination and an ephemeral credential, reviewing the exact question, then pressing Send once. Online answers never invoke memory or another action.

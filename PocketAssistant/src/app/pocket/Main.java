@@ -1,0 +1,156 @@
+package app.pocket;
+
+import android.Manifest;
+import android.app.*;
+import android.content.*;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.text.InputFilter;
+import android.view.*;
+import android.widget.*;
+import java.util.*;
+import java.util.concurrent.*;
+
+public final class Main extends Activity {
+    private final Model model = new LocalModel();
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private Input mic;
+    private Output speaker;
+    private Memory memory;
+    private TextView status, answer;
+    private EditText prompt;
+    private LinearLayout page;
+    private String exportText;
+    private boolean foreground;
+    private static final int TREE = 41, EXPORT = 42, MIC = 43;
+    private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        ScrollView scroll = new ScrollView(this);
+        page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(20), dp(16), dp(20), dp(24));
+        page.setOnApplyWindowInsetsListener((v, insets) -> {
+            v.setPadding(dp(20), dp(16)+insets.getSystemWindowInsetTop(), dp(20), dp(24)+insets.getSystemWindowInsetBottom());
+            return insets;
+        });
+        scroll.addView(page); setContentView(scroll);
+        label("Pocket Assistant", 30);
+        label("Type a request or tap Talk for up to 15 seconds of on-device speech. Use Talk where others agree to be heard.", 16);
+        prompt = new EditText(this);
+        prompt.setHint("Explain memory, task …, or note …");
+        prompt.setSaveEnabled(false);
+        prompt.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        prompt.setFilters(new InputFilter[]{new InputFilter.LengthFilter(4000)});
+        page.addView(prompt);
+        LinearLayout controls = row();
+        button(controls, "Talk", this::talk); button(controls, "Stop", () -> { stopAudio(); status.setText("Stopped"); });
+        button(controls, "Send", this::send);
+        status = label("Microphone idle", 14);
+        answer = label("", 19);
+        button(page, "Read reply aloud", () -> {
+            mic.cancel();
+            if (answer.length() == 0 || !speaker.say(answer.getText().toString())) status.setText("A reply and an installed offline English voice are required.");
+            else status.setText("Reading reply aloud");
+        });
+        label("Memory", 23);
+        label("Choose a local folder for private storage. A cloud folder may sync approved items.", 15);
+        button(page, "Choose memory folder", () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE));
+        button(page, "Open saved items", this::browse);
+        mic = new LocalInput(this); speaker = new LocalOutput(this);
+        String saved = getPreferences(0).getString("folder", null);
+        if (saved != null) memory = new Folder(getContentResolver(), Uri.parse(saved));
+    }
+    private TextView label(String s, int size) {
+        TextView v = new TextView(this); v.setText(s); v.setTextSize(size);
+        v.setTextColor(Color.rgb(29,55,48)); v.setPadding(0,dp(6),0,dp(6)); page.addView(v); return v;
+    }
+    private LinearLayout row() { LinearLayout v = new LinearLayout(this); page.addView(v); return v; }
+    private void button(LinearLayout parent, String title, Runnable action) {
+        Button b = new Button(this); b.setText(title); b.setAllCaps(false); parent.addView(b);
+        b.setOnClickListener(v -> action.run());
+    }
+    private void stopAudio() { mic.cancel(); speaker.stop(); }
+    private void talk() {
+        if (android.os.Build.VERSION.SDK_INT < 31) { status.setText("On-device recognition needs Android 12 or later. Type your request."); return; }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC); return;
+        }
+        speaker.stop();
+        mic.start(words -> { prompt.setText(words); status.setText("Review your words, then tap Send."); }, msg -> status.setText(msg));
+    }
+    @Override public void onRequestPermissionsResult(int req, String[] p, int[] grants) {
+        super.onRequestPermissionsResult(req,p,grants);
+        if (req == MIC) status.setText(grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED
+            ? "Microphone permission granted. Tap Talk to begin." : "Microphone unavailable. Type your request.");
+    }
+    private void send() {
+        stopAudio(); status.setText("Microphone idle");
+        if (prompt.getText().toString().trim().isEmpty()) { prompt.setError("Enter a request"); return; }
+        Reply reply = model.answer(prompt.getText().toString());
+        answer.setText(reply.text);
+        if (reply.kind == null) return;
+        Memory target = memory;
+        if (target == null) { status.setText("Choose a memory folder, then send again to save."); return; }
+        new AlertDialog.Builder(this).setTitle("Save " + reply.kind + "?").setMessage(reply.text)
+            .setNegativeButton("Cancel", null).setPositiveButton("Save", (d,w) -> work(() -> {
+                target.save(reply.kind, reply.text); return "Saved " + reply.kind;
+            }, msg -> status.setText(msg))).show();
+    }
+    private <T> void work(Callable<T> operation, java.util.function.Consumer<T> complete) {
+        io.execute(() -> {
+            try {
+                T value = operation.call();
+                runOnUiThread(() -> { if (foreground) complete.accept(value); });
+            } catch (Exception e) {
+                runOnUiThread(() -> { if (foreground) status.setText("Storage operation failed. Check the folder grant and free space."); });
+            }
+        });
+    }
+    private void browse() {
+        Memory source = memory;
+        if (source == null) { status.setText("Choose a folder first."); return; }
+        work(source::list, items -> {
+            if (items.isEmpty()) { status.setText("No saved items in this folder."); return; }
+            String[] names = new String[items.size()];
+            for (int i=0; i<names.length; i++) names[i] = items.get(i).name.substring(7,20);
+            new AlertDialog.Builder(this).setTitle("Saved items").setItems(names, (d,i) -> {
+                Item item = items.get(i);
+                work(() -> source.read(item), body -> new AlertDialog.Builder(this).setTitle(item.name.substring(7,11)).setMessage(body)
+                    .setNegativeButton("Close",null).setNeutralButton("Delete",(a,b) -> new AlertDialog.Builder(this)
+                        .setTitle("Delete this item?").setMessage(body).setNegativeButton("Cancel",null)
+                        .setPositiveButton("Delete",(x,y) -> work(() -> { source.delete(item); return "Item deleted"; }, status::setText)).show())
+                    .setPositiveButton("Export",(a,b) -> {
+                        exportText = body;
+                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("text/plain").putExtra(Intent.EXTRA_TITLE,"assistant-item.txt"), EXPORT);
+                    }).show());
+            }).show();
+        });
+    }
+    @Override protected void onActivityResult(int req,int code,Intent data) {
+        super.onActivityResult(req,code,data);
+        String pending = exportText; exportText = null;
+        if (code != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        if (req == TREE) {
+            try {
+                int flags = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION;
+                getContentResolver().takePersistableUriPermission(uri, flags);
+                String previous = getPreferences(0).getString("folder",null);
+                getPreferences(0).edit().putString("folder",uri.toString()).apply();
+                memory = new Folder(getContentResolver(),uri); status.setText("Memory folder selected");
+                if (previous != null && !previous.equals(uri.toString()))
+                    getContentResolver().releasePersistableUriPermission(Uri.parse(previous),flags);
+            } catch (SecurityException e) { status.setText("Check folder permission, then select the folder again."); }
+        } else if (req == EXPORT && pending != null) {
+            work(() -> { Folder.write(getContentResolver(),uri,pending); return "Item exported"; }, status::setText);
+        } else if (req == EXPORT) status.setText("Reopen the item to export it again.");
+    }
+    @Override protected void onResume() { super.onResume(); foreground = true; }
+    @Override protected void onPause() { foreground = false; stopAudio(); status.setText("Microphone idle"); super.onPause(); }
+    @Override protected void onDestroy() { speaker.close(); io.shutdown(); super.onDestroy(); }
+}

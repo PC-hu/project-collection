@@ -1,6 +1,6 @@
 import { bitOf, type MemoryCircuit, type NetId } from './memory-netlist'
 import { isBit, type Bit, type Level } from './netlist'
-import { solveCircuit, type MosState, type Signal, type Solution } from './solver'
+import { compileCircuit, type MosState, type Signal, type Solution } from './solver'
 
 export { buildMemory, type MemoryCircuit, type MemoryDevice, type NetId } from './memory-netlist'
 
@@ -101,6 +101,7 @@ function capture(circuit: MemoryCircuit, snapshot: MemorySnapshot, target: Targe
 
 export function createMemory(circuit: MemoryCircuit) {
   const { nets, mos, pins, ram } = circuit
+  const solve = compileCircuit(nets, mos)
   const bitlines = ram.columns.flatMap(({ bl, blb }) => [bl, blb])
   const initial = Object.fromEntries(ram.cells.flatMap(row => row.flatMap(({ q, qb }) => [[q, 0], [qb, 1]] as const)))
   let levels: Record<NetId, Level> = {}
@@ -118,7 +119,7 @@ export function createMemory(circuit: MemoryCircuit) {
     if (control.we && command?.op === 'write') {
       for (const [bit, net] of pins.data.entries()) inputs[net] = bitOf(command.value, bit)
     }
-    return solveCircuit(nets, mos, previous, inputs, charge)
+    return solve(previous, inputs, charge)
   }
 
   function remember(solution: Solution<NetId>, phase: Phase, command: Readonly<MemoryCommand> | null) {

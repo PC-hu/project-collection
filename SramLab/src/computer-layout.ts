@@ -409,3 +409,21 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
   }
   return { root: { ...root, wires: rootWires }, bundles, byPart, byDevice, wireLocations }
 }
+
+export type LocationKind = 'auto' | 'wire' | 'mos' | 'part'
+
+export function findComputerLocation(layout: ReturnType<typeof buildComputerLayout>, id: string, kind: LocationKind) {
+  if (kind === 'auto' || kind === 'wire') {
+    const point = layout.wireLocations.get(id)
+    if (point) return { kind: 'wire', point } as const
+  }
+  if (kind === 'auto' || kind === 'mos') {
+    const device = layout.byDevice.get(id)
+    if (device) return { kind: 'mos', device } as const
+  }
+  if (kind === 'auto' || kind === 'part') {
+    const node = layout.byPart.get(id)
+    if (node) return { kind: 'part', node } as const
+  }
+  return null
+}

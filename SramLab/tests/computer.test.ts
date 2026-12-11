@@ -4,7 +4,7 @@ import { assemble, AssemblyError, examplePrograms } from '../src/assembler'
 import { part, type CircuitPart } from '../src/circuit-parts'
 import { circuitBuilder } from '../src/cmos'
 import { createComputer, readBits } from '../src/computer'
-import { buildComputerLayout, type LayoutNode } from '../src/computer-layout'
+import { buildComputerLayout, findComputerLocation, type LayoutNode } from '../src/computer-layout'
 import { buildComputer, instructions } from '../src/computer-netlist'
 import type { Bit } from '../src/netlist'
 import { compileCircuit } from '../src/solver'
@@ -105,6 +105,20 @@ test('world geometry includes every MOS and connects identical carry and writeba
   assert.ok(cpu.wires.find(wire => wire.net === writeback)?.paths.some(([a, b]) => a.x === from.x && a.y <= from.y && b.y >= to.y))
 })
 
+test('exact WL0 lookup prefers the signal and can explicitly select the decoder or a MOS', () => {
+  const layout = buildComputerLayout(buildComputer(new Uint8Array(64)))
+  const wire = findComputerLocation(layout, 'WL0', 'auto')
+  assert.deepEqual(wire, { kind: 'wire', point: layout.wireLocations.get('WL0') })
+  assert.equal(findComputerLocation(layout, 'WL0', 'wire')?.kind, 'wire')
+  const decoder = findComputerLocation(layout, 'WL0', 'part')
+  assert.ok(decoder?.kind === 'part')
+  assert.equal(decoder.node.part.id, 'WL0')
+  assert.equal(findComputerLocation(layout, 'WL0', 'mos'), null)
+  const access = findComputerLocation(layout, 'R0C0_A_Q', 'mos')
+  assert.ok(access?.kind === 'mos')
+  assert.equal(access.device.device.gate, 'WL0')
+})
+
 function machine(source: string, switches = 0) {
   const c = buildComputer(assemble(source).image)
   const m = createComputer(c)
@@ -200,6 +214,59 @@ test('input plus one is sampled at ADD T3 and appears at LED only on the next ST
     x.instruction()
     assert.equal(x.m.snapshot.halted, true)
   }
+})
+
+test('one macro tick retains the real ordered SRAM write subphases and MOS states', () => {
+  const program = 'LDI 0\nSTA 0x80\nLDI 1\nSTA 0x80\nLDA 0x80\nHLT'
+  const x = machine(program)
+  for (let cycle = 0; cycle < 15; cycle++) x.clock()
+  const setup = x.m.snapshot
+  const cell = x.c.memory.ram.cells[0][0]
+  const word = x.c.memory.ram.word[0]
+  const nextWord = x.c.memory.ram.word[1]
+  const pulse = x.c.pins.writePulse
+  const { bl, blb } = x.c.memory.ram.columns[0]
+  const { we } = x.c.memory.pins
+  const signals = (s: typeof setup) =>
+    [word, pulse, cell.q, cell.qb, bl, blb, we].map(net => s.signals[net].level)
+  const access = (s: typeof setup) => [s.mos[cell.mos.A_Q], s.mos[cell.mos.A_QB]]
+
+  assert.deepEqual([setup.cycle, setup.step, x.reg('PC')], [15, 3, 8])
+  assert.deepEqual(signals(setup), [0, 0, 0, 1, 1, 0, 1])
+  x.clock()
+  const after = x.m.snapshot
+  const trace = x.m.lastClock
+  assert.ok(trace)
+  assert.equal(trace.from, 15)
+  assert.deepEqual(trace.frames.map(frame => frame.phase),
+    ['ready', 'sample', 'isolate', 'release', 'edge', 'precharge', 'discharge', 'select'])
+  assert.equal(trace.frames[0].snapshot, setup)
+  assert.equal(trace.frames.at(-1)?.snapshot, after)
+  assert.deepEqual(trace.frames.map(({ snapshot: s }) => [s.cycle, s.step]),
+    [[15, 3], [15, 3], [15, 3], [15, 3], [16, 0], [16, 0], [16, 0], [16, 0]])
+  const [, sample, isolation, release] = trace.frames
+  assert.deepEqual(signals(sample.snapshot), [1, 1, 1, 0, 1, 0, 1])
+  assert.deepEqual(signals(isolation.snapshot), [0, 0, 1, 0, 1, 0, 1])
+  assert.equal(release.snapshot.signals[we].level, 0)
+  assert.equal(sample.snapshot.signals[word].source, 'driven')
+  assert.equal(sample.snapshot.signals[pulse].source, 'external')
+  assert.equal(sample.snapshot.signals[nextWord].level, 0)
+  assert.deepEqual(trace.frames.map(({ snapshot: s }) => access(s)),
+    [['off', 'off'], ['on', 'on'], ...Array.from({ length: 6 }, () => ['off', 'off'])])
+  x.instruction()
+  assert.equal(x.reg('A'), 1)
+  assert.deepEqual(signals(setup), [0, 0, 0, 1, 1, 0, 1])
+  x.m.reset()
+  assert.equal(x.m.lastClock, null)
+
+  const disconnected = x.c.mos.filter(mos => mos.id !== cell.mos.A_Q && mos.id !== cell.mos.A_QB)
+  const broken = createComputer({ ...x.c, mos: disconnected })
+  for (let cycle = 0; cycle < 16; cycle++) assert.equal(broken.tick().failure, null)
+  const attempt = broken.lastClock?.frames[1].snapshot
+  assert.ok(attempt)
+  assert.equal(attempt.signals[word].level, 1)
+  assert.equal(attempt.signals[pulse].level, 1)
+  assert.equal(attempt.signals[cell.q].level, 0)
 })
 
 test('DEC/JZ/JMP countdown and both JC paths use the physical PC select', () => {

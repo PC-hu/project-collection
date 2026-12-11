@@ -1,6 +1,6 @@
 import { bindViewport, type Viewport } from './camera'
 import type { Wire } from './circuit-parts'
-import { buildComputerLayout, type DeviceLayout, type LayoutNode, type Point, type Rect } from './computer-layout'
+import { buildComputerLayout, findComputerLocation, type LocationKind, type DeviceLayout, type LayoutNode, type Point, type Rect } from './computer-layout'
 import type { ComputerCircuit } from './computer-netlist'
 import { readBits, type ComputerSnapshot } from './computer'
 import { hexByte } from './memory-view'
@@ -312,26 +312,23 @@ export function bindComputerMap(
     queue()
   }
 
-  function locate(id: string) {
-    const node = layout.byPart.get(id)
-    if (node) {
-      const { x, y, width, height } = node.rect
-      if (!view) return false
+  function locate(id: string, kind: LocationKind = 'auto') {
+    const target = findComputerLocation(layout, id, kind)
+    if (!target || !view) return null
+    if (target.kind === 'wire') {
+      const { x, y } = target.point
+      camera.focus(x, y, .72)
+      selectNet(id)
+    } else if (target.kind === 'mos') {
+      const { center, device } = target.device
+      camera.focus(center.x, center.y, 1.35)
+      selectMos(device)
+    } else {
+      const { x, y, width, height } = target.node.rect
       const scale = Math.min((view.width - 70) / width, (view.height - 65) / height)
       camera.focus(x + width / 2, y + height / 2, scale)
-      return true
     }
-    const device = layout.byDevice.get(id)
-    if (device) {
-      camera.focus(device.center.x, device.center.y, 1.35)
-      selectMos(device.device)
-      return true
-    }
-    const wire = layout.wireLocations.get(id)
-    if (!wire) return false
-    camera.focus(wire.x, wire.y, .72)
-    selectNet(id)
-    return true
+    return target.kind
   }
 
   function configure(circuit: ComputerCircuit) {

@@ -486,3 +486,39 @@ fieldset legend { margin-bottom: 5px; padding: 0; color: var(--muted); font-size
   .computer-buses, .computer-program-grid { grid-template-columns: 1fr; }
   .computer-locate { padding-inline: 11px; }
 }
+
+.computer-locate select, .computer-clock-detail select {
+  color: var(--ink);
+  background: #f8faf5;
+  border: 1px solid #d6e1d4;
+  border-radius: 6px;
+  padding: 5px;
+  font: inherit;
+}
+.computer-locate output[data-kind]:not([data-kind='missing']) { color: #355448; }
+.computer-replay {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 20px);
+  padding: 5px 8px;
+  color: #334e41;
+  background: #f8faf5;
+  border: 1px solid #b4c8ba;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.computer-replay button { min-height: 26px; padding-inline: 6px; white-space: nowrap; font-size: 12px; }
+.computer-clock-detail { border-top: 1px solid var(--edge); padding-top: 8px; margin-top: 10px; font-size: 12px; }
+.computer-subphases { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 2px; margin-top: 4px; }
+.computer-subphases :is(button, span) { min-width: 0; text-align: center; border-radius: 4px; }
+.computer-subphases button { padding: 4px 0; background: #f1f6ef; border: 1px solid #d6e1d4; color: #334e41; }
+.computer-subphases button[aria-pressed='true'] { background: #315745; color: #fff; }
+.computer-subphases span { background: var(--signal-tint); color: var(--signal); padding: 2px 0; font-family: var(--mono); }
+.computer-subphases span[data-selected='true'] { outline: 1px solid currentColor; outline-offset: -1px; font-weight: 700; }
+#cpu-trace-readings > div { margin-top: 6px; }
+#cpu-trace-readings b { color: #355448; font-family: var(--mono); overflow-wrap: anywhere; }

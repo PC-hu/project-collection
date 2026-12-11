@@ -11,6 +11,21 @@ export type ComputerSnapshot = Solution<Wire> & {
   readonly failure: string | null
 }
 
+export const clockPhaseLabels = {
+  ready: '拍前准备',
+  sample: '采样 / SRAM 写入脉冲',
+  isolate: '关闭主锁存器 / 隔离 SRAM',
+  release: '释放总线',
+  edge: '上升沿写回',
+  precharge: '总线建立 / 预充',
+  discharge: '释放预充',
+  select: '读取选通 / 下一拍准备',
+} as const
+
+type ClockPhase = keyof typeof clockPhaseLabels
+export type ClockFrame = { readonly phase: ClockPhase; readonly snapshot: ComputerSnapshot }
+export type ClockTrace = { readonly from: number; readonly frames: readonly ClockFrame[] }
+
 export function readBits(signals: Readonly<Record<Wire, Signal>>, nodes: readonly Wire[]) {
   let number = 0
   for (const [bit, net] of nodes.entries()) {
@@ -41,6 +56,7 @@ export function createComputer(circuit: ComputerCircuit) {
   let clock = { ...closed }
   let solution: Solution<Wire>
   let snapshot: ComputerSnapshot
+  let lastClock: ClockTrace | null = null
   let cycle = 0
   let failure: string | null = null
 
@@ -61,25 +77,29 @@ export function createComputer(circuit: ComputerCircuit) {
     }
   }
 
-  function publish() {
-    snapshot = {
+  function currentSnapshot(): ComputerSnapshot {
+    return {
       ...solution, cycle, failure,
       step: readBits(solution.signals, registers.SC),
       halted: solution.signals[registers.HALT[0]].level === 1,
     }
-    return snapshot
   }
 
-  function prepare() {
+  function settleClock(phase: ClockPhase, stages: Partial<Clock>) {
+    settle(clockPhaseLabels[phase], stages)
+  }
+
+  function prepare(advance = settleClock) {
     // The clock always provides the same sequence. CMOS chip-select logic
     // decides whether an individual memory sees each pulse.
-    settle('总线建立', { slave: 0, charge: 1, busEnable: 1 })
-    settle('释放预充', { charge: 0 })
-    settle('读取选通', { access: 1 })
+    advance('precharge', { slave: 0, charge: 1, busEnable: 1 })
+    advance('discharge', { charge: 0 })
+    advance('select', { access: 1 })
   }
 
   function reset() {
     failure = null
+    lastClock = null
     // Break chip selection before changing any address, then apply reset
     // through the same master/slave latches as an ordinary clock edge.
     settle('复位前关闭存储器', { access: 0, writePulse: 0, master: 0, slave: 0 })
@@ -93,21 +113,29 @@ export function createComputer(circuit: ComputerCircuit) {
     settle('释放复位', closed)
     cycle = 0
     prepare()
-    return publish()
+    return snapshot = currentSnapshot()
   }
 
   function tick() {
     if (snapshot.halted || failure) return snapshot
+    const from = cycle
+    const frames: ClockFrame[] = [{ phase: 'ready', snapshot }]
+    function advance(phase: ClockPhase, stages: Partial<Clock>) {
+      if (failure) return
+      settleClock(phase, stages)
+      if (!failure && phase === 'edge') cycle++
+      frames.push({ phase, snapshot: currentSnapshot() })
+    }
     // Setup is already visible. A pulse first captures D and opens a RAM
     // write wordline, then isolates the memory before the slave outputs
     // (PC, SC, data registers and LED) change together.
-    settle('时钟采样 / SRAM 写入', { master: 1, writePulse: 1 })
-    settle('关闭主锁存器 / SRAM 字线', { master: 0, writePulse: 0 })
-    settle('释放总线', { access: 0, busEnable: 0 })
-    settle('上升沿写回', { slave: 1 })
-    if (!failure) cycle++
-    prepare()
-    return publish()
+    advance('sample', { master: 1, writePulse: 1 })
+    advance('isolate', { master: 0, writePulse: 0 })
+    advance('release', { access: 0, busEnable: 0 })
+    advance('edge', { slave: 1 })
+    prepare(advance)
+    lastClock = { from, frames }
+    return snapshot = frames[frames.length - 1].snapshot
   }
 
   function stepInstruction(observe?: (snapshot: ComputerSnapshot) => void) {
@@ -124,7 +152,7 @@ export function createComputer(circuit: ComputerCircuit) {
     for (const [bit, net] of pins.switches.entries()) inputs[net] = bitOf(byte, bit)
     if (failure) return snapshot
     settle('输入开关', {})
-    return publish()
+    return snapshot = currentSnapshot()
   }
 
   function loadRom(image: Uint8Array) {
@@ -147,6 +175,7 @@ export function createComputer(circuit: ComputerCircuit) {
   reset()
   return {
     get snapshot() { return snapshot },
+    get lastClock() { return lastClock },
     get circuit() { return circuit },
     tick, stepInstruction, reset, setSwitches, loadRom,
   }

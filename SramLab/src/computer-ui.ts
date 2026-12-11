@@ -1,6 +1,8 @@
 import { assemble, examplePrograms } from './assembler'
 import type { Wire } from './circuit-parts'
-import { createComputer, readBits, type ComputerSnapshot } from './computer'
+import { clockPhaseLabels, createComputer, readBits, type ComputerSnapshot } from './computer'
+import { bindClockTrace } from './clock-trace-view'
+import type { LocationKind } from './computer-layout'
 import { bindComputerMap } from './computer-map'
 import { buildComputer, instructions } from './computer-netlist'
 import { element } from './lab-controls'
@@ -9,6 +11,7 @@ import { type Mos } from './netlist'
 import { sourceText, stateText } from './schematic'
 
 const byte = (value: number | null) => value === null ? '—' : '0x' + hexByte(value)
+const locationMessages = { wire: '已固定信号', mos: '已选中晶体管', part: '已定位电路块' }
 
 export function mountComputerLab() {
   const program = assemble(examplePrograms.increment.source)
@@ -41,7 +44,8 @@ export function mountComputerLab() {
   const listing = element('#cpu-listing')
   const message = element<HTMLElement>('#cpu-assembly-status')
   const location = element<HTMLInputElement>('#cpu-location')
-  const locationResult = element('#cpu-location-result')
+  const locationKind = element<HTMLSelectElement>('#cpu-location-kind')
+  const locationResult = element<HTMLOutputElement>('#cpu-location-result')
   const probes = new Set<Wire>()
   let selectedDevice: Mos<Wire> | null = null
   let history: ComputerSnapshot[] = [machine.snapshot]
@@ -56,6 +60,11 @@ export function mountComputerLab() {
     readout: element<HTMLOutputElement>('#cpu-zoom-level'),
   }, pin, device => {
     selectedDevice = device
+    render()
+  })
+
+  const traceView = bindClockTrace(() => {
+    stop()
     render()
   })
 
@@ -85,6 +94,7 @@ export function mountComputerLab() {
     ...makeButtons(element('#cpu-address-pins'), memory.pins.address, pin),
     ...makeButtons(element('#cpu-data-pins'), memory.pins.data, pin),
     ...makeButtons(switches, pins.switches, (_net, bit) => {
+      traceView.live()
       switchByte ^= 1 << bit
       record(machine.setSwitches(switchByte))
       render()
@@ -104,6 +114,11 @@ export function mountComputerLab() {
     if (history.at(-1)?.cycle === snapshot.cycle) history[history.length - 1] = snapshot
     else history.push(snapshot)
     if (history.length > 12) history.shift()
+  }
+
+  function recordClock(s: ComputerSnapshot) {
+    record(s)
+    if (machine.lastClock) traceView.record(machine.lastClock)
   }
 
   function renderProbes(s: ComputerSnapshot) {
@@ -146,7 +161,9 @@ export function mountComputerLab() {
   }
 
   function render() {
-    const s = machine.snapshot
+    const live = machine.snapshot
+    const frame = traceView.frame
+    const s = frame?.snapshot ?? live
     const level = (net: Wire) => s.signals[net].level
     const read = (nets: readonly Wire[]) => readBits(s.signals, nets)
     const address = read(memory.pins.address)
@@ -154,15 +171,16 @@ export function mountComputerLab() {
     const opcode = read(registers.IR)
     const op = opcode === null ? '' : instructions[opcode & 15]
     const step = s.step
-    phase.dataset.cycle = String(s.cycle)
-    phase.dataset.step = String(step)
-    phase.dataset.halted = String(s.halted)
-    clockLabel.textContent = `时钟 ${s.cycle}`
-    status.textContent = s.failure ? '电路未收敛' : s.halted ? '已停机' : running ? '运行中' : '暂停'
+    phase.dataset.cycle = String(live.cycle)
+    phase.dataset.step = String(live.step)
+    phase.dataset.halted = String(live.halted)
+    phase.dataset.viewPhase = frame?.phase ?? 'live'
+    clockLabel.textContent = frame ? `当前时钟 ${live.cycle}` : `时钟 ${live.cycle}`
+    status.textContent = frame ? `回看时钟 ${s.cycle}` : s.failure ? '电路未收敛' : s.halted ? '已停机' : running ? '运行中' : '暂停'
     stepLabel.textContent = s.halted ? 'HLT · 保持' : step === 0 ? 'T0 · 取操作码'
       : step === 1 ? 'T1 · 取操作数' : step === 2 ? `T2 · 译码 ${op}`
         : step === 3 ? `T3 · 执行 ${op}` : 'SC 不确定'
-    phaseHint.textContent = s.halted ? '复位从 0x00 重新取指，保留 SRAM。'
+    phaseHint.textContent = frame ? clockPhaseLabels[frame.phase] : s.halted ? '复位从 0x00 重新取指，保留 SRAM。'
       : level(control.writeLed) === 1 ? `LED 在下一时钟沿锁存 ${byte(data)}。`
         : level(control.writeRam) === 1 ? `SRAM ${byte(address)} 在下一时钟沿写入 ${byte(data)}。`
           : level(control.loadZ) === 1 ? `ALU 结果 ${byte(read(alu.result))} 等待写回 A。`
@@ -172,11 +190,11 @@ export function mountComputerLab() {
     failure.hidden = s.failure === null
     failure.textContent = s.failure ? `${s.failure} · ${s.unstable.slice(0, 7).join('、')}` : ''
     runButton.textContent = running ? '暂停' : '运行'
-    runButton.disabled = s.halted || !!s.failure
-    clockButton.disabled = instructionButton.disabled = running || s.halted || !!s.failure
+    runButton.disabled = live.halted || !!live.failure
+    clockButton.disabled = instructionButton.disabled = running || live.halted || !!live.failure
     addressDisplay.textContent = byte(address)
     dataDisplay.textContent = byte(data)
-    switchValue.textContent = byte(read(pins.switches))
+    switchValue.textContent = byte(readBits(live.signals, pins.switches))
     ledValue.textContent = byte(read(registers.LED))
 
     for (const entry of registerLabels) {
@@ -185,7 +203,7 @@ export function mountComputerLab() {
       entry.textContent = value === null ? 'X' : registers[name].length === 8 ? byte(value) : String(value)
     }
     for (const { key, net, bit, value, input } of signalButtons) {
-      const state = level(net)
+      const state = input ? live.signals[net].level : level(net)
       key.dataset.level = String(state)
       key.setAttribute('aria-label', input ? `开关 bit ${bit}` : `${net} 电平 ${state}`)
       key.setAttribute('aria-pressed', String(input ? state === 1 : probes.has(net)))
@@ -196,6 +214,7 @@ export function mountComputerLab() {
       value.textContent = String(level(net))
     }
     renderProbes(s)
+    traceView.render(probes)
     devicePanel.hidden = !selectedDevice
     if (selectedDevice) {
       const { id, type, gate, a, b } = selectedDevice
@@ -215,8 +234,9 @@ export function mountComputerLab() {
   }
 
   function tick() {
+    traceView.live()
     const s = machine.tick()
-    record(s)
+    recordClock(s)
     if (s.halted || s.failure) stop()
     render()
     if (running) timer = window.setTimeout(tick, 110)
@@ -232,7 +252,8 @@ export function mountComputerLab() {
   loadListing(program)
   clockButton.addEventListener('click', tick)
   instructionButton.addEventListener('click', () => {
-    machine.stepInstruction(record)
+    traceView.live()
+    machine.stepInstruction(recordClock)
     render()
   })
   runButton.addEventListener('click', () => {
@@ -246,6 +267,7 @@ export function mountComputerLab() {
   })
   element('#cpu-reset').addEventListener('click', () => {
     stop()
+    traceView.reset()
     history = [machine.reset()]
     render()
   })
@@ -256,7 +278,9 @@ export function mountComputerLab() {
   element<HTMLFormElement>('#cpu-locate').addEventListener('submit', event => {
     event.preventDefault()
     const id = location.value.trim()
-    locationResult.textContent = map.locate(id) ? '' : `找不到 ${id || '器件或网络'}`
+    const result = map.locate(id, locationKind.value as LocationKind)
+    locationResult.dataset.kind = result ?? 'missing'
+    locationResult.textContent = result ? `${locationMessages[result]} ${id}` : `找不到 ${id || '器件或网络'}`
   })
   examples.addEventListener('change', () => {
     source.value = examplePrograms[examples.value as keyof typeof examplePrograms].source
@@ -265,6 +289,7 @@ export function mountComputerLab() {
     try {
       const result = assemble(source.value)
       stop()
+      traceView.reset()
       history = [machine.loadRom(result.image)]
       selectedDevice = null
       map.configure(machine.circuit)

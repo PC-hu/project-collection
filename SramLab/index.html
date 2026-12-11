@@ -277,10 +277,16 @@
             </div>
             <form class="computer-locate" id="cpu-locate">
               <label for="cpu-location">定位</label>
+              <select id="cpu-location-kind" aria-label="定位类型">
+                <option value="auto">自动</option><option value="wire">信号线</option>
+                <option value="mos">晶体管</option><option value="part">电路块</option>
+              </select>
               <input id="cpu-location" list="cpu-location-options" placeholder="器件或网络，如 ALU.C4" autocomplete="off" spellcheck="false" />
               <datalist id="cpu-location-options">
                 <option value="alu" label="ALU"></option><option value="acc" label="累加器 A"></option>
                 <option value="ALU.C4" label="bit 3 的进位输出"></option>
+                <option value="WL0" label="SRAM 第 0 行字线"></option>
+                <option value="CLOCK_WRITE" label="写入时钟"></option>
                 <option value="ALU.OUT4" label="ALU 到 A 的 bit 4"></option>
                 <option value="ram" label="SRAM"></option><option value="rom" label="ROM"></option>
                 <option value="pc" label="程序计数器"></option><option value="led" label="LED"></option>
@@ -290,7 +296,11 @@
             </form>
             <div class="viewport computer-viewport">
               <canvas id="cpu-map" class="circuit-surface" tabindex="0" aria-label="可连续缩放的整机物理电路图" aria-describedby="cpu-map-guide"></canvas>
-              <div class="camera-guide" id="cpu-map-guide">滚轮 / 双指缩放 · 拖动平移 · 点击导线或晶体管</div>
+              <div class="computer-replay" id="cpu-replay-overlay" hidden>
+                <span id="cpu-replay-description" aria-live="polite"></span>
+                <button type="button" id="cpu-restore-live" class="action secondary">回到当前</button>
+              </div>
+              <div class="camera-guide" id="cpu-map-guide">滚轮 / 双指缩放 · 拖动平移 · 点线固定探针 · 点管查看器件</div>
             </div>
             <div class="computer-buses">
               <div><h3>地址 <output id="cpu-address"></output></h3><div class="memory-bus" id="cpu-address-pins"></div></div>
@@ -352,7 +362,7 @@
           </section>
           <section class="panel computer-probe-panel" aria-labelledby="cpu-probe-heading">
             <div class="panel-heading"><h2 id="cpu-probe-heading">固定探针</h2></div>
-            <p class="inspector-intro" id="cpu-no-probes">点击导线或总线位固定探针。每列显示一拍。</p>
+            <p class="inspector-intro" id="cpu-no-probes">点击导线或总线位固定探针。</p>
             <div class="device-detail" id="cpu-device" hidden>
               <div class="panel-heading">
                 <h3><code id="cpu-device-id"></code></h3>
@@ -361,7 +371,16 @@
               <p id="cpu-device-state" class="device-state"></p>
               <p id="cpu-device-pins"></p>
             </div>
-            <ul id="cpu-probes" aria-label="固定探针和最近的时钟电平"></ul>
+            <ul id="cpu-probes" aria-label="固定探针和拍末电平"></ul>
+            <section id="cpu-clock-detail" class="computer-clock-detail" aria-labelledby="cpu-clock-detail-heading" hidden>
+              <div class="panel-heading">
+                <h3 id="cpu-clock-detail-heading">时钟内信号</h3>
+                <select id="cpu-trace-clock" aria-label="回看的时钟"></select>
+              </div>
+              <p class="inspector-intro">点击阶段，在同一地图回看求稳结果。</p>
+              <div id="cpu-trace-phases" class="computer-subphases" role="group" aria-label="回看阶段"></div>
+              <div id="cpu-trace-readings" aria-label="各阶段的探针读数"></div>
+            </section>
           </section>
         </aside>
       </div>

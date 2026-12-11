@@ -51,6 +51,7 @@ public final class Main extends Activity {
         button(controls, "Send", this::send);
         status = label("Microphone idle", 14);
         answer = label("", 19);
+        button(page, "Ask online…", this::online);
         button(page, "Read reply aloud", () -> {
             mic.cancel();
             if (answer.length() == 0 || !speaker.say(answer.getText().toString())) status.setText("A reply and an installed offline English voice are required.");
@@ -86,6 +87,40 @@ public final class Main extends Activity {
         super.onRequestPermissionsResult(req,p,grants);
         if (req == MIC) status.setText(grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED
             ? "Microphone permission granted. Tap Talk to begin." : "Microphone unavailable. Type your request.");
+    }
+    private void online() {
+        stopAudio();
+        String text = prompt.getText().toString().trim();
+        if (text.isEmpty()) { prompt.setError("Enter a question first"); return; }
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL); form.setPadding(dp(20),0,dp(20),0);
+        EditText endpoint = field(form,"HTTPS chat completions URL");
+        EditText name = field(form,"Model name");
+        EditText token = field(form,"One-request gateway token");
+        token.setInputType(129);
+        new AlertDialog.Builder(this).setTitle("Use a model provider once?")
+            .setMessage("Use a trusted OpenAI-compatible endpoint. The provider receives this text and your token and may charge you.\n\n" + text)
+            .setView(form).setNegativeButton("Cancel",null).setPositiveButton("Review",(a,b) -> {
+                try {
+                    java.net.URL url = new java.net.URL(endpoint.getText().toString().trim());
+                    if (!url.getProtocol().equals("https") || url.getHost().isEmpty() || url.getUserInfo()!=null
+                        || url.getQuery()!=null || url.getRef()!=null || name.length()==0 || token.length()==0)
+                        throw new IllegalArgumentException();
+                    Model remote = new Gateway(url,token.getText().toString(),name.getText().toString().trim());
+                    new AlertDialog.Builder(this).setTitle("Send to " + url.getHost() + "?")
+                        .setMessage(url.toString() + "\n\n" + text).setNegativeButton("Cancel",null)
+                        .setPositiveButton("Send once",(d,w) -> {
+                            status.setText("Contacting provider…");
+                            work(() -> remote.answer(text), reply -> { answer.setText(reply.text); status.setText("Online request finished"); });
+                        }).show();
+                } catch (Exception e) { status.setText("Enter an HTTPS endpoint, model and token."); }
+            }).show();
+    }
+    private EditText field(LinearLayout form,String hint) {
+        EditText field = new EditText(this); field.setSingleLine(); field.setHint(hint);
+        field.setSaveEnabled(false); field.setImportantForAutofill(android.view.View.IMPORTANT_FOR_AUTOFILL_NO);
+        field.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
+        form.addView(field); return field;
     }
     private void send() {
         stopAudio(); status.setText("Microphone idle");

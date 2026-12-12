@@ -26,7 +26,7 @@ project-collection/
 2. 在 `scripts/vercel-apps.mjs` 的 `apps` 中登记目录、URL 前缀（`slug`）和产物目录。根目录安装命令会在每个已登记目录运行 `npm ci --include=dev`。构建命令会设置 `APP_BASE_PATH=/my-app/`，调用子项目的 `npm run build`，再将产物复制到根目录的 `dist/my-app/`。
 3. 前端构建读取 `APP_BASE_PATH`，用于静态资源、客户端路由、请求和 PWA 的路径。Vite 可将它设为 `base`，在浏览器代码中通过 `import.meta.env.BASE_URL` 拿到前缀。本地单独开发时可默认使用 `/`。为 `/my-app` 在根目录 `vercel.json` 添加跳转到 `/my-app/` 的规则。使用客户端路由的项目如果需要深链接回退，应在同一份配置中把回退规则限定在自己的路径范围，并保留 API 和静态资源的路由。
 4. 如果需要后端，将业务处理器留在子项目中，在根目录 `api/my-app/` 里添加薄入口并导出处理器。入口默认对应 `/api/my-app/...`，在根目录 `vercel.json` 添加精确的 rewrite，即可通过 `/my-app/api/...` 访问。运行时依赖声明在子项目的 `dependencies` 中，生产环境变量按需配置在共用的 Vercel 项目里。[Vercel Node.js Functions](https://vercel.com/docs/functions/runtimes/node-js)
-5. 从仓库根目录运行下面两条命令，检查 `dist/my-app/index.html` 和资源路径。推送后用 Vercel Preview 验证页面入口、直接打开深链接和 API 响应。
+5. 按下方「新项目交付检查」从根目录安装依赖（如有需要）并构建，检查 `dist/my-app/index.html` 和资源路径。推送后的预览检查也按下方流程执行，不重复本地验收。
 
 ```sh
 npm run install:apps
@@ -35,14 +35,12 @@ npm run build
 
 ## 新项目交付检查
 
-在 collection 云端环境完成新项目开发后，交付前按以下步骤检查。
+在 `collection` 开发时，项目完成或达到可交付的阶段性里程碑后，按 **接入 → 验收 → commit → push → 回报** 收尾。只有本地改动，没有推到远端，不算已交付。
 
-1. 对可独立使用、准备上线的网页，同步更新 `Portal/index.html` 和下方项目表。门户使用同站相对路径，例如 `../my-app/`，让本地构建、预览和正式站各自打开对应版本。
-2. 按上方「新增 Web 子项目」补齐根构建注册、资源前缀和必要的 Vercel 路由，再运行子项目测试、根安装和根构建。
-3. 在浏览器打开构建后的 `/portal/`，实际点击项目入口，确认路径、资源加载、刷新和核心交互正常，再交付。可运行 `python3 scripts/check-portal.py` 检查所有已构建网页的入口和刷新，需 Python Playwright 与 Chromium（默认 `/usr/bin/chromium`，可用 `CHROMIUM` 指定）。该检查在本机临时端口提供 `dist/`，不验证线上 API。
-4. 本地桌面应用、依赖本机凭据的内部工具和尚未完成验收的开发项目不放入生产门户。交付时说明未加入的原因。
-
-以上步骤不授予自动合并主干或发布生产的权限。
+1. **一次补齐入口。** 准备上线的新 Web 项目，在同一批改动里更新 `Portal/index.html`（使用 `../my-app/` 这样的同站相对链接）、下方项目表、`scripts/vercel-apps.mjs` 的构建登记和 `vercel.json` 的必要路由。桌面应用、内部工具和未准备上线的原型不加生产门户；交付时说明原因。
+2. **按改动范围验收一次。** 新增上线项目或改动共享构建、部署路由时，缺依赖或锁文件变动才运行 `npm run install:apps`，然后跑一次根目录 `npm run build`。从 `/portal/` 点进新项目，确认资源加载和一个核心操作。新增或修改的深链接、API 各验证一条相关路径。可用 `python3 scripts/check-portal.py` 批量检查已构建页面的入口和刷新（需 Python Playwright 和 Chromium，可用 `CHROMIUM` 指定）；已通过的入口检查不再逐个手点。单项目功能改动只跑相关测试和核心操作；纯文档只检查 diff 和改动涉及的链接，不跑构建。
+3. **提交并推送当前开发分支。** 只暂存本任务文件，提交前用 `git diff --cached --check` 和 `git diff --cached --stat` 检查一次范围和格式；再 `git commit -m "<说明本次改动>"`、`git push -u origin HEAD`。默认推项目开发分支；合并 `main` 和发布生产需另行授权。推送正常成功后，不再重复查询远端；若结果超时、含糊或提交被拒，先核对远端状态再决定是否重试，不强推。
+4. **交付一次结果。** 报分支、提交 SHA、通过的检查和仍未验证的内容，有预览就附链接。如果需要检查 Vercel 部署，等其就绪后只做一次线上入口检查，不重复跑本地验收。改动未变时复用已有结果；修复后只重跑受影响的检查。除非用户要求独立复核或出现明确风险，不另派 Agent 重验，也不反复读取同一份文件或完整日志。
 
 ## 项目
 

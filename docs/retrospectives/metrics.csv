@@ -1,0 +1,2 @@
+date,project,commit,scope,primary_agents,subagents,user_segments,primary_tool_calls_est,poll_only_calls,core_run_unit,core_runs,completed_runs,aborted_runs,elapsed_min_est,implementation_min_est,render_wait_min_est,debug_min_est,interruption_min_est,setup_delivery_min_est,final_render_s,report
+2026-12-12,TideS1,02dd263,first_delivery_excluding_deployment,1,2,2,119,,whole_car_script,10,7,3,30,10,8,5,4,3,331.77,2026-12-12-tide-s1.md

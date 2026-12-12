@@ -15,3 +15,5 @@ blender -b --factory-startup --python-exit-code 1 -P model/s1.py -- glb save ren
 ```
 
 生成结果位于本目录的 output 文件夹。确认效果后，把要发布的 BLEND、GLB 和三张 PNG 更新到 assets，再重新构建。离线网页与下载包会在构建时生成。
+
+[项目复盘与效率数据](../docs/retrospectives/2026-12-12-tide-s1.md)

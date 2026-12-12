@@ -33,6 +33,17 @@ npm run install:apps
 npm run build
 ```
 
+## 新项目交付检查
+
+在 collection 云端环境完成新项目开发后，交付前按以下步骤检查。
+
+1. 对可独立使用、准备上线的网页，同步更新 `Portal/index.html` 和下方项目表。门户使用同站相对路径，例如 `../my-app/`，让本地构建、预览和正式站各自打开对应版本。
+2. 按上方「新增 Web 子项目」补齐根构建注册、资源前缀和必要的 Vercel 路由，再运行子项目测试、根安装和根构建。
+3. 在浏览器打开构建后的 `/portal/`，实际点击项目入口，确认路径、资源加载、刷新和核心交互正常，再交付。可运行 `python3 scripts/check-portal.py` 检查所有已构建网页的入口和刷新，需 Python Playwright 与 Chromium（默认 `/usr/bin/chromium`，可用 `CHROMIUM` 指定）。该检查在本机临时端口提供 `dist/`，不验证线上 API。
+4. 本地桌面应用、依赖本机凭据的内部工具和尚未完成验收的开发项目不放入生产门户。交付时说明未加入的原因。
+
+以上步骤不授予自动合并主干或发布生产的权限。
+
 ## 项目
 
 | 项目 | 运行方式 |
@@ -41,4 +52,5 @@ npm run build
 | [QuickGloss](QuickGloss/README.md) | Windows 桌面取词助手，本地运行。 |
 | [直传](P2PTransfer/README.md) | Vercel `/p2p-transfer/`，浏览器点对点文件与文字传输。 |
 | [6T SRAM 显微镜](SramLab/README.md) | Vercel `/sram-lab/`，交互式 MOS 开关级读写实验。 |
+| [尺度漫游](universe-scale-lab/README.md) | Vercel `/universe-scale-lab/`，从微观连续缩放到可观测宇宙。 |
 | [Codex Relay](CodexRelay/README.md) | 多 Agent 辩论与实时观测，使用本机 Codex CLI、SQLite 和 WebSocket 服务。 |

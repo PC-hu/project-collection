@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#efefec">
+<link rel="icon" href="data:,">
+<title>汐影 S1 · 三维展厅</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#192728;--muted:#596665;--teal:#007d7c;--pad:clamp(24px,4.1vw,68px)}
+body{height:100dvh;margin:0;color:var(--ink);font-family:"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;-webkit-user-select:none;user-select:none;overflow:hidden;background:#edeeeb}
+main{isolation:isolate;position:fixed;inset:0;background:radial-gradient(ellipse 74% 57% at 47% 23%,#fff9,transparent),linear-gradient(177deg,#f2f2ef 12%,#ecedea 42%,#d3d6d3 65%,#e8e9e6 95%)}
+#stage{display:block;position:absolute;top:0;left:0;width:100%;height:100%;touch-action:none;cursor:grab;outline-offset:-4px}
+#stage:active{cursor:grabbing}
+[hidden]{display:none!important}
+button{appearance:none;color:inherit;font:inherit;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;display:grid;place-items:center;transition:color .22s,background .22s}
+button:focus-visible,#stage:focus-visible{outline:2px solid var(--teal)}
+header{position:absolute;inset:calc(var(--pad)*.78 + env(safe-area-inset-top)) max(var(--pad),env(safe-area-inset-right)) auto max(var(--pad),env(safe-area-inset-left));display:flex;justify-content:space-between;align-items:center;gap:14px;pointer-events:none}
+h1{margin:0;display:flex;align-items:center;white-space:nowrap;font-size:clamp(22px,2vw,30px);line-height:1;font-weight:700;letter-spacing:.075em}
+h1 i{display:block;margin-left:.28em;font-size:1.04em;transform:skewX(-12deg);letter-spacing:-.055em;font-weight:800;font-style:normal}
+h1 svg{width:1.7em;height:1.22em;margin-right:.44em;color:var(--teal)}
+.colors{pointer-events:auto;display:flex;align-items:center}
+#tone{font-size:13px;letter-spacing:.1em;color:var(--muted);margin-right:12px}
+.colors button{position:relative;width:41px;height:44px;outline-offset:-1px;border-radius:17px}
+.colors button:before{content:"";border-radius:50%;width:27px;height:27px;background:linear-gradient(155deg,#fff8 0%,#fff1 45%,#0000 52%,#0002 95%),var(--tint);box-shadow:inset 0 0 1px 1px #0002,0 1px 2px #172a2512}
+.colors button:after{content:"";position:absolute;border:1.4px solid var(--ink);border-radius:50%;width:33px;height:33px;opacity:0;transform:scale(.8);transition:opacity .2s,transform .22s}
+.colors button[aria-pressed=true]:after{opacity:1;transform:scale(1)}
+footer{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(clamp(24px,4.3vh,56px) + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:16px;pointer-events:none}
+nav{pointer-events:auto;display:flex;gap:3px;align-items:center;padding:6px;box-shadow:0 5px 25px #24342e0d,0 1px 3px #1a25240a;border:1px solid #ffffffb3;border-radius:34px;background:#ffffffe0;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+nav button{border-radius:29px;line-height:1;white-space:nowrap;height:42px;width:42px}
+nav button[data-view]{width:72px;font-size:14px;letter-spacing:.08em;font-weight:500}
+nav button[aria-pressed=true]{color:white;background:var(--ink)}
+nav svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+nav .divider{width:1px;height:20px;background:#1c282728;margin:0 8px}
+#turn[aria-pressed=true] .start,#turn[aria-pressed=false] .stop{display:none}
+.hint{color:var(--muted);font-size:12px;line-height:1.25;letter-spacing:.07em;text-align:center;white-space:nowrap}
+.touch{display:none}
+#notice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:14px;line-height:1.8;text-align:center;letter-spacing:.1em;color:#30403f}
+#notice:before{content:"";display:block;background:linear-gradient(90deg,#007d7c22 15%,#007d7c,#007d7c22 85%);background-size:200% auto;height:2px;margin-bottom:10px;animation:flow 2s infinite linear}
+@keyframes flow{to{background-position:-200% 0}}
+#fallback{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+body.failed #notice{top:auto;bottom:2%;width:max-content;max-width:92%;background:#ffffffd9;border-radius:14px;padding:9px 16px;letter-spacing:0;font-size:13px}
+body.failed #notice:before{display:none}
+body:not(.ready) footer,body:not(.ready) .colors{visibility:hidden}
+@media(hover:hover){.colors button:hover:after{opacity:.4;transform:scale(1)}.colors button[aria-pressed=true]:hover:after{opacity:1}nav button:not([aria-pressed=true]):hover{background:#172a2510}}
+@media(pointer:coarse){.touch{display:block}.mouse{display:none}}
+@media(max-width:620px){
+:root{--pad:clamp(14px,5vw,26px)}
+h1{font-size:clamp(17px,5.6vw,23px)}
+h1 svg{width:1.42em;margin-right:.33em}
+#tone{display:none}
+.colors button{width:clamp(29px,8.9vw,40px);height:42px}
+.colors button:before{width:22px;height:22px}
+.colors button:after{width:27px;height:27px}
+nav{gap:1px;padding:5px}
+nav .divider{margin:0 4px}
+nav button{width:clamp(35px,10.7vw,42px);height:40px}
+nav button[data-view]{font-size:13px;width:clamp(46px,14.6vw,64px)}
+footer{gap:16px;bottom:calc(5vh + env(safe-area-inset-bottom))}
+.hint{font-size:11px}
+}
+@media(max-height:520px){header{top:calc(10px + env(safe-area-inset-top))}h1{font-size:19px}.hint{display:none}footer{bottom:max(12px,env(safe-area-inset-bottom))}nav{padding:4px}nav button{height:34px}nav button[data-view]{font-size:13px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<canvas id="stage" tabindex="0" aria-label="汐影 S1 三维跑车模型，拖动旋转，滚轮缩放，右键拖动平移"></canvas>
+<img id="fallback" hidden alt="汐影 S1 跑车效果图" data-uri="@fallback@">
+<header>
+<h1><svg viewBox="0 0 50 30" fill="currentColor" aria-hidden="true"><path d="M0 20 18 5q3-2.5 7-2.5H50L43 8H25.5q-3.5 0-5.5 1.7L8 20Z"/><path d="M0 27.5 7 22h17q3.5 0 5.5-1.7l12-10h8L31.5 25q-3 2.5-7 2.5Z"/><path d="M14.5 17.5 21 12h14.5L29 17.5Z"/></svg>汐影<i>S1</i></h1>
+<div class="colors" role="group" aria-label="车漆颜色">
+<span id="tone" aria-live="polite">潮汐青</span>
+<button data-paint="" title="潮汐青" aria-label="潮汐青" aria-pressed="true" style="--tint:#008885"></button>
+<button data-paint="#f0ece1" title="珍珠白" aria-label="珍珠白" aria-pressed="false" style="--tint:#f4f1e9"></button>
+<button data-paint="#cb2928" title="朱砂红" aria-label="朱砂红" aria-pressed="false" style="--tint:#bf2721"></button>
+<button data-paint="#e9a533" title="琥珀金" aria-label="琥珀金" aria-pressed="false" style="--tint:#e5a536"></button>
+<button data-paint="#282e35" title="曜石黑" aria-label="曜石黑" aria-pressed="false" style="--tint:#25292f"></button>
+</div>
+</header>
+<footer>
+<nav aria-label="模型视角">
+<button data-view="0" aria-pressed="true" title="前侧视角">前侧</button>
+<button data-view="1" aria-pressed="false" title="侧面视角">侧面</button>
+<button data-view="2" aria-pressed="false" title="后侧视角">后侧</button>
+<button data-view="3" aria-pressed="false" title="俯视视角">俯视</button>
+<span class="divider"></span>
+<button id="turn" title="自动旋转" aria-label="自动旋转" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="start"><path d="M9 5.7C4.8 6.3 1.9 8.2 1.9 11s3.4 5.1 8.3 5.5M15 5.7c4.2.6 7.1 2.5 7.1 5.3 0 2.4-2.7 4.5-6.9 5.3M7.6 13.4l3.3 3.2-3.7 3"/><path fill="currentColor" d="m11 8 4 2.5-4 2.5Z" stroke-width="1"/></g><g class="stop" stroke-width="3.5"><path d="M8.5 5v14m7-14v14"/></g></svg></button>
+<button id="reset" title="恢复初始视角" aria-label="恢复初始视角"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.3 9.5a9 9 0 1 1 .5 6M3 4.3v5.6h5.7"/></svg></button>
+</nav>
+<div class="hint"><span class="mouse">拖动旋转　·　滚轮缩放　·　右键平移</span><span class="touch">单指旋转　·　双指缩放或平移</span></div>
+</footer>
+<div id="notice" role="status">正在载入模型</div>
+</main>
+<script id="car" data-src="@source@" type="application/octet-stream">@car@</script>
+<!--
+@license@
+-->
+<script>@bundle@</script>
+</body>
+</html>

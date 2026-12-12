@@ -1,0 +1,60 @@
+<style>
+.download{pointer-events:auto;display:flex;gap:9px;align-items:center;justify-content:center;font-size:14px;line-height:1;font-weight:500;background:#192728;color:#fff;height:40px;padding:0 19px;border-radius:23px;white-space:nowrap;letter-spacing:.04em;text-decoration:none}
+.download:hover{background:#007775}
+.download svg,.dl-list svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#save{margin-left:16px}
+.tools{display:flex;align-items:center}
+#files{color:var(--ink);border:0;box-shadow:0 18px 80px #18252c23;border-radius:24px;width:min(390px,calc(100vw - 28px));max-height:95dvh;box-sizing:border-box;padding:24px 25px 22px}
+#files::backdrop{background:rgba(17,33,36,.34);backdrop-filter:blur(5px)}
+.dl-title{display:flex;align-items:center;justify-content:space-between}
+.dl-title h2{font-size:20px;font-weight:630;letter-spacing:.02em;line-height:1.4;margin:0}
+#exit{width:34px;height:34px;background:#f2f3f2;border-radius:18px}
+#exit svg{stroke:var(--ink);stroke-width:1.7;height:17px;width:17px}
+#files p{font-size:12px;line-height:1.65;color:var(--muted);margin:4px 0 17px}
+.dl-list a{display:flex;align-items:center;justify-content:space-between;padding:14px 2px;border-bottom:1px solid #e8eae9;gap:16px;text-decoration:none;color:inherit;font-size:14px}
+.dl-list a:hover,.renders a:hover{color:var(--teal)}
+.dl-list svg{margin-left:auto;color:var(--teal)}
+.dl-list small,.renders a{font-size:12px;color:var(--muted)}
+.renders{display:flex;gap:7px;justify-content:space-between;margin:18px 0 22px}
+.renders a{display:flex;flex-direction:column;align-items:center;gap:7px;flex:1;min-width:0;text-decoration:none}
+.renders img{border-radius:7px;width:100%;aspect-ratio:16/10;object-fit:cover;background:#e6e9e8}
+#files .download{height:46px;border-radius:14px}
+body:not(.ready) .colors{display:none}
+@media(max-width:640px){
+#save{padding:0 11px;height:38px;margin-left:8px}
+#save span{display:none}
+.colors button{width:clamp(26px,8.1vw,38px)}
+.colors button:before{width:clamp(18px,5.65vw,26px);height:clamp(18px,5.65vw,26px)}
+.colors button:after{width:clamp(23px,7.1vw,32px);height:clamp(23px,7.1vw,32px)}
+h1 svg{display:none}
+#tone{display:none}
+header{gap:7px}
+}
+@media(max-width:355px){:root{--pad:10px}h1{font-size:17px}#save{margin-left:4px}}
+</style>
+<dialog id="files" aria-labelledby="filesTitle">
+<div class="dl-title"><h2 id="filesTitle">汐影 S1</h2><button id="exit" aria-label="关闭"><svg viewBox="0 0 20 20"><path d="M4 4L16 16M4 16L16 4"/></svg></button></div>
+<p>双门跑车外观模型 · 原色为潮汐青<br>车长 4.58 米　车高 1.22 米　轴距 2.68 米</p>
+<div class="dl-list">
+<a id="blend" href="@path@S1.blend" download>Blender 源文件<small>BLEND</small>@icon@</a>
+<a id="glb" href="@path@S1.glb" download>通用三维模型<small>GLB</small>@icon@</a>
+<a id="offline" href="@path@S1.html" download>离线看车页面<small>HTML</small>@icon@</a>
+</div>
+<div class="renders">
+<a href="@path@S1-front.png" target="_blank" rel="noopener"><img alt="跑车前侧" loading="lazy" src="@path@S1-front.png">前侧效果图</a>
+<a href="@path@S1-rear.png" target="_blank" rel="noopener"><img alt="跑车后侧" loading="lazy" src="@path@S1-rear.png">后侧效果图</a>
+<a href="@path@S1-side.png" target="_blank" rel="noopener"><img alt="跑车侧面" loading="lazy" src="@path@S1-side.png">侧面效果图</a>
+</div>
+<a class="download" href="@path@S1.zip" id="archive" download>@icon@ 下载全部文件（ZIP）</a>
+</dialog>
+<script>
+const dialog=document.querySelector('#files');
+document.getElementById('save').onclick=()=>dialog.showModal();
+document.getElementById('exit').onclick=()=>dialog.close();
+dialog.addEventListener('click',event=>{
+  if (event.target===dialog) {
+     const r=dialog.getBoundingClientRect(),x=event.clientX,y=event.clientY;
+     if(x<r.left||x>r.right||y<r.top||y>r.bottom)dialog.close()
+  }
+});
+</script>

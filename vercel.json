@@ -5,12 +5,14 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
+    { "source": "/tide-s1", "destination": "/tide-s1/", "permanent": true },
     { "source": "/", "destination": "/portal/", "permanent": false },
     { "source": "/portal", "destination": "/portal/", "permanent": true },
     { "source": "/universe-scale-lab", "destination": "/universe-scale-lab/", "permanent": true },
     { "source": "/p2p-transfer", "destination": "/p2p-transfer/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/tide-s1/", "destination": "/tide-s1/index.html" },
     { "source": "/portal/", "destination": "/portal/index.html" },
     { "source": "/universe-scale-lab/", "destination": "/universe-scale-lab/index.html" },
     { "source": "/p2p-transfer/api/rooms", "destination": "/api/p2p-transfer/rooms" },

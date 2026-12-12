@@ -1,0 +1,12 @@
+{
+  "name": "universe-scale-lab",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "python3 -m http.server 53729 --bind 127.0.0.1 --directory src",
+    "build": "node build.js",
+    "test": "node --test tests/*.test.js"
+  }
+}

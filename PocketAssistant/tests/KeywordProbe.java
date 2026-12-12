@@ -8,6 +8,8 @@ public class KeywordProbe {
                 short[] frame=new short[Keyword.FRAME];
                 try { keyword.accept(frame,frame.length+1); throw new AssertionError("accepted oversized input"); }
                 catch (IllegalArgumentException expected) {}
+                for (int j=0;j<Keyword.WINDOW/Keyword.FRAME+2;j++)
+                    if(keyword.accept(frame,frame.length)) throw new AssertionError("silence triggered");
                 while (in.available()>=2 && !hit) {
                     int n=Math.min(frame.length,in.available()/2);
                     for(int j=0;j<n;j++) frame[j]=Short.reverseBytes(in.readShort());

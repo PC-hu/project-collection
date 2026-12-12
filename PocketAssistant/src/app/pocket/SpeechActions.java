@@ -18,11 +18,13 @@ final class SpeechActions {
     private volatile boolean finishClip;
     private AudioTrack playback;
     private AlertDialog dialog;
+    private byte[] pendingClip;
     SpeechActions(Activity host,ExecutorService io,Consumer<String> status,Consumer<String> draft) {
         this.host=host; this.io=io; this.status=status; this.draft=draft;
     }
     void cancel() {
         generation++;
+        if(pendingClip!=null) { Arrays.fill(pendingClip,(byte)0); pendingClip=null; }
         if(dialog!=null) { dialog.dismiss(); dialog=null; }
         if(playback!=null) { playback.release(); playback=null; }
     }
@@ -81,15 +83,16 @@ final class SpeechActions {
                 if(generation!=id) { Arrays.fill(bytes,(byte)0); return; }
                 dialog.dismiss();
                 if(pcm.position()==0) { status.accept("No request audio captured."); return; }
+                pendingClip=bytes;
                 AlertDialog review=new AlertDialog.Builder(host).setTitle("Send this clip?")
                     .setMessage(String.format(java.util.Locale.ROOT,"%.1f seconds of request audio and the token will go to %s. Charges may apply.",pcm.position()/32000.0,gateway.url))
-                    .setNegativeButton("Discard",(d,w)->Arrays.fill(bytes,(byte)0))
-                    .setPositiveButton("Send once",(d,w)->io.execute(()->{
+                    .setNegativeButton("Discard",(d,w)->cancel())
+                    .setPositiveButton("Send once",(d,w)->{ pendingClip=null; io.execute(()->{
                         try { if(generation!=id)return; String text=gateway.transcribe(bytes,pcm.position());
                             host.runOnUiThread(()->{if(generation==id)draft.accept(text);});
                         } catch(Exception e){failed(id);} finally {Arrays.fill(bytes,(byte)0);}
-                    })).create();
-                review.setOnCancelListener(d->Arrays.fill(bytes,(byte)0)); dialog=review; review.show();
+                    }); }).create();
+                review.setOnCancelListener(d->cancel()); dialog=review; review.show();
             });
         });
     }

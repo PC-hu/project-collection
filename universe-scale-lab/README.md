@@ -13,7 +13,7 @@
 
 - `npm ci`，然后用 `npm run dev` 从 http://127.0.0.1:53729/ 打开（本地服务需要 Python 3）。
 - `npm test` 运行数值测试。用 `npm run build` 生成独立的 dist/。默认相对路径，也支持 `APP_BASE_PATH=/universe-scale-lab/ npm run build`。
-- 实验分支不接入公开发布流程，不改门户或共用路由。私有云预览单独托管本项目默认构建的 dist/。
+- 仓库根构建将产物复制到 `dist/universe-scale-lab/`。从 `/portal/` 点击「尺度漫游」进入 `/universe-scale-lab/`。单独预览时请使用本项目的默认构建。
 
 滚轮、上下拖动、双指捏合都可缩放。拖动下方整条轴可跨越多个数量级。方向键、Shift + 方向键、加减号、Home、End 和 0 均可用。图鉴可查看每个参照，数据来源可查看口径、对齐和打开原文。
 

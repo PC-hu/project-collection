@@ -1,0 +1,9 @@
+# Hands-free session
+
+A visible activity offers a one-shot local session. Confirm Start, say “oh mighty computer”, pause, then speak the request after the listening indication. Select on-device transcription at start if desired. Detection alone may also be selected. Every wake, stop, activity departure, error or permission loss ends keyword capture. The foreground service supplies an ongoing notification with Stop. No boot receiver, auto-resume, ambient upload, microphone files, or general dictation during wake detection.
+
+The detector uses PocketSphinx keyphrase search with only three dictionary entries and the English acoustic model from [the official Android demo at the pinned revision](https://github.com/cmusphinx/pocketsphinx-android-demo/tree/8f5ccb88eb24eb5155f52a7366911e5c615e254e). The model's README and demo license permit binary redistribution with notices. Ship notices inside the APK. This is a software recognizer on the application CPU. Battery, false activations and support for legacy native binaries on current device page sizes need measurement. A keyword match does not identify the speaker. Use only within earshot of consenting people.
+
+The foreground service follows [Android's microphone service requirements](https://developer.android.com/develop/background-work/services/fgs/service-types#microphone). Require mic permission, enabled notification channel and, on Android 13+, notification permission. On Android 14+ declare the microphone-specific foreground permission. Refuse capture on a disabled channel. Leave the app or press Stop to cancel. Software mute may make Android supply silence.
+
+Verify synthetic positive and negative PCM through the shipped native decoder, then check launcher, permission prompt, foreground notification, Stop and lifecycle. Real-room tests should measure false wakes per hour and missed wakes across speakers, and compare matched idle, active listener and tap-to-talk power consumption.

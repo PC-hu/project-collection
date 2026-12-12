@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080b10">
+<link rel="icon" href="data:,">
+<title>芯片内部结构 · Chip Architecture</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<div id="stage">
+  <div class="atmosphere"></div><div id="shadow"></div>
+  <img id="poster" alt="四层芯片结构渲染图" data-src="/*POSTER*/">
+  <canvas id="viewer" aria-label="交互式三维芯片，可拖动旋转、滚轮缩放、右键平移" tabindex="0"></canvas>
+  <svg id="guides" aria-hidden="true"></svg>
+  <div id="labels" aria-label="选择单层查看"></div>
+</div>
+<header>
+ <div class="brand">
+   <svg viewBox="0 0 40 44" class="mark" aria-hidden="true">
+    <defs><linearGradient id="metal" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#83bbed"/></linearGradient></defs>
+    <path d="M2 13 20 3 38 13 20 23Z" stroke="url(#metal)" stroke-width="2.6" fill="#9acaff" fill-opacity=".08"/>
+    <path d="m2 20 18 10 18-10" stroke="#accef2" stroke-width="2.6" />
+    <path d="m2 27 18 10 18-10" stroke="#6493c0" stroke-width="2.6"/>
+    <path d="m13 13 7-4 7 4-7 4z" fill="#bcdeff" stroke="none"/>
+   </svg>
+   <div><h1>芯片内部结构</h1><div class="sub">CHIP ARCHITECTURE</div></div>
+ </div>
+ <nav aria-label="显示与导出">
+   <button id="toggle" class="glass" aria-label="结构标注" aria-pressed="true">
+    <svg viewBox="0 0 24 24"><circle cx="5" cy="17" r="2.5"/><path d="m7 15 6-7h8M15 12h6"/></svg>
+    <span>结构标注</span><i class="switch"></i>
+   </button>
+   <div id="fileMenu">
+     <button class="icon glass" id="save" aria-label="下载" title="下载" aria-expanded="false" aria-controls="files">
+      <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10.5l5 5 5-5M4 15.5v4A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5v-4"/></svg>
+     </button>
+     <div class="glass" id="files" hidden>
+       <a href="chip-model.html" id="offline" download="chip-model.html">离线模型<small>HTML</small></a>
+       <a href="chip-source.zip" download="chip-source.zip" id="source">工程源码<small>ZIP</small></a>
+       <button id="glb">三维模型<small>GLB</small></button>
+       <button id="photo">当前视图<small>PNG</small></button>
+     </div>
+   </div>
+   <button id="full" class="glass icon" aria-label="全屏" title="全屏">
+    <svg viewBox="0 0 24 24"><path id="fullPath" d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/></svg>
+   </button>
+ </nav>
+</header>
+<div class="notes" hidden id="info" aria-live="polite"><span id="levelId"></span><h2 id="levelName"></h2><p id="description"></p></div>
+<footer>
+  <div class="axes" id="axes" aria-label="切换正交方向">
+    <svg id="arrows" viewBox="0 0 94 94" aria-hidden="true"></svg>
+    <button data-axis="x" title="沿 X 轴查看" aria-label="沿 X 轴查看">X</button>
+    <button data-axis="y" title="俯视" aria-label="俯视">Y</button>
+    <button data-axis="z" title="沿 Z 轴查看" aria-label="沿 Z 轴查看">Z</button>
+  </div>
+  <div class="dock glass">
+    <div class="cluster" id="adjust">
+      <label for="gap"><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>层间距</label>
+      <input id="gap" type="range" min="0" max="100" value="75" step="1" aria-label="层间距">
+      <output for="gap" id="gapValue">75%</output>
+    </div>
+    <div class="cluster" id="inspect" hidden>
+      <button id="return"><svg viewBox="0 0 24 24"><path d="m9 6-6 6 6 6M3 12h17"/></svg>全部结构</button>
+      <button class="icon" id="prev" title="上一层" aria-label="上一层"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button>
+      <output id="single"></output>
+      <button class="icon" id="next" title="下一层" aria-label="下一层"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    </div>
+    <span class="divider"></span>
+    <button id="spin" aria-pressed="false" aria-label="自动旋转" title="自动旋转">
+      <svg viewBox="0 0 24 24"><g id="spinIcon"><path d="M19.7 7.9C21.1 8.8 22 10.3 22 12c0 3.1-4.5 5.8-10 5.8S2 15.1 2 12s4.5-5.8 10-5.8h2.8M12 3.4l3 2.8-3 2.9"/><path d="m10.6 10.4 3 1.9-3 1.8z" fill="currentColor" stroke-width="1.3"/></g></svg>
+      <span>自动旋转</span>
+    </button>
+    <span class="divider"></span>
+    <button id="reset" aria-label="复位" title="复位">
+     <svg viewBox="0 0 24 24"><path d="M4.1 11a8 8 0 1 1 1.7 6.1M4 5.7V11h5.4"/></svg>
+     <span>复位</span>
+    </button>
+  </div>
+  <div class="hints"><span><svg viewBox="0 0 24 24"><rect x="5.5" y="2.2" width="13" height="19.6" rx="6.5"/><path d="M5.7 10h12.6M12 2.3V10"/></svg>拖动旋转</span>
+  <span><svg viewBox="0 0 24 24"><path d="M12 2v20m-4-4 4 4 4-4M8 6l4-4 4 4"/></svg>滚轮缩放</span></div>
+</footer>
+<div id="status" role="status" class="glass" hidden></div>
+<div id="fallback" hidden>当前浏览器未启用 WebGL 2，暂时显示静态预览。</div>
+<script>/*APP*/</script>
+</body>
+</html>

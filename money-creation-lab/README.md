@@ -27,3 +27,9 @@ npm run build
 - [Fiducia](https://fiducia.1991computer.com/) 用联动的银行资产负债表演示逐笔记账。这里借鉴即时余额变化，从两家银行和一个核心问题开始。
 - [OpenMacro](https://openmacro.org/) 把 QE 与央行资产负债表放在一起。这里增加银行卖债、非银卖债对存款的对照，并把准备金数量与政策利率拆成两个实验。
 - [英格兰银行](https://www.bankofengland.co.uk/explainers/how-is-money-created)、[美联储](https://www.federalreserve.gov/newsevents/speech/waller20250710a.htm)、[纽约联储](https://www.newyorkfed.org/newsevents/speeches/2026/rem260212) 为模型机制提供参考。
+
+### 央行与授信
+
+用央行控制台或拖拽委托买债、卖债，观察央行资产、银行准备金、客户存款和国债持仓。非银交易由其商业银行结算；央行向银行间放流动性仍是单独操作。「卖债缩表」展示主动出售；到期不续作看第二个实验。政策区间、IORB、ON RRP、SRP 是示例，改变政策利率不会立刻改变账存量，自动模拟的银行新贷款与自动授信引用该政策路径。
+
+高级设置允许修改随机金额上下限、速度区间、长按翻倍时间区间、借贷利率与期限、政策区间边界、单笔交易和自动授信限额。自动授信默认关闭；打开后，付款或对外出借不足时模型先让开户行贷出差额，再支付原交易，生成有本金和利息的独立债务，不自动借新还旧，也不绕过跨行储备结算能力。

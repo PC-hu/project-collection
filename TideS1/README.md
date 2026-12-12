@@ -4,7 +4,7 @@
 
 ## 构建与验证
 
-使用 Node.js 22，在本目录执行 `npm ci && npm run build && npm test`。直接打开 `dist/S1.html` 可离线看车。根目录构建自动传入 APP_BASE_PATH，并将网页版复制到对应路径。
+使用 Node.js 22，在本目录执行 `npm ci && npm run build && npm test`。直接打开 `dist/S1.html` 可离线看车。查看器与离线打包使用 [Three Kit](../shared/three-kit/README.md)，灯光、车漆和模型加载保留在 viewer.js。根目录构建自动传入 APP_BASE_PATH，并将网页版复制到对应路径。
 
 ## 模型源文件
 

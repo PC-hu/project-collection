@@ -5,6 +5,9 @@
   "engines": { "node": "22.x" },
   "scripts": {
     "install:apps": "node scripts/vercel-apps.mjs install",
-    "build": "node scripts/vercel-apps.mjs build"
+    "build": "node scripts/vercel-apps.mjs build",
+    "new:3d": "node scripts/new-3d.mjs",
+    "check:3d": "python3 scripts/check-3d.py",
+    "test:3d": "node scripts/test-3d.mjs && npm run check:3d"
   }
 }

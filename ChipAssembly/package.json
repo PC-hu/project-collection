@@ -12,6 +12,8 @@
     "three": "0.180.0"
   },
   "devDependencies": {
-    "esbuild": "0.25.10"
+    "@collection/three-kit": "file:../shared/three-kit",
+    "esbuild": "0.25.10",
+    "fflate": "0.8.4"
   }
 }

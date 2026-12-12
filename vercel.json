@@ -5,6 +5,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
+    { "source": "/mono-studio", "destination": "/mono-studio/", "permanent": true },
+    { "source": "/cooling-unit", "destination": "/cooling-unit/", "permanent": true },
     { "source": "/money-creation-lab", "destination": "/money-creation-lab/", "permanent": true },
     { "source": "/chip-assembly", "destination": "/chip-assembly/", "permanent": true },
     { "source": "/tide-s1", "destination": "/tide-s1/", "permanent": true },
@@ -15,6 +17,8 @@
     { "source": "/p2p-transfer", "destination": "/p2p-transfer/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/mono-studio/", "destination": "/mono-studio/index.html" },
+    { "source": "/cooling-unit/", "destination": "/cooling-unit/index.html" },
     { "source": "/money-creation-lab/", "destination": "/money-creation-lab/index.html" },
     { "source": "/chip-assembly/", "destination": "/chip-assembly/index.html" },
     { "source": "/tide-s1/", "destination": "/tide-s1/index.html" },

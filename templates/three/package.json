@@ -1,0 +1,19 @@
+{
+  "name": "{{slug}}",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "start": "python3 -m http.server {{port}} --bind 127.0.0.1 --directory dist",
+    "test": "node tests.mjs"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@collection/three-kit": "file:{{kit}}",
+    "esbuild": "0.25.10",
+    "fflate": "0.8.4"
+  }
+}

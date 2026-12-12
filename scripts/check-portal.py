@@ -21,11 +21,15 @@ def check(base):
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.on('response', lambda r: errors.append(f'{r.status} {r.url}') if r.status >= 400 else None)
         page.on('requestfailed', lambda r: errors.append(f'{r.failure} {r.url}'))
+        expected = {f'{base}/{slug}/' for slug in apps}
         for slug in apps:
             page.goto(f'{base}/portal/')
             target = f'{base}/{slug}/'
             links = page.locator('nav a[href]')
             urls = links.evaluate_all('links => links.map(link => link.href)')
+            missing = [url for url in urls if url.startswith(base + '/') and url.endswith('/') and url not in expected]
+            if missing:
+                raise AssertionError(f'Portal links without a built app: {missing}')
             if urls.count(target) != 1:
                 raise AssertionError(f'Expected one Portal link to {target}, found {urls.count(target)}')
             links.nth(urls.index(target)).click()

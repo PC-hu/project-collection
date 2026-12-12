@@ -1,0 +1,15 @@
+{
+  "name": "@collection/three-kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./viewer.js",
+    "./build": "./build.mjs"
+  },
+  "peerDependencies": {
+    "three": "0.180.x",
+    "esbuild": "0.25.x",
+    "fflate": "0.8.x"
+  }
+}

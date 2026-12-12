@@ -14,7 +14,7 @@
 
 ## 从源码构建
 
-建议使用 Node.js 22 或 24。在解压目录中运行以下命令。
+建议使用 Node.js 22 或 24。在解压目录或仓库的 ChipAssembly 目录运行以下命令。仓库版复用 ../shared/three-kit，源码 ZIP 自带 three-kit 目录。
 
 ```sh
 npm ci
@@ -23,7 +23,7 @@ npm run build
 npm start
 ```
 
-浏览器访问 http://localhost:3000 。端口可用环境变量 PORT 调整。源代码、Three.js 与着色器在构建时打包进单个 HTML，运行时不用连接 CDN。
+浏览器访问 http://localhost:3000 。端口可用环境变量 PORT 调整。网页使用单独的源码 ZIP 下载链接，离线模型内嵌同一份 ZIP。两种版本均包含 Three.js 与着色器，运行时不用连接 CDN。
 
 ## 文件结构
 

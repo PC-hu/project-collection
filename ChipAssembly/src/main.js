@@ -1,7 +1,7 @@
 import {motionModels} from './motion.js';
 import {exportModel} from './export.js';
 import * as T from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {createViewer} from '@collection/three-kit';
 import {makeChip, layers} from './chip.js';
 const el=id=>document.getElementById(id);
 const canvas=el('viewer'), gap=el('gap'), labels=el('labels'), guides=el('guides');
@@ -20,9 +20,9 @@ function fileMenu(){
   tab.onclick=()=>{files.hidden=!files.hidden;tab.setAttribute('aria-expanded',String(!files.hidden))};
   window.addEventListener('click',e=>{if(!tab.contains(e.target))close()});
   window.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-  if(!['http:','https:'].includes(location.protocol)){
+  const archive=el('archive').textContent.trim();
+  if(archive){
     el('offline').hidden=true;
-    const archive='/*ARCHIVE*/';
     if(archive.startsWith('UEs')) el('source').href=URL.createObjectURL(new Blob([Uint8Array.from(atob(archive),s=>s.charCodeAt(0))],{type:'application/zip'}));
     else el('source').hidden=true;
   }
@@ -65,15 +65,28 @@ function placePoster(){
 }
 placePoster();
 
-function viewer(){
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
-  renderer.toneMapping=T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=.73;
-  const gl=renderer.getContext();
-  const dbg=gl.getExtension('WEBGL_debug_renderer_info');
-  const soft=dbg&&/llvmpipe|swiftshader|software/i.test(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL));
-  const scene=new T.Scene();
-  const camera=new T.PerspectiveCamera(24,1,.16,165);
+function start(){
+  const mainIcon=el('spinIcon').innerHTML;
+  const viewer=createViewer(canvas,{
+    fov:24,near:.16,far:165,exposure:.73,spinButton:el('spin'),
+    orbit:{
+      minDistance:4.6,rotateSpeed:.75,zoomSpeed:.86,zoomToCursor:true,
+      autoRotateSpeed:.72,minPolarAngle:.007,maxPolarAngle:Math.PI-.007,
+    },
+    onSpin(value){
+      el('spin').querySelector('span').textContent=el('spin').title;
+      el('spinIcon').innerHTML=value?'<path d="M8 5v14m8-14v14" stroke-width="3"/>':mainIcon;
+    },
+    beforeRender({moving}){
+      const r=moving?motionRatio:ratio;
+      swap(moving);sortScene();
+      if(Math.abs(renderer.getPixelRatio()-r)>.001)renderer.setDrawingBufferSize(layout.w,layout.h,r);
+      gizmo();callouts();
+    },
+    onReady(){requestAnimationFrame(()=>{el('poster').hidden=true})},
+    onError:fallback,
+  });
+  const {renderer,scene,camera,controls,software:soft,redraw,spin,settle}=viewer;
   const model=makeChip(scene);
   const swap=soft?motionModels([...model.sheets,...model.posts]):()=>{};
   function sortScene(){
@@ -81,20 +94,11 @@ function viewer(){
     model.sheets.forEach((s,k)=>s.renderOrder=face*(k*2));
     model.posts.forEach((s,k)=>s.renderOrder=face*(k*2+1));
   }
-  const controls=new OrbitControls(camera,canvas);
-  controls.minDistance=4.6;
-  controls.enableDamping=false;controls.rotateSpeed=.75;
-  controls.zoomSpeed=.86;
-  controls.zoomToCursor=true;
-  controls.autoRotateSpeed=.72;
-  controls.minPolarAngle=.007;
-  controls.maxPolarAngle=Math.PI-.007;
   const unit=new T.Vector3(26.8,14.3,21.6).normalize();
   const isoDir=new T.Vector3(17,29,21).normalize();
   const pivot=new T.Vector3();
-  let focus=-1,tags=true,spinning=false,frame=0,rest=0,first=true,drag=false;
-  let layout,home,ratio,motionRatio,busy=false,last=0;
-  const mainIcon=el('spinIcon').innerHTML;
+  let focus=-1,tags=true;
+  let layout,home,ratio,motionRatio;
 
   const marks=[];
   for(let k=3;k>=0;k--){
@@ -118,12 +122,10 @@ function viewer(){
   for(const [i,button] of axes.entries()){
     button.style.color=colors[i];
     button.onclick=()=>{
-      spin(false);
-      controls.target.set(0,0,0);
-      camera.position.copy(dir[i]).multiplyScalar(home*(i===1?1.1:1));
+      viewer.setView({direction:dir[i],distance:home*(i===1?1.1:1)});
       const {w,h,cx,cy}=layout;
       camera.setViewOffset(w,h,(.5-cx)*w,(.5-cy)*h,w,h);
-      controls.update();schedule();
+      redraw();
     };
   }
   function gizmo(){
@@ -174,15 +176,6 @@ function viewer(){
       for(const c of [node.children[1],node.children[2]]){c.setAttribute('cx',x);c.setAttribute('cy',py)}
     }
   }
-  function spin(value){
-    spinning=value;
-    controls.autoRotate=spinning;
-    el('spin').setAttribute('aria-pressed',String(value));
-    el('spin').title=value?'暂停旋转':'自动旋转';
-    el('spin').querySelector('span').textContent=el('spin').title;
-    el('spinIcon').innerHTML=value?'<path d="M8 5v14m8-14v14" stroke-width="3"/>':mainIcon;
-    schedule();
-  }
   function controlsUI(){
     const single=focus>=0;
     labels.hidden=!tags||single;
@@ -200,7 +193,7 @@ function viewer(){
     gap.style.setProperty('--pct',gap.value+'%');
     el('gapValue').textContent=gap.value+'%';
     model.setStack(Number(gap.value),focus);
-    schedule();
+    redraw();
   }
   function inspect(k){
     spin(false);
@@ -220,8 +213,7 @@ function viewer(){
     home=span/(2*Math.tan(camera.fov*Math.PI/360));
     controls.maxDistance=Math.min(141,home*2);
     if(recenter||!old){
-      controls.target.set(0,0,0);
-      camera.position.copy(focus>=0?isoDir:unit).multiplyScalar(home);
+      viewer.setView({direction:focus>=0?isoDir:unit,distance:home});
     }else{
       camera.position.sub(controls.target).multiplyScalar(home/old).add(controls.target);
     }
@@ -233,49 +225,18 @@ function viewer(){
     camera.updateProjectionMatrix();
     ratio=Math.min(Math.max(devicePixelRatio,1.5),2.35,Math.sqrt(3450000/(w*h)));
     motionRatio=Math.min(ratio,Math.sqrt((soft?510000:1960000)/(w*h)));
-    renderer.setDrawingBufferSize(w,h,ratio);
+    viewer.resize({width:w,height:h,pixelRatio:ratio});
     el('shadow').style.left=cx*100+'%';
     el('shadow').style.top=(cy+(focus>=0?5.2:5.1)/span)*100+'%';
     el('shadow').style.width=(17*h/span)+'px';
-    schedule();
+    redraw();
   }
-  function schedule(){
-    if(!frame&&!busy)frame=requestAnimationFrame(draw);
-  }
-
-  function draw(now){
-    frame=0;busy=true;
-    const dt=Math.min((now-last)/1000,.18);
-    last=now;
-    if(spinning)controls.update(dt);
-    const moving=drag||spinning||!!rest;
-    const r=moving?motionRatio:ratio;
-    swap(moving);sortScene();
-    if(Math.abs(renderer.getPixelRatio()-r)>.001)renderer.setDrawingBufferSize(layout.w,layout.h,r);
-    camera.updateMatrixWorld();gizmo();callouts();
-    renderer.render(scene,camera);
-    if(first){
-      first=false;
-      requestAnimationFrame(()=>{el('poster').hidden=true});
-    }
-    busy=false;
-    if(spinning){if(soft)setTimeout(schedule,55);else schedule();}
-  }
-  function settle(){
-    clearTimeout(rest);
-    rest=setTimeout(()=>{rest=0;schedule()},soft?310:140);
-  }
-
-  controls.addEventListener('change',schedule);
-  controls.addEventListener('start',()=>{drag=true;if(spinning)spin(false);clearTimeout(rest);rest=0});
-  controls.addEventListener('end',()=>{drag=false;settle()});
   gap.oninput=()=>{
     controlsUI();
     if(layout.span!==settings().span)resize();
     settle();
   };
   el('toggle').onclick=()=>{tags=!tags;controlsUI()};
-  el('spin').onclick=()=>spin(!spinning);
   el('reset').onclick=reset;
   el('return').onclick=()=>inspect(-1);
   el('prev').onclick=()=>inspect((focus+1)%4);
@@ -324,18 +285,18 @@ function viewer(){
       a.href=URL.createObjectURL(blob);a.download='chip-view.png';a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),10000);
     },'image/png');
-    if(value!==ratio)schedule();
+    if(value!==ratio)redraw();
   };
   controlsUI();
   resize(true);
 
 }
 
-try{
-  viewer();
-}catch(e){
+function fallback(e){
   console.error(e);
-  el('fallback').hidden=false;
+  el('fallback').hidden=el('poster').hidden=false;
   document.querySelector('footer').hidden=el('glb').hidden=el('photo').hidden=el('toggle').hidden=canvas.hidden=true;
   addEventListener('resize',placePoster);
 }
+
+try{start()}catch(error){fallback(error)}

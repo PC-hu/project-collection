@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createViewer } from '@collection/three-kit';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -7,7 +7,6 @@ const el = id => document.getElementById(id);
 const canvas = el('stage');
 const views = [...document.querySelectorAll('[data-view]')];
 const swatches = [...document.querySelectorAll('[data-paint]')];
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const rad = Math.PI/180;
 const presets = [[-43,13.6,8.35],[0,4.5,8.6],[43,13.6,8.35],[0,89.99,8.9]];
 const centre = new T.Vector3(0,.465,0);
@@ -115,36 +114,36 @@ function groundShadow(){
 }
 
 async function start(){
-    if (!canvas.getContext('webgl2',{antialias:true,alpha:true})) throw Error('WebGL 2');
-    const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});
-    renderer.toneMapping=T.ACESFilmicToneMapping;
-    renderer.toneMappingExposure=1.04;
+    const viewer=createViewer(canvas,{
+        fov:26,near:.046,far:100,exposure:1.04,spinButton:el('turn'),
+        orbit:{
+            enableDamping:true,dampingFactor:.103,autoRotateSpeed:1.5,
+            minDistance:2.62,maxDistance:19,minPolarAngle:.0001,maxPolarAngle:89*rad,
+            maxTargetRadius:2.7,zoomSpeed:.76,panSpeed:.8,
+        },
+        onInteract:()=>mark(-1),
+        onSpin:active=>{if(active)mark(-1)},
+        onReady(){
+            document.body.className='ready';
+            el('notice').hidden=true;
+        },
+        onError:reportError,
+    });
+    const {renderer,scene,camera,controls,redraw}=viewer;
     renderer.shadowMap.enabled=true;
     renderer.shadowMap.type=T.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate=false;
-    const scene=new T.Scene();
-    const camera=new T.PerspectiveCamera(26,1,.046,100);
-    camera.position.set(-6,2,6);
-    const controls=new OrbitControls(camera,canvas);
-    controls.target.copy(centre);controls.cursor.copy(centre);
-    controls.enableDamping=true;controls.dampingFactor=.103;
-    controls.autoRotateSpeed=1.5;
-    controls.minDistance=2.62;controls.maxDistance=19;
-    controls.minPolarAngle=.0001;controls.maxPolarAngle=89*rad;
-    controls.maxTargetRadius=2.7;
-    controls.zoomSpeed=.76;controls.panSpeed=.8;
+    controls.cursor.copy(centre);
     const resolution=()=>{
         const w=canvas.clientWidth,h=canvas.clientHeight;
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2,Math.sqrt(3500000/(w*h))));
-        renderer.setSize(w,h,false);
-        camera.aspect=w/h;
+        if(!w||!h)return;
+        viewer.resize();
         const minH=h<=520?3.97:3.26;
         const minW=w<560?5.25:5.91;
         camera.fov=2*Math.atan(Math.max(minH,minW/camera.aspect)/(2*8.35))/rad;
         camera.updateProjectionMatrix();
         controls.rotateSpeed=Math.min(.84,.74*h/w+0.15);
     };
-    resolution();
     const loading=readModel();
     studio(scene,renderer);
     scene.add(groundShadow());
@@ -166,61 +165,15 @@ async function start(){
     if(!paints.size) document.querySelector('.colors').hidden=true;
     scene.add(model);
     renderer.shadowMap.needsUpdate=true;
-    let dirty=true,request=0,last=performance.now(),move=null;
-    function schedule() {
-        if(!request) request=requestAnimationFrame(frame);
-    }
-    function redraw(){dirty=true;schedule()}
     function mark(index) {
         views.forEach((b,i)=>b.setAttribute('aria-pressed',String(index===i)));
     }
-    function spin(active) {
-        controls.autoRotate=active;
-        el('turn').setAttribute('aria-pressed',String(active));
-        el('turn').title=active?'暂停旋转':'自动旋转';
-        el('turn').setAttribute('aria-label',el('turn').title);
-        if(active){move=null;mark(-1);last=performance.now();schedule()}
-    }
-    function place(target,azimuth,polar,distance) {
-        controls.target.copy(target);
-        camera.position.setFromSphericalCoords(distance,polar,azimuth).add(target);
-        camera.lookAt(target);
-    }
     function toView(index,instant=false){
-        spin(false);mark(index);
-        controls.enableDamping=false;
-        controls.update(0);
-        controls.enableDamping=true;
         const [yaw,pitch,distance]=presets[index];
-        const phi=(90-pitch)*rad,theta=yaw*rad;
-        const start=controls.getAzimuthalAngle();
-        const angle=theta-start;
-        const shortest=Math.atan2(Math.sin(angle),Math.cos(angle));
-        const origin=controls.target.clone();
-        const polar=controls.getPolarAngle(),radius=controls.getDistance();
-        const startTime=performance.now();
-        const duration=(instant||reduceMotion.matches)?0:630;
-        move=(time)=>{
-            const t=duration?T.MathUtils.clamp((time-startTime)/duration,0,1):1;
-            const s=t*t*(3-2*t);
-            place(origin.clone().lerp(centre,s),start+shortest*s,polar+(phi-polar)*s,radius+(distance-radius)*s);
-            if(t===1) move=null;
-        };
-        if(!duration){move(startTime);controls.update(0)}
-        redraw();
+        viewer.setView({target:centre,yaw,pitch,distance},instant?0:630);
+        mark(index);
     }
-    function frame(time) {
-        request=0;
-        const dt=Math.max(0,Math.min(.1,(time-last)/1000));last=time;
-        if(move){move(time);dirty=true}
-        const changed=controls.update(dt);
-        if(changed||dirty){renderer.render(scene,camera);dirty=false}
-        if(move||controls.autoRotate||changed) schedule();
-    }
-    controls.addEventListener('change',redraw);
-    controls.addEventListener('start',()=>{move=null;spin(false);mark(-1);redraw()});
-    window.addEventListener('resize',()=>{resolution();redraw()});
-    canvas.addEventListener('webglcontextrestored',()=>{renderer.shadowMap.needsUpdate=true;redraw()});
+    window.addEventListener('resize',resolution);
     swatches.forEach(button=>button.addEventListener('click',()=>{
         for(const [paint,original] of paints) paint.color.set(button.dataset.paint||original);
         el('tone').textContent=button.title;
@@ -229,17 +182,13 @@ async function start(){
     }));
     views.forEach((button,i)=>button.addEventListener('click',()=>toView(i)));
     el('reset').addEventListener('click',()=>toView(0));
-    el('turn').addEventListener('click',()=>spin(!controls.autoRotate));
     window.addEventListener('keydown',event=>{
         if(document.querySelector('dialog[open]')||event.ctrlKey||event.metaKey||event.altKey)return;
         if(event.key==='Escape'||event.key==='Home')toView(0);
         if(/^[1-4]$/.test(event.key))toView(Number(event.key)-1);
     });
+    resolution();
     toView(0,true);
-    renderer.render(scene,camera);
-    dirty=false;
-    document.body.className='ready';
-    el('notice').hidden=true;
 }
 
 requestAnimationFrame(()=>requestAnimationFrame(()=>start().catch(reportError)));

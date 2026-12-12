@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { accessSync, cpSync, mkdirSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { createProject, examples } from './three-project.mjs'
 
 const apps = [
   { directory: 'P2PTransfer', slug: 'p2p-transfer', output: 'dist' },
@@ -20,6 +21,8 @@ const npm = process.env.npm_execpath
 if (!npm || !['install', 'build'].includes(command)) {
   throw new Error('Run npm run install:apps or npm run build from the repository root.')
 }
+
+for (const example of examples) apps.push(createProject(example, true))
 
 for (const { directory, slug, output } of apps) {
   const cwd = new URL(`${directory}/`, root)

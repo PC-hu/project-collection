@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 const files=new Map([
   ['/',['index.html','text/html; charset=utf-8']],
   ['/index.html',['index.html','text/html; charset=utf-8']],
-  ['/chip-model.html',['index.html','text/html; charset=utf-8','attachment; filename="chip-model.html"']],
+  ['/chip-model.html',['chip-model.html','text/html; charset=utf-8','attachment; filename="chip-model.html"']],
   ['/chip-source.zip',['chip-source.zip','application/zip','attachment; filename="chip-source.zip"']],
   ['/chip.png',['chip.png','image/png']]
 ]);

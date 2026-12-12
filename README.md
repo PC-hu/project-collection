@@ -20,6 +20,12 @@ project-collection/
 
 首页 `/` 会跳转到 `/portal/`。直传房间服务使用 `/p2p-transfer/api/rooms`。Redis 凭据统一配置在这个 Vercel 项目的环境变量中，变量名见[直传部署说明](P2PTransfer/README.md#部署到-vercel)。
 
+## 新建三维项目
+
+在仓库根目录运行 `npm run new:3d -- ProductDemo --template showroom` 创建产品展厅，或运行 `npm run new:3d -- MechanicalWatch --template assembly` 创建装配示例。生成器默认安装依赖、构建并运行项目测试。替换新目录里的 `model.js` 即可开始制作。
+
+[Three Kit 使用说明](shared/three-kit/README.md)包含相机、打包与验收步骤。门户上的音箱与散热器直接由模板构建，生成目录 `.generated/` 会被更新。新建项目另按下方流程登记上线。根安装和构建完成后可运行 `npm run test:3d` 检查公共库和四个三维页面。
+
 ## 新增 Web 子项目
 
 1. 在仓库根目录新建子目录，选择唯一的小写 URL 前缀，例如 `/my-app/`。安装和构建所需的 `package.json`、`package-lock.json` 及业务代码都放在子目录。子项目提供 `npm run build`，将可发布的静态文件和 `index.html` 写入产物目录，默认使用 `dist/`。如需额外的构建步骤，由子项目的 `build` 脚本调用。
@@ -69,4 +75,6 @@ npm run build
 | [芯片内部结构](ChipAssembly/README.md) | Vercel `/chip-assembly/`，交互式三维芯片装配与离线下载。 |
 | [汐影 S1](TideS1/README.md) | Vercel `/tide-s1/`，跑车三维展厅与模型下载。 |
 | [钱从哪来](money-creation-lab/README.md) | Vercel `/money-creation-lab/`，交互理解存款、准备金和政策利率。 |
+| [桌面音箱 · Mono Studio](templates/3d-showroom/model.js) | Vercel `/mono-studio/`，产品展厅模板示例，支持机身换色。 |
+| [散热器拆解](templates/3d-assembly/model.js) | Vercel `/cooling-unit/`，装配模板示例，支持连续拆解。 |
 | [Codex Relay](CodexRelay/README.md) | 多 Agent 辩论与实时观测，使用本机 Codex CLI、SQLite 和 WebSocket 服务。 |

@@ -68,4 +68,5 @@ npm run build
 | [鹈鹕骑自行车](PelicanRide/README.md) | Vercel `/pelican-ride/`，可离线播放的 SVG 动画。 |
 | [芯片内部结构](ChipAssembly/README.md) | Vercel `/chip-assembly/`，交互式三维芯片装配与离线下载。 |
 | [汐影 S1](TideS1/README.md) | Vercel `/tide-s1/`，跑车三维展厅与模型下载。 |
+| [钱从哪来](money-creation-lab/README.md) | Vercel `/money-creation-lab/`，交互理解存款、准备金和政策利率。 |
 | [Codex Relay](CodexRelay/README.md) | 多 Agent 辩论与实时观测，使用本机 Codex CLI、SQLite 和 WebSocket 服务。 |

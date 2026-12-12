@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="点一下放贷，亲眼看见你的账户余额从哪里来。"><title>钱从哪来 · 货币实验室</title><style>/*__STYLE__*/</style></head>
+<body>
+<main>
+<header class="intro"><p class="eyebrow">COLLECTION / 货币实验室</p><h1>钱从哪来？</h1><p>点一次放贷，看银行怎样在账本上创造 100。<br>再看美联储动的是哪一本账。</p></header>
+<div class="metrics" aria-label="货币指标">
+  <div><span>客户存款</span><strong id="deposits">800</strong><small>个人和企业能花的钱</small></div>
+  <div><span>银行准备金</span><strong id="reserves">500</strong><small>银行在央行的余额</small></div>
+  <div><span>央行总资产</span><strong id="fed">900</strong><small>本模型里只有国债</small></div>
+</div>
+<div class="tabs" role="tablist" aria-label="实验章节">
+<button type="button" role="tab" id="t0" aria-controls="experiment" aria-selected="true">01 放贷与还款</button>
+<button type="button" role="tab" id="t1" aria-controls="experiment" aria-selected="false" tabindex="-1">02 扩表与缩表</button>
+<button type="button" role="tab" id="t2" aria-controls="experiment" aria-selected="false" tabindex="-1">03 利率怎么调</button>
+</div>
+<section id="experiment" role="tabpanel" aria-labelledby="t0"></section>
+<details class="sources"><summary>模型边界与资料来源</summary>
+<p>所有金额和利率都是示例，不是实时数据。存款指标仅指模型两家银行的客户存款，不是完整的 M2。省略利息、拨备、资本与流动性监管细节、现金及其他央行负债。本模型里的央行资产变化不等于实际任意时期的政策目标。</p>
+<ul>
+<li><a href="https://www.bankofengland.co.uk/explainers/how-is-money-created">英格兰银行：货币如何创造</a></li>
+<li><a href="https://www.federalreserve.gov/newsevents/speech/waller20250710a.htm">美联储：准备金、财政部账户与资产负债表</a></li>
+<li><a href="https://www.newyorkfed.org/newsevents/speeches/2026/rem260212">纽约联储：充裕准备金下的政策利率实施</a></li>
+</ul></details>
+</main><script>/*__APP__*/</script>
+</body></html>

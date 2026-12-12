@@ -5,6 +5,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
+    { "source": "/money-creation-lab", "destination": "/money-creation-lab/", "permanent": true },
     { "source": "/chip-assembly", "destination": "/chip-assembly/", "permanent": true },
     { "source": "/tide-s1", "destination": "/tide-s1/", "permanent": true },
     { "source": "/", "destination": "/portal/", "permanent": false },
@@ -14,6 +15,7 @@
     { "source": "/p2p-transfer", "destination": "/p2p-transfer/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/money-creation-lab/", "destination": "/money-creation-lab/index.html" },
     { "source": "/chip-assembly/", "destination": "/chip-assembly/index.html" },
     { "source": "/tide-s1/", "destination": "/tide-s1/index.html" },
     { "source": "/portal/", "destination": "/portal/index.html" },

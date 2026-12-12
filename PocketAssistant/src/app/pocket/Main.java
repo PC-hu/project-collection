@@ -19,6 +19,7 @@ public final class Main extends Activity {
     private Input mic;
     private Output speaker;
     private Memory memory;
+    private SpeechActions speech;
     private TextView status, answer;
     private EditText prompt;
     private LinearLayout page;
@@ -58,6 +59,15 @@ public final class Main extends Activity {
             if (answer.length() == 0 || !speaker.say(answer.getText().toString())) status.setText("A reply and an installed offline English voice are required.");
             else status.setText("Reading reply aloud");
         });
+        speech = new SpeechActions(this,io,msg -> status.setText(msg),words -> { prompt.setText(words); status.setText("Review the transcript, then tap Send."); });
+        button(page,"Speech gateway…",() -> {
+            stopAudio();
+            new AlertDialog.Builder(this).setTitle("One-request speech provider").setItems(new String[]{"Transcribe a new clip","Speak the displayed reply"},(d,w)->{
+                if (w==0 && checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},MIC); return; }
+                if(w==1 && answer.length()==0) { status.setText("Send a question first."); return; }
+                speech.configure(w==0,answer.getText().toString());
+            }).show();
+        });
         label("Memory", 23);
         label("Choose a local folder for private storage. A cloud folder may sync approved items.", 15);
         button(page, "Choose memory folder", () -> startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE), TREE));
@@ -76,6 +86,7 @@ public final class Main extends Activity {
         b.setOnClickListener(v -> action.run());
     }
     private void stopAudio() {
+        if (speech!=null) speech.cancel();
         WakeService.session.cancel(); stopService(new Intent(this,WakeService.class));
         mic.cancel(); speaker.stop();
     }

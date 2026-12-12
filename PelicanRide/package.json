@@ -1,0 +1,7 @@
+{
+  "name": "pelican-ride",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs"
+  }
+}

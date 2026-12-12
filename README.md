@@ -53,4 +53,5 @@ npm run build
 | [直传](P2PTransfer/README.md) | Vercel `/p2p-transfer/`，浏览器点对点文件与文字传输。 |
 | [6T SRAM 显微镜](SramLab/README.md) | Vercel `/sram-lab/`，交互式 MOS 开关级读写实验。 |
 | [尺度漫游](universe-scale-lab/README.md) | Vercel `/universe-scale-lab/`，从微观连续缩放到可观测宇宙。 |
+| [鹈鹕骑自行车](PelicanRide/README.md) | Vercel `/pelican-ride/`，可离线播放的 SVG 动画。 |
 | [Codex Relay](CodexRelay/README.md) | 多 Agent 辩论与实时观测，使用本机 Codex CLI、SQLite 和 WebSocket 服务。 |

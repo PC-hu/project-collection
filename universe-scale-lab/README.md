@@ -20,3 +20,7 @@
 ## 纹理与图示
 
 地球使用 [NASA Earth Observatory · The Blue Marble (2002)](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/) 的 [原始全球纹理](https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/land_ocean_ice_cloud_2048.jpg)，由 Reto Stöckli 制作，Robert Simmon 增强，遵循 [NASA 地球科学素材再使用说明](https://science.nasa.gov/earth/faq/)。球面投影和光照在浏览器计算。其余图案及图标由本项目绘制。所有图形都是比例说明，星空背景、光晕与端点符号不参与长度计算。
+
+## 浏览器验收
+
+测试脚本需要 Python 版 Playwright 与 Chromium。启动上述开发服务，再在本目录执行 `python3 tests/browser.py`。可通过 `LAB_URL` 指向实际构建的 HTTP 入口，`CHROMIUM` 指定浏览器程序（默认 /usr/bin/chromium）。脚本检查读数、完整滚轮行程、平滑变化、图鉴、键盘、端点及横竖屏布局，通过 Chromium 的触控输入接口模拟单指、双指和拖轴。设备模拟无法覆盖所有手机浏览器的系统手势。

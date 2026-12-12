@@ -1,0 +1,8 @@
+{
+  "name": "tide-s1",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test": "node test.mjs" },
+  "dependencies": { "three": "0.179.1" },
+  "devDependencies": { "esbuild": "0.25.9", "fflate": "^0.8.2", "gltf-validator": "2.0.0-dev.3.10" }
+}

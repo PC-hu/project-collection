@@ -7,6 +7,8 @@ const apps = [
   { directory: 'SramLab', slug: 'sram-lab', output: 'dist' },
   { directory: 'universe-scale-lab', slug: 'universe-scale-lab', output: 'dist' },
   { directory: 'PelicanRide', slug: 'pelican-ride', output: 'dist' },
+  { directory: 'ChipAssembly', slug: 'chip-assembly', output: 'dist' },
+  { directory: "TideS1", slug: "tide-s1", output: "dist" },
 ]
 
 const root = new URL('../', import.meta.url)

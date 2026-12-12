@@ -5,6 +5,8 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
+    { "source": "/chip-assembly", "destination": "/chip-assembly/", "permanent": true },
+    { "source": "/tide-s1", "destination": "/tide-s1/", "permanent": true },
     { "source": "/", "destination": "/portal/", "permanent": false },
     { "source": "/portal", "destination": "/portal/", "permanent": true },
     { "source": "/pelican-ride", "destination": "/pelican-ride/", "permanent": true },
@@ -12,6 +14,8 @@
     { "source": "/p2p-transfer", "destination": "/p2p-transfer/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/chip-assembly/", "destination": "/chip-assembly/index.html" },
+    { "source": "/tide-s1/", "destination": "/tide-s1/index.html" },
     { "source": "/portal/", "destination": "/portal/index.html" },
     { "source": "/pelican-ride/", "destination": "/pelican-ride/index.html" },
     { "source": "/universe-scale-lab/", "destination": "/universe-scale-lab/index.html" },

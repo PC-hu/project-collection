@@ -14,7 +14,7 @@ const initial=()=>{
  }
  return {a:{r:25000,l:0,b:25000,d:40000,e:10000},b:{r:25000,l:0,b:25000,d:40000,e:10000},fed:{b:90000,r:50000,t:40000},investorBonds:50000,people,flows:[],count:0,turnover:0,cross:0};
 };
-let s=initial(),before=s,tab=0,amount=10000,amountText="100",rate=400,history=[],from="a01",to="b02",bankFilter="all";
+let s=initial(),before=s,tab=3,amount=10000,amountText="100",rate=400,history=[],from="a01",to="b02",bankFilter="all";
 const investor="b01";
 const bankId=id=>id[0];
 const limit=(x,src,dst)=>src===dst?0:Math.min(x.people[src].d,bankId(src)===bankId(dst)?Infinity:x[bankId(src)].r);
@@ -128,9 +128,11 @@ function syncRates(){
  $("rrpLabel").textContent="ON RRP "+rateNum(rate);$("iorbLabel").textContent="IORB "+rateNum(iorb);$("repoLabel").textContent="SRP "+rateNum(top);
 }
 function render(focus){
+ MoneyNetwork.unmount();
  for(const [id,v] of Object.entries(metric(s)))$(id).textContent=n(v);
- document.querySelectorAll('[role="tab"]').forEach((el,i)=>{el.setAttribute("aria-selected",String(i===tab));el.tabIndex=i===tab?0:-1;});
+ document.querySelectorAll('[role="tab"]').forEach(el=>{const selected=el.id==="t"+tab;el.setAttribute("aria-selected",String(selected));el.tabIndex=selected?0:-1;});
  $("experiment").setAttribute("aria-labelledby","t"+tab);
+ if(tab===3){MoneyNetwork.mount($("experiment"), values=>{for(const [id,v] of Object.entries(values))$(id).textContent=n(v);});return;}
  if(tab===2){$("experiment").innerHTML=rates();syncRates();return;}
  const descriptions=tab===0
    ? "<h2>银行放贷时，存款当场出现</h2><p>给不同的人放贷，再让他们转账。观察账户余额、累计流量和两家银行的账本。</p>"
@@ -154,7 +156,7 @@ document.querySelector(".tabs").addEventListener("click",e=>{
 document.querySelector(".tabs").addEventListener("keydown",e=>{
  const dir={ArrowRight:1,ArrowLeft:-1}[e.key];
  if(!dir&&e.key!=="Home"&&e.key!=="End")return;
- e.preventDefault();tab=e.key==="Home"?0:e.key==="End"?2:(tab+dir+3)%3;message="";before=s;render();$("t"+tab).focus();
+ e.preventDefault();const order=[3,0,1,2];tab=e.key==="Home"?3:e.key==="End"?2:order[(order.indexOf(tab)+dir+4)%4];message="";before=s;render();$("t"+tab).focus();
 });
 $("experiment").addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;

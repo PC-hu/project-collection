@@ -6,3 +6,17 @@
 - 取视图中央参考跨度 B 像素，则当前跨度为 10ˣ 米，长度 d 米的参照绘制为 B × d / 10ˣ 像素。图形只表示标出的那一维，不模拟真实空间位置。跨越稀疏区仍显示连续变化的十进制刻度，不为填补空白捏造物体。
 - 目录和端点是定位快捷方式。连续缩放过程中允许随时反向或中断。读数分别标示动态跨度和参照本身的尺寸。
 - src/data.js 记录米值、口径、依据类别、说明及出处。上限只定位界值，理论长度不表示观测到的物体。采用 NASA 的约 920 亿光年（现今直径）估计，1 光年按约 9.46 × 10¹⁵ m 换算。计算位数用于平滑投影，不代表测量精度。
+
+## 运行
+
+使用 Node.js ≥ 22，静态页面没有第三方运行时依赖。进入本目录后执行：
+
+- `npm ci`，然后用 `npm run dev` 从 http://127.0.0.1:53729/ 打开（本地服务需要 Python 3）。
+- `npm test` 运行数值测试。用 `npm run build` 生成独立的 dist/。默认相对路径，也支持 `APP_BASE_PATH=/universe-scale-lab/ npm run build`。
+- 实验分支不接入公开发布流程，不改门户或共用路由。私有云预览单独托管本项目默认构建的 dist/。
+
+滚轮、上下拖动、双指捏合都可缩放。拖动下方整条轴可跨越多个数量级。方向键、Shift + 方向键、加减号、Home、End 和 0 均可用。图鉴可查看每个参照，数据来源可查看口径、对齐和打开原文。
+
+## 纹理与图示
+
+地球使用 [NASA Earth Observatory · The Blue Marble (2002)](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/) 的 [原始全球纹理](https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/land_ocean_ice_cloud_2048.jpg)，由 Reto Stöckli 制作，Robert Simmon 增强，遵循 [NASA 地球科学素材再使用说明](https://science.nasa.gov/earth/faq/)。球面投影和光照在浏览器计算。其余图案及图标由本项目绘制。所有图形都是比例说明，星空背景、光晕与端点符号不参与长度计算。

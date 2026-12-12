@@ -23,7 +23,7 @@ public final class Main extends Activity {
     private EditText prompt;
     private LinearLayout page;
     private String exportText;
-    private boolean foreground;
+    private boolean foreground, transcribeOnWake;
     private static final int TREE = 41, EXPORT = 42, MIC = 43;
     private int dp(int n) { return Math.round(n * getResources().getDisplayMetrics().density); }
     @Override public void onCreate(Bundle state) {
@@ -50,10 +50,11 @@ public final class Main extends Activity {
         button(controls, "Talk", this::talk); button(controls, "Stop", () -> { stopAudio(); status.setText("Stopped"); });
         button(controls, "Send", this::send);
         status = label("Microphone idle", 14);
+        button(page, "Hands-free session…", this::handsFree);
         answer = label("", 19);
         button(page, "Ask online…", this::online);
         button(page, "Read reply aloud", () -> {
-            mic.cancel();
+            stopAudio();
             if (answer.length() == 0 || !speaker.say(answer.getText().toString())) status.setText("A reply and an installed offline English voice are required.");
             else status.setText("Reading reply aloud");
         });
@@ -74,8 +75,36 @@ public final class Main extends Activity {
         Button b = new Button(this); b.setText(title); b.setAllCaps(false); parent.addView(b);
         b.setOnClickListener(v -> action.run());
     }
-    private void stopAudio() { mic.cancel(); speaker.stop(); }
+    private void stopAudio() {
+        WakeService.session.cancel(); stopService(new Intent(this,WakeService.class));
+        mic.cancel(); speaker.stop();
+    }
+    private void handsFree() {
+        stopAudio(); WakeService.channel(this);
+        java.util.ArrayList<String> missing = new java.util.ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED)
+            missing.add(Manifest.permission.RECORD_AUDIO);
+        if (android.os.Build.VERSION.SDK_INT>=33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)
+            missing.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (!missing.isEmpty()) { requestPermissions(missing.toArray(new String[0]),44); return; }
+        if (!WakeService.allowed(this)) { status.setText("Enable the microphone session notification in Android Settings first."); return; }
+        CheckBox transcribe = new CheckBox(this);
+        transcribe.setText("After the phrase, listen on device for one request");
+        transcribe.setEnabled(android.os.Build.VERSION.SDK_INT>=31);
+        new AlertDialog.Builder(this).setTitle("Start local wake detection?")
+            .setMessage("Say “oh mighty computer”, then pause. The microphone stays on for up to five minutes while this screen is open. Use only where others agree. Stop here or from the notification. No ambient audio is saved or sent.")
+            .setView(transcribe).setNegativeButton("Cancel",null).setPositiveButton("Start",(d,w) -> {
+                if (!foreground) return;
+                transcribeOnWake = transcribe.isChecked();
+                long ticket = WakeService.session.begin();
+                try {
+                    startForegroundService(new Intent(this,WakeService.class).putExtra("ticket",ticket));
+                    status.setText("Starting local microphone session…");
+                } catch (RuntimeException e) { WakeService.session.finish(ticket); status.setText("Microphone session unavailable."); }
+            }).show();
+    }
     private void talk() {
+        stopAudio();
         if (android.os.Build.VERSION.SDK_INT < 31) { status.setText("On-device recognition needs Android 12 or later. Type your request."); return; }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, MIC); return;
@@ -85,6 +114,7 @@ public final class Main extends Activity {
     }
     @Override public void onRequestPermissionsResult(int req, String[] p, int[] grants) {
         super.onRequestPermissionsResult(req,p,grants);
+        if (req == 44) status.setText("Tap Hands-free session to review permissions and start.");
         if (req == MIC) status.setText(grants.length > 0 && grants[0] == PackageManager.PERMISSION_GRANTED
             ? "Microphone permission granted. Tap Talk to begin." : "Microphone unavailable. Type your request.");
     }
@@ -185,7 +215,12 @@ public final class Main extends Activity {
             work(() -> { Folder.write(getContentResolver(),uri,pending); return "Item exported"; }, status::setText);
         } else if (req == EXPORT) status.setText("Reopen the item to export it again.");
     }
-    @Override protected void onResume() { super.onResume(); foreground = true; }
-    @Override protected void onPause() { foreground = false; stopAudio(); status.setText("Microphone idle"); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); foreground = true;
+        WakeService.listener = (message,hit) -> {
+            status.setText(message);
+            if (hit && foreground && transcribeOnWake) talk();
+        };
+    }
+    @Override protected void onPause() { foreground = false; WakeService.listener = null; stopAudio(); status.setText("Microphone idle"); super.onPause(); }
     @Override protected void onDestroy() { speaker.close(); io.shutdown(); super.onDestroy(); }
 }

@@ -1,4 +1,5 @@
 import './style.css'
+import './computer.css'
 import { bindCamera } from './camera'
 import { mountComputerLab } from './computer-ui'
 import { board } from './layout'
@@ -164,6 +165,7 @@ function showMode(mode: Mode) {
   } else if (activeMode === 'memory') memoryLab?.pause()
   else computerLab?.pause()
   activeMode = mode
+  document.body.dataset.mode = mode
   for (const name of modes) {
     panels[name].hidden = name !== mode
     navigation[name].setAttribute('aria-pressed', String(name === mode))
@@ -172,4 +174,13 @@ function showMode(mode: Mode) {
   if (mode === 'computer') computerLab ??= mountComputerLab()
 }
 
-for (const mode of modes) navigation[mode].addEventListener('click', () => showMode(mode))
+function modeFromHash() {
+  showMode(modes.find(mode => location.hash === '#' + mode) ?? 'teaching')
+}
+
+for (const mode of modes) navigation[mode].addEventListener('click', () => {
+  showMode(mode)
+  history.replaceState(history.state, '', location.pathname + location.search + (mode === 'teaching' ? '' : '#' + mode))
+})
+window.addEventListener('hashchange', modeFromHash)
+modeFromHash()

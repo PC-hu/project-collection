@@ -2,7 +2,8 @@ import { assemble, examplePrograms } from './assembler'
 import type { Wire } from './circuit-parts'
 import { clockPhaseLabels, createComputer, readBits, type ComputerSnapshot } from './computer'
 import { bindClockTrace } from './clock-trace-view'
-import type { LocationKind } from './computer-layout'
+import { bindComputerFullscreen } from './computer-fullscreen'
+import type { LocationKind, Point } from './computer-layout'
 import { bindComputerMap } from './computer-map'
 import { buildComputer, instructions } from './computer-netlist'
 import { element } from './lab-controls'
@@ -12,6 +13,16 @@ import { sourceText, stateText } from './schematic'
 
 const byte = (value: number | null) => value === null ? '—' : '0x' + hexByte(value)
 const locationMessages = { wire: '已固定信号', mos: '已选中晶体管', part: '已定位电路块' }
+const probeColors = ['#ffe04a', '#ff84d7', '#67f3ff', '#ffa256', '#cc9bff', '#c0ff65', '#ff8687', '#edfaff']
+
+// When space is tight only the middle name may be abbreviated. Keep the
+// pin letter and the sampled level visible even in landscape on a phone.
+function netLabel(net: Wire) {
+  const label = document.createElement('span')
+  label.className = 'cpu-net-name'
+  label.textContent = net
+  return label
+}
 
 export function mountComputerLab() {
   const program = assemble(examplePrograms.increment.source)
@@ -36,9 +47,12 @@ export function mountComputerLab() {
   const probesPanel = element('#cpu-probes')
   const emptyProbes = element<HTMLElement>('#cpu-no-probes')
   const devicePanel = element<HTMLElement>('#cpu-device')
-  const deviceId = element('#cpu-device-id')
+  const deviceId = element<HTMLElement>('#cpu-device-id')
   const deviceState = element<HTMLElement>('#cpu-device-state')
-  const devicePins = element('#cpu-device-pins')
+  const devicePins = [...document.querySelectorAll<HTMLButtonElement>('#cpu-device-pins button')]
+  const track = element<HTMLElement>('#cpu-track')
+  const trackNet = element<HTMLElement>('#cpu-track-net')
+  const guide = element<HTMLElement>('#cpu-map-guide')
   const source = element<HTMLTextAreaElement>('#cpu-source')
   const examples = element<HTMLSelectElement>('#cpu-example')
   const listing = element('#cpu-listing')
@@ -46,20 +60,24 @@ export function mountComputerLab() {
   const location = element<HTMLInputElement>('#cpu-location')
   const locationKind = element<HTMLSelectElement>('#cpu-location-kind')
   const locationResult = element<HTMLOutputElement>('#cpu-location-result')
-  const probes = new Set<Wire>()
+  const probes = new Map<Wire, string>()
+  let activeNet: Wire | null = null
   let selectedDevice: Mos<Wire> | null = null
   let history: ComputerSnapshot[] = [machine.snapshot]
   let switchByte = 0
   let running = false
   let timer: number | undefined
 
-  const map = bindComputerMap(element<HTMLCanvasElement>('#cpu-map'), machine.circuit, {
+  const canvas = element<HTMLCanvasElement>('#cpu-map')
+  const fullscreen = bindComputerFullscreen(canvas)
+  const map = bindComputerMap(canvas, machine.circuit, {
     minus: element<HTMLButtonElement>('#cpu-zoom-out'),
     plus: element<HTMLButtonElement>('#cpu-zoom-in'),
     home: element<HTMLButtonElement>('#cpu-zoom-home'),
     readout: element<HTMLOutputElement>('#cpu-zoom-level'),
   }, pin, device => {
     selectedDevice = device
+    locationResult.textContent = ''
     render()
   })
 
@@ -68,9 +86,39 @@ export function mountComputerLab() {
     render()
   })
 
-  function pin(net: Wire) {
-    probes.add(net)
+  function pin(net: Wire, point?: Point, device?: Mos<Wire>) {
+    locationResult.textContent = ''
+    if (device) selectedDevice = device
+    else if (selectedDevice && ![selectedDevice.gate, selectedDevice.a, selectedDevice.b].includes(net)) selectedDevice = null
+    if (!probes.has(net)) {
+      const used = new Set(probes.values())
+      const color = probeColors.find(c => !used.has(c)) ?? probeColors[probes.size % probeColors.length]
+      probes.set(net, color)
+    }
+    activeNet = net
+    map.track(net, point)
     render()
+  }
+
+  function removeProbe(net: Wire) {
+    locationResult.textContent = ''
+    probes.delete(net)
+    if (net === activeNet) {
+      activeNet = [...probes.keys()].at(-1) ?? null
+      map.track(activeNet)
+    }
+    render()
+  }
+
+  element('#cpu-net-remove').addEventListener('click', () => { if (activeNet) removeProbe(activeNet) })
+  for (const key of devicePins) {
+    key.addEventListener('click', () => { if (key.dataset.net) pin(key.dataset.net) })
+  }
+  for (const key of document.querySelectorAll<HTMLButtonElement>('.cpu-places [data-part]')) {
+    key.addEventListener('click', () => {
+      map.locate(key.dataset.part!, 'part')
+      locationResult.textContent = ''
+    })
   }
 
   function makeButtons(parent: Element, wires: readonly Wire[], action: (wire: Wire, bit: number) => void, input = false) {
@@ -91,8 +139,8 @@ export function mountComputerLab() {
   }
 
   const signalButtons = [
-    ...makeButtons(element('#cpu-address-pins'), memory.pins.address, pin),
-    ...makeButtons(element('#cpu-data-pins'), memory.pins.data, pin),
+    ...makeButtons(element('#cpu-address-pins'), memory.pins.address, net => pin(net)),
+    ...makeButtons(element('#cpu-data-pins'), memory.pins.data, net => pin(net)),
     ...makeButtons(switches, pins.switches, (_net, bit) => {
       traceView.live()
       switchByte ^= 1 << bit
@@ -123,25 +171,35 @@ export function mountComputerLab() {
 
   function renderProbes(s: ComputerSnapshot) {
     const active = document.activeElement
-    const activeNet = active instanceof HTMLElement ? active.dataset.removeNet : undefined
+    const focused = active instanceof HTMLButtonElement && probesPanel.contains(active) ? active : null
+    track.hidden = !activeNet
+    guide.hidden = !!activeNet
+    if (activeNet) {
+      track.style.setProperty('--probe', probes.get(activeNet)!)
+      trackNet.replaceChildren(netLabel(activeNet), ' · ' + s.signals[activeNet].level)
+      trackNet.title = activeNet + ' · ' + sourceText[s.signals[activeNet].source]
+    }
     emptyProbes.hidden = probes.size > 0
-    probesPanel.replaceChildren(...[...probes].map(net => {
+    probesPanel.replaceChildren(...[...probes].map(([net, color]) => {
       const signal = s.signals[net]
       const item = document.createElement('li')
       item.dataset.net = net
       item.dataset.level = String(signal.level)
       const heading = document.createElement('div')
-      const value = document.createElement('b')
+      item.style.setProperty('--probe', color)
+      const value = document.createElement('button')
+      value.type = 'button'
+      value.dataset.trackNet = net
+      value.setAttribute('aria-pressed', String(net === activeNet))
+      value.title = '追踪 ' + net
+      value.addEventListener('click', () => pin(net))
       const clear = document.createElement('button')
       clear.type = 'button'
       clear.className = 'text-button'
       clear.textContent = '移除'
       clear.dataset.removeNet = net
       clear.setAttribute('aria-label', '移除探针 ' + net)
-      clear.addEventListener('click', () => {
-        probes.delete(net)
-        render()
-      })
+      clear.addEventListener('click', () => removeProbe(net))
       value.textContent = `${net} · ${signal.level}`
       heading.append(value, clear)
       const series = document.createElement('div')
@@ -157,7 +215,9 @@ export function mountComputerLab() {
       item.append(heading, series)
       return item
     }))
-    if (activeNet) [...probesPanel.querySelectorAll('button')].find(button => button.dataset.removeNet === activeNet)?.focus()
+    if (focused) [...probesPanel.querySelectorAll('button')].find(button =>
+      button.dataset.removeNet === focused.dataset.removeNet && button.dataset.trackNet === focused.dataset.trackNet
+    )?.focus({ preventScroll: true })
   }
 
   function render() {
@@ -205,6 +265,7 @@ export function mountComputerLab() {
     for (const { key, net, bit, value, input } of signalButtons) {
       const state = input ? live.signals[net].level : level(net)
       key.dataset.level = String(state)
+      if (!input) key.style.setProperty('--probe', probes.get(net) ?? '')
       key.setAttribute('aria-label', input ? `开关 bit ${bit}` : `${net} 电平 ${state}`)
       key.setAttribute('aria-pressed', String(input ? state === 1 : probes.has(net)))
       value.textContent = String(state)
@@ -214,15 +275,25 @@ export function mountComputerLab() {
       value.textContent = String(level(net))
     }
     renderProbes(s)
-    traceView.render(probes)
+    traceView.render(new Set(probes.keys()))
     devicePanel.hidden = !selectedDevice
     if (selectedDevice) {
-      const { id, type, gate, a, b } = selectedDevice
+      const { id, type } = selectedDevice
       const state = s.mos[id]
-      deviceId.textContent = id
+      deviceId.textContent = deviceId.title = id
       deviceState.textContent = `${type} · ${stateText[state]}`
       deviceState.dataset.state = state
-      devicePins.textContent = `栅极 ${gate}=${level(gate)} · 两端 ${a}=${level(a)} ↔ ${b}=${level(b)}`
+      for (const key of devicePins) {
+        const pin = key.dataset.pin as 'gate' | 'a' | 'b'
+        const net = selectedDevice[pin]
+        key.dataset.net = net
+        key.dataset.level = String(level(net))
+        const name = pin === 'gate' ? '栅极 G' : pin.toUpperCase()
+        key.replaceChildren(name + ' ', netLabel(net), '=' + level(net))
+        key.setAttribute('aria-pressed', String(activeNet === net))
+        key.style.setProperty('--probe', probes.get(net) ?? '')
+        key.title = '追踪 ' + net
+      }
     }
     map.update(s, probes, selectedDevice)
   }
@@ -281,6 +352,7 @@ export function mountComputerLab() {
     const result = map.locate(id, locationKind.value as LocationKind)
     locationResult.dataset.kind = result ?? 'missing'
     locationResult.textContent = result ? `${locationMessages[result]} ${id}` : `找不到 ${id || '器件或网络'}`
+    if (result) canvas.focus({ preventScroll: true })
   })
   examples.addEventListener('change', () => {
     source.value = examplePrograms[examples.value as keyof typeof examplePrograms].source
@@ -305,6 +377,7 @@ export function mountComputerLab() {
   return {
     pause() {
       stop()
+      void fullscreen.leave()
       render()
     },
   }

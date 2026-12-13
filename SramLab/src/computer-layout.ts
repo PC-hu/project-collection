@@ -1,12 +1,15 @@
 import type { CircuitPart, Wire } from './circuit-parts'
 import type { ComputerCircuit } from './computer-netlist'
+import { routeRows, trace, type Contact } from './computer-routing'
 import type { Mos } from './netlist'
 
 export type Point = { x: number; y: number }
 export type Rect = Point & { width: number; height: number }
-type Segment = readonly [from: Point, to: Point]
-export type WireLayout = { net: Wire; paths: readonly Segment[]; junction?: Point }
+export type Segment = readonly [from: Point, to: Point]
+export type WireLayout = { net: Wire; paths: readonly Segment[]; junctions: readonly Point[] }
 export type DeviceLayout = { device: Mos<Wire>; center: Point; pins: Record<'a' | 'b' | 'gate', Point> }
+export type Terminal = { symbol: DeviceLayout; pin: keyof DeviceLayout['pins']; point: Point }
+export type Network = { paths: Segment[]; junctions: Point[]; terminals: Terminal[]; bounds: Rect }
 type Side = 'left' | 'right' | 'top' | 'bottom'
 
 export type LayoutNode = {
@@ -16,6 +19,8 @@ export type LayoutNode = {
   children: readonly LayoutNode[]
   wires: readonly WireLayout[]
   devices: readonly DeviceLayout[]
+  pads: ReadonlyMap<Wire, Point>
+  mosCount: number
 }
 
 type Plan = {
@@ -51,48 +56,36 @@ function spread(items: readonly Plan[], x: number, y: number, space: number) {
   return grid(items, Math.max(1, items.length), x, y, space)
 }
 
-function shelves(plans: readonly Plan[], maxWidth: number) {
-  const children: { plan: Plan; x: number; y: number }[] = []
-  let x = pad, y = 960, rowHeight = 0
-  for (const plan of [...plans].sort((a, b) => b.height - a.height)) {
-    if (x > pad && x + plan.width + pad > maxWidth) {
-      y += rowHeight + 140
-      x = pad
-      rowHeight = 0
-    }
-    children.push({ plan, x, y })
-    x += plan.width + gap
-    rowHeight = Math.max(rowHeight, plan.height)
+// Stretch the wiring channels of repeated blocks, leaving every gate and
+// every transistor at its native size.
+function distribute(plan: Plan, width: number, height = plan.height) {
+  const rows = new Map<number, Plan['children'][number][]>()
+  for (const child of plan.children) {
+    const row = rows.get(child.y) ?? []
+    row.push(child)
+    rows.set(child.y, row)
   }
-  return { children, width: maxWidth, height: y + rowHeight + pad }
+  for (const [index, row] of [...rows.values()].entries()) {
+    const available = width - 2 * pad - row.reduce((w, child) => w + child.plan.width, 0)
+    const spacing = available / Math.max(1, row.length - 1)
+    let x = row.length === 1 ? pad + spacing / 2 : pad
+    for (const child of row) {
+      child.x = x
+      child.y += (height - plan.height) * (index + 1) / rows.size
+      x += child.plan.width + spacing
+    }
+  }
+  plan.width = width
+  plan.height = height
 }
 
-function routing(net: Wire, terminals: readonly Point[], order: number): WireLayout {
-  const points = [...new Map(terminals.map(p => [p.x + '/' + p.y, p])).values()]
-  const xs = points.map(p => p.x)
-  const ys = points.map(p => p.y)
-  const minX = Math.min(...xs), maxX = Math.max(...xs)
-  const minY = Math.min(...ys), maxY = Math.max(...ys)
-  if (minX === maxX) return { net, paths: [[{ x: minX, y: minY }, { x: minX, y: maxY }]] }
-  if (minY === maxY) return { net, paths: [[{ x: minX, y: minY }, { x: maxX, y: minY }]] }
-
-  const sorted = [...ys].sort((a, b) => a - b)
-  const center = points.length === 2 ? (minY + maxY) / 2 : sorted[Math.floor(points.length / 2)]
-  const desired = center + (order % 13 - 6) * 3.2
-  const trunk = Math.min(maxY, Math.max(minY, desired))
-  const lanes = new Map<number, { low: number; high: number }>()
-  for (const { x, y } of points) {
-    const previous = lanes.get(x) ?? { low: trunk, high: trunk }
-    previous.low = Math.min(previous.low, y)
-    previous.high = Math.max(previous.high, y)
-    lanes.set(x, previous)
-  }
-  const paths: Segment[] = [[{ x: minX, y: trunk }, { x: maxX, y: trunk }]]
-  for (const [x, { low, high }] of lanes) {
-    if (low !== high) paths.push([{ x, y: low }, { x, y: high }])
-  }
-  const middle = [...lanes.keys()].sort((a, b) => a - b)[Math.floor(lanes.size / 2)]
-  return { net, paths, junction: points.length > 2 ? { x: middle, y: trunk } : undefined }
+// Pack complete register banks together so their bit slices line up.
+function bank(plans: readonly Plan[], columns: number, y: number) {
+  const logic = plans.filter(p => p.part.kind !== 'bit')
+  const bits = plans.filter(p => p.part.kind === 'bit')
+  const top = grid(logic, columns === 8 ? 28 : 4, pad, y)
+  const cells = grid(bits, columns, pad, top.height + gap)
+  return { width: Math.max(top.width, cells.width), height: cells.height, children: [...top.children, ...cells.children] }
 }
 
 export function buildComputerLayout(circuit: ComputerCircuit) {
@@ -101,22 +94,21 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
   const byDevice = new Map<string, DeviceLayout>()
   const wireLocations = new Map<Wire, Point>()
   const netUse = new Map<string, Map<Wire, number>>()
-  const portOwners = new Map<Wire, Set<string>>()
+  const { switches, ...clock } = circuit.pins
+  const externalInputs = new Map<string, readonly Wire[]>([
+    ['clock', Object.values(clock)], ['switches', switches],
+  ])
+  const networks = new Map<Wire, Network>()
+  for (const net of circuit.nets) {
+    networks.set(net, { paths: [], junctions: [], terminals: [], bounds: { x: 0, y: 0, width: 0, height: 0 } })
+  }
 
   function count(part: CircuitPart) {
     const totals = new Map<Wire, number>()
     function add(net: Wire, n: number) { totals.set(net, (totals.get(net) ?? 0) + n) }
+    for (const net of externalInputs.get(part.id) ?? []) add(net, 1)
     for (const device of part.devices) for (const net of [device.gate, device.a, device.b]) add(net, 1)
     for (const child of part.children) for (const [net, uses] of count(child)) add(net, uses)
-    for (const { nets } of part.ports) for (const net of nets) {
-      // Physically external pins such as switches also need an endpoint in
-      // their source module when no channel terminates there.
-      if (!totals.has(net)) {
-        const owners = portOwners.get(net) ?? new Set()
-        owners.add(part.id)
-        portOwners.set(net, owners)
-      }
-    }
     netUse.set(part.id, totals)
     return totals
   }
@@ -126,50 +118,95 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
   const sliceWidth = new Map<string, number>()
   function form(part: CircuitPart, children: readonly Plan[]): Plan {
     if (part.id === 'cpu') {
-      const childrenByName = new Map(children.map(child => [child.part.id, child]))
-      const alu = childrenByName.get('alu')!
-      const acc = childrenByName.get('acc')!
-      const rest = children.filter(child => child !== alu && child !== acc)
-      const upper = shelves(rest, Math.max(alu.width, acc.width, ...rest.map(plan => plan.width)) + 2 * pad)
-      const top = upper.height + gap
-      const storage = top + alu.height + 90
-      return {
-        part, devices: [],
-        width: Math.max(upper.width, alu.width + pad * 2, acc.width + pad * 2),
-        height: storage + acc.height + pad,
-        children: [...upper.children, { plan: alu, x: pad, y: top }, { plan: acc, x: pad, y: storage }],
+      const nodes = new Map(children.map(child => [child.part.id, child]))
+      const alu = nodes.get('alu')!, acc = nodes.get('acc')!
+      const margin = 280
+      const rows = [
+        ['pc', 'ir', 'op', 'regb', 'sc'],
+        ['control', 'datapath', 'zero', 'carry', 'halt'],
+      ].map(ids => ids.map(id => nodes.get(id)!))
+      const width = Math.max(alu.width, acc.width,
+        ...rows.map(row => row.reduce((w, p) => w + p.width + margin, -margin))) + 2 * margin
+      let y = 1300
+      const placed: Plan['children'][number][] = []
+      for (const row of rows) {
+        const height = Math.max(...row.map(p => p.height))
+        for (const plan of row) {
+          if (plan.part.id !== 'pc') distribute(plan, plan.width, Math.round(plan.height + (height - plan.height) * .72))
+        }
+        const spacing = (width - 2 * margin - row.reduce((w, p) => w + p.width, 0)) / (row.length - 1)
+        let x = margin
+        for (const plan of row) {
+          placed.push({ plan, x, y })
+          x += plan.width + spacing
+        }
+        y += Math.max(...row.map(p => p.height)) + 560
       }
+      placed.push({ plan: alu, x: margin, y })
+      y += alu.height + 340
+      placed.push({ plan: acc, x: margin, y })
+      return { part, devices: [], width, height: y + acc.height + margin, children: placed }
     }
 
     if (part.id === 'computer') {
       const nodes = new Map(children.map(child => [child.part.id, child]))
       const cpu = nodes.get('cpu')!
-      const clock = nodes.get('clock')!
-      const decode = nodes.get('memory-decode')!
-      const rom = nodes.get('rom')!
-      const ram = nodes.get('ram')!
-      const switches = nodes.get('switches')!
-      const led = nodes.get('led')!
-      const memoryX = cpu.width + 6640
-      switches.width = Math.max(switches.width, 6000)
-      clock.width = Math.max(clock.width, 6000)
-      clock.height = Math.max(clock.height, 1400)
-      decode.width = Math.max(decode.width, 7800)
-      decode.height = Math.max(decode.height, 1400)
-      const placed = [
-        { plan: cpu, x: 270, y: 330 },
-        { plan: clock, x: 270, y: cpu.height + 620 },
-        { plan: decode, x: 270 + clock.width + 260, y: cpu.height + 620 },
-        { plan: switches, x: memoryX, y: 330 },
-        { plan: led, x: memoryX + switches.width + 400, y: 330 },
-        { plan: rom, x: memoryX, y: Math.max(switches.height, led.height) + 700 },
-        { plan: ram, x: memoryX, y: Math.max(switches.height, led.height) + 1050 + rom.height },
-      ]
-      return {
-        part, devices: [], children: placed,
-        width: Math.max(...placed.map(({ plan, x }) => x + plan.width)) + 270,
-        height: Math.max(...placed.map(({ plan, y }) => y + plan.height)) + 270,
+      const right = ['switches', 'led', 'rom', 'ram', 'memory-decode', 'clock'].map(id => nodes.get(id)!)
+      const margin = 320
+      const memoryX = cpu.width + margin + 5800
+      const column = Math.max(...right.map(plan => plan.width))
+      const spacing = 260
+      const height = Math.max(cpu.height, right.reduce((n, p) => n + p.height + spacing, -spacing))
+      cpu.height = height
+      const placed = [{ plan: cpu, x: margin, y: margin }]
+      let y = margin
+      for (const plan of right) {
+        if (['rom', 'ram'].includes(plan.part.id)) {
+          // Make regular memory banks; distribute the bit cells across
+          // each row and keep the wordline decoder on the same pitch.
+          for (const group of plan.children) {
+            const block = group.plan
+            const inner = column - 2 * pad
+            if (block.part.id.endsWith('.array')) {
+              const cols = block.part.id === 'rom.array' ? 4 : 2
+              const rowWidth = (inner - 2 * pad - (cols - 1) * 144) / cols
+              for (const row of block.children) distribute(row.plan, rowWidth)
+            }
+            distribute(block, inner)
+          }
+          plan.width = column
+        } else distribute(plan, column)
+        placed.push({ plan, x: memoryX, y })
+        y += plan.height + spacing
       }
+      return { part, devices: [], children: placed, width: memoryX + column + margin, height: height + 2 * margin }
+    }
+
+    if (part.id === 'control') {
+      const groups = children.filter(p => p.part.kind === 'group')
+      const gates = children.filter(p => p.part.kind !== 'group')
+      const decoders = spread(groups, pad, 640, 180)
+      const logic = grid(gates, 8, pad, decoders.height + 160, 140)
+      return { part, devices: [], width: decoders.width, height: logic.height,
+        children: [...decoders.children, ...logic.children] }
+    }
+
+    if (part.id === 'pc') {
+      const top = children.find(child => child.part.id === 'pc.increment')!
+      const select = children.filter(child => child.part.id.startsWith('pc.next'))
+      const row = spread(select, pad, 440 + top.height + gap, gap)
+      const storage = bank(children.filter(p => p !== top && !select.includes(p)), 4, row.height + gap)
+      return {
+        part, devices: [], width: Math.max(top.width + 2 * pad, row.width, storage.width), height: storage.height,
+        children: [{ plan: top, x: pad, y: 440 }, ...row.children, ...storage.children],
+      }
+    }
+    if (['zero', 'carry', 'halt'].includes(part.id)) {
+      const row = bank(children, 1, 540)
+      return { part, devices: [], ...row, width: 3000 }
+    }
+    if (['ir', 'op', 'regb', 'sc', 'led'].includes(part.id)) {
+      return { part, devices: [], ...bank(children, part.id === 'led' ? 8 : 4, 480) }
     }
 
     if (part.id === 'alu' || part.id === 'acc') {
@@ -179,8 +216,8 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
       const width = Math.max(...row.map(bit => bit.width))
       const height = Math.max(...row.map(bit => bit.height))
       const rowWidth = 8 * (width + gap) - gap
-      const overhead = grid(rest, 8)
-      const y = part.id === 'alu' ? overhead.height + gap : header
+      const overhead = grid(rest, 8, pad, 340)
+      const y = part.id === 'alu' ? overhead.height + gap : 380
       const below = part.id === 'acc' ? grid(rest, 8, pad, y + height + gap) : overhead
       const rowPlans = row.map((plan, i) => ({ plan: { ...plan, width, height }, x: pad + i * (width + gap), y }))
       sliceWidth.set(part.id, width)
@@ -196,7 +233,7 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
     if (aluBit || aBit) {
       const focus = children.find(node => node.part.id.endsWith(aluBit ? '.result' : '.input'))!
       const main = children.filter(node => node !== focus)
-      const group = grid(main, 3, pad, aluBit ? header : focus.height + header + gap)
+      const group = grid(main, aluBit ? 3 : 6, pad, aluBit ? header : focus.height + header + gap)
       const y = aluBit ? group.height : header
       return {
         part, devices: [], width: Math.max(group.width, focus.width + 2 * pad),
@@ -215,9 +252,9 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
       const devices: Plan['devices'][number][] = []
       for (const row of [p, n]) {
         for (const [i, device] of row.entries()) {
-          devices.push({ device, x: pad + 40 + (i % columns) * coreStep, y: y + Math.floor(i / columns) * 105 })
+          devices.push({ device, x: pad + 40 + (i % columns) * coreStep, y: y + Math.floor(i / columns) * 126 })
         }
-        y += Math.ceil(row.length / columns) * 105
+        y += Math.ceil(row.length / columns) * 126
       }
       return { part, children: [], devices, width: 2 * pad + columns * coreStep, height: y - 28 + pad }
     }
@@ -241,14 +278,17 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
       }
     }
 
-    const columns = part.kind === 'row' ? 8
-      : part.id === 'rom.array' ? 6
-        : part.id === 'ram.array' ? 3
-          : part.id.endsWith('.decode') ? 10
-            : part.id === 'rom' || part.id === 'ram' ? 1
-              : part.kind === 'module' ? 4
-                : Math.max(1, Math.min(5, Math.ceil(Math.sqrt(children.length))))
-    const layout = grid(children, columns)
+    const columnsById: Record<string, number> = {
+      'pc.increment': 8, 'rom.array': 4, 'ram.array': 2, 'rom.decode': 19, 'ram.decode': 16,
+      'ram.io': 8, 'rom.io': 8, 'memory-decode': 11, switches: 25,
+    }
+    const columns = columnsById[part.id] ?? (part.kind === 'row' ? 8
+      : part.id === 'rom' || part.id === 'ram' ? 1
+        : part.kind === 'module' ? 4
+          : Math.max(1, Math.min(5, Math.ceil(Math.sqrt(children.length)))))
+    const title = part.kind === 'module' ? 480 : header
+    const spacing = part.id.endsWith('.array') ? 100 : part.id === 'switches' ? 200 : gap
+    const layout = grid(children, columns, pad, title, spacing)
     return { part, ...layout, width: Math.max(184, layout.width), devices: [] }
   }
 
@@ -270,10 +310,11 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
     const ports = new Map<Wire, Point>()
     if (part.id === 'computer') return ports
     const uses = netUse.get(part.id)!
-    const explicit = part.ports.flatMap(port => port.nets)
-    const external = new Set<Wire>(explicit)
+    // Summary ports may list a whole address byte even when only some
+    // bits enter the decoder. Export only real crossings and I/O pads.
+    const external = new Set<Wire>()
     for (const [net, n] of uses) {
-      if (n < (totals.get(net) ?? 0) || portOwners.has(net)) external.add(net)
+      if (n < totals.get(net)!) external.add(net)
     }
     const sides: Record<Side, Wire[]> = { left: [], right: [], top: [], bottom: [] }
     const outputNets = new Set(part.ports.filter(port => ['输出', 'Q', '结果', 'Q / QB'].includes(port.name))
@@ -283,9 +324,10 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
 
     for (const net of external) {
       if (isSupply(net)) continue
-      // Intermediate carries stay between adjacent bit slices. The ALU
-      // summary can read them without creating a spurious external lead.
-      if (part.id === 'alu' && circuit.alu.carry.slice(1, 8).includes(net)) continue
+      if (circuit.map.children.includes(part)) {
+        sides[part.id === 'cpu' ? 'right' : 'left'].push(net)
+        continue
+      }
       const result = circuit.alu.result.indexOf(net)
       if (result >= 0 && (part.id === 'alu' || part.id === 'acc')) {
         const bit = children.find(child => child.part.id === part.id + '.b' + result)!
@@ -298,15 +340,15 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
       } else if (aluBit >= 0 && (net === circuit.alu.carry[aluBit] || net === circuit.alu.carry[aluBit + 1])) {
         const outward = net === circuit.alu.carry[aluBit + 1]
         ports.set(net, { x: rect.x + (outward ? rect.width : 0), y: rect.y + rect.height * 0.53 })
-      } else if (['cpu', 'ram', 'rom', 'switches', 'led', 'memory-decode'].includes(part.id) &&
-        (address.includes(net) || data.includes(net))) {
-        sides[part.id === 'cpu' ? 'right' : 'left'].push(net)
       } else if (outputNets.has(net)) {
         sides.bottom.push(net)
       } else {
         sides.top.push(net)
       }
     }
+    const buses = [...address, ...data]
+    const rank = (net: Wire) => buses.includes(net) ? buses.indexOf(net) : buses.length
+    for (const side of [sides.left, sides.right]) side.sort((a, b) => rank(a) - rank(b))
     for (const side of ['left', 'right', 'top', 'bottom'] as const) anchor(sides[side], rect, side, ports)
     return ports
   }
@@ -316,22 +358,37 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
     const rect = { x, y, width, height }
     const children = plan.children.map(({ plan, x: dx, y: dy }) => emit(plan, x + dx, y + dy))
     const ports = anchors(part, rect, children)
-    const nodes = new Map<Wire, Point[]>()
-    function add(net: Wire, point: Point) {
-      const entries = nodes.get(net) ?? []
-      entries.push(point)
-      nodes.set(net, entries)
+    const contacts = new Map<Wire, Contact[]>()
+    const blocks = children.map(child => child.rect)
+    function add(net: Wire, point: Point, block: Rect) {
+      const entries = contacts.get(net) ?? []
+      entries.push({ point, block })
+      contacts.set(net, entries)
     }
-    for (const [net, point] of ports) add(net, point)
-    for (const child of children) for (const [net, point] of child.ports) add(net, point)
+    const pads = new Map<Wire, Point>()
+    anchor(externalInputs.get(part.id) ?? [], rect, 'top', pads)
+    for (const [net, point] of pads) add(net, point, rect)
+    for (const [net, point] of ports) add(net, point, rect)
+    for (const child of children) for (const [net, point] of child.ports) add(net, point, child.rect)
+    const rails = new Map<Wire, Segment[]>()
     const devices = plan.devices.map(({ device, x: dx, y: dy }) => {
       const cx = x + dx, cy = y + dy
       const pins = { a: { x: cx, y: cy - 29 }, b: { x: cx, y: cy + 29 }, gate: { x: cx - 32, y: cy } }
+      const symbol = { device, center: { x: cx, y: cy }, pins }
+      const body = { x: cx - 32, y: cy - 29, width: 80, height: 58 }
+      blocks.push(body)
       for (const pin of ['a', 'b', 'gate'] as const) {
         const net = device[pin]
         const point = pins[pin]
-        add(net, point)
-        if (isSupply(net)) add(net, { x: point.x + 18, y: point.y })
+        networks.get(net)!.terminals.push({ symbol, pin, point })
+        if (isSupply(net)) {
+          // Each supply contact has its own labelled power symbol. Don't
+          // run a common rail straight through unrelated device bodies.
+          const paths = rails.get(net) ?? []
+          paths.push([point, { x: point.x + (pin === 'gate' ? -12 : 0),
+            y: point.y + (pin === 'gate' ? 0 : pin === 'a' ? -12 : 12) }])
+          rails.set(net, paths)
+        } else add(net, point, body)
         if (!wireLocations.has(net)) wireLocations.set(net, point)
       }
       // A named logic output is the preferred probe location on a shared wire.
@@ -341,14 +398,14 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
         const pin = device.b === output ? 'b' : device.a === output ? 'a' : null
         if (pin) wireLocations.set(output, pins[pin])
       }
-      const layout = { device, center: { x: cx, y: cy }, pins }
-      byDevice.set(device.id, layout)
-      return layout
+      byDevice.set(device.id, symbol)
+      return symbol
     })
-    const wires = [...nodes].filter(([, points]) => points.length > 1).map(([net, points], i) => routing(net, points, i))
-    const node = { part, rect, ports, children, wires, devices }
+    const wires = part.id === 'computer' ? [] : routeRows(rect, blocks, contacts)
+    for (const [net, paths] of rails) wires.push(trace(net, paths))
+    const mosCount = devices.length + children.reduce((n, child) => n + child.mosCount, 0)
+    const node = { part, rect, ports, children, wires, devices, pads, mosCount }
     byPart.set(part.id, node)
-    for (const [net, point] of ports) if (!wireLocations.has(net)) wireLocations.set(net, point)
     return node
   }
 
@@ -372,42 +429,43 @@ export function buildComputerLayout(circuit: ComputerCircuit) {
   }
 
   const root = emit(rootPlan, 0, 0)
-  const addressNets = new Set(address)
-  const dataNets = new Set(data)
-
-  function bus(nets: readonly Wire[], name: string) {
-    const nodes = root.children.filter(node => nets.every(net => node.ports.has(net)))
-    const ends = nodes.map(node => {
-      const points = nets.map(net => node.ports.get(net)!)
-      return { x: points[0].x, y: points.reduce((sum, point) => sum + point.y, 0) / points.length }
-    })
-    const cpu = nodes.findIndex(node => node.part.id === 'cpu')
-    const x = root.children.find(node => node.part.id === 'ram')!.rect.x - (name === '地址总线' ? 2200 : 4350)
-    const points = ends.map(end => [{ x, y: end.y }, end] as const)
-    const y = ends[cpu].y
-    const branch = { x, y }
-    const minY = Math.min(...ends.map(p => p.y))
-    const maxY = Math.max(...ends.map(p => p.y))
-    const paths: Segment[] = [...points, [{ x, y: minY }, { x, y: maxY }]]
-    return { name, nets, paths, label: { x: branch.x, y: branch.y + (name === '地址总线' ? -125 : 125) } }
+  // All top-level ports face the central bus corridor. The overview and
+  // the detailed drawing use the same branches and the same physical pins.
+  const cpu = byPart.get('cpu')!.rect
+  const left = cpu.x + cpu.width, right = byPart.get('ram')!.rect.x
+  const center = (left + right) / 2
+  function trunk(net: Wire, x: number) {
+    const ends = root.children.flatMap(child => child.ports.get(net) ?? [])
+    const ys = ends.map(p => p.y)
+    const paths: Segment[] = ends.map(point => [point, { x, y: point.y }])
+    paths.push([{ x, y: Math.min(...ys) }, { x, y: Math.max(...ys) }])
+    return trace(net, paths)
   }
-
-  const bundles = [bus(address, '地址总线'), bus(data, '数据总线')]
-  // The individual root lines fan from each actual port through its bus
-  // lane. At a distance the corresponding group is drawn as one labeled bus.
-  const rootWires = root.wires.filter(wire => !addressNets.has(wire.net) && !dataNets.has(wire.net))
-  for (const bundle of bundles) {
-    for (const [bit, net] of bundle.nets.entries()) {
-      const x = bundle.label.x + (bit - 3.5) * 24
-      const points = root.children.map(child => child.ports.get(net)).filter(point => point !== undefined)
-      const min = Math.min(...points.map(p => p.y))
-      const max = Math.max(...points.map(p => p.y))
-      const paths: Segment[] = points.map(p => [p, { x, y: p.y }])
-      paths.push([{ x, y: min }, { x, y: max }])
-      rootWires.push({ net, paths })
+  const bundles = [
+    { name: '地址总线', nets: address, x: center - 1050 },
+    { name: '数据总线', nets: data, x: center + 1050 },
+  ]
+  const wires = bundles.flatMap(bundle => bundle.nets.map((net, bit) => trunk(net, bundle.x + (bit - 3.5) * 112)))
+  const control = [...new Set(root.children.flatMap(n => [...n.ports.keys()]))]
+    .filter(net => !address.includes(net) && !data.includes(net))
+  for (const [i, net] of control.entries()) {
+    const x = (i % 2 ? left + 180 : right - 180) + (i % 2 ? 1 : -1) * Math.floor(i / 2) * 68
+    wires.push(trunk(net, x))
+  }
+  root.wires = wires
+  for (const node of byPart.values()) {
+    for (const wire of node.wires) {
+      const network = networks.get(wire.net)!
+      network.paths.push(...wire.paths)
+      network.junctions.push(...wire.junctions)
     }
   }
-  return { root: { ...root, wires: rootWires }, bundles, byPart, byDevice, wireLocations }
+  for (const network of networks.values()) {
+    const points = network.paths.flat().concat(network.terminals.map(t => t.point))
+    const x = Math.min(...points.map(p => p.x)), y = Math.min(...points.map(p => p.y))
+    network.bounds = { x, y, width: Math.max(...points.map(p => p.x)) - x, height: Math.max(...points.map(p => p.y)) - y }
+  }
+  return { root, bundles, byPart, byDevice, wireLocations, networks }
 }
 
 export type LocationKind = 'auto' | 'wire' | 'mos' | 'part'

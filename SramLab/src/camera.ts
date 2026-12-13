@@ -1,9 +1,16 @@
 export type Viewport = { scale: number; x: number; y: number; width: number; height: number }
+type Position = { x: number; y: number }
+type Options = {
+  zoomAnchor?: (view: Viewport, pointer?: Position) => Position | undefined
+  magnification?: boolean
+  animate?: boolean
+}
 type Controls = { minus: HTMLButtonElement; plus: HTMLButtonElement; home: HTMLButtonElement; readout: HTMLOutputElement }
 
 export function bindViewport(
   surface: SVGSVGElement | HTMLCanvasElement, controls: Controls,
   board: { width: number; height: number }, render: (view: Viewport) => void,
+  options: Options = {},
 ) {
   const events: GlobalEventHandlers = surface
   const margin = 18
@@ -12,6 +19,8 @@ export function bindViewport(
   let fit = { scale: 1, x: 0, y: 0 }
   let camera = fit
   let atHome = true
+  let animation = 0
+  let destination: typeof camera | undefined
   let ignoreClick = false
   let dragging = false
   const pointers = new Map<number, { x: number; y: number }>()
@@ -22,16 +31,83 @@ export function bindViewport(
   }
 
   function draw() {
-    controls.readout.value = `${Math.round(100 * camera.scale / fit.scale)}%`
+    const magnification = camera.scale / fit.scale
+    controls.readout.value = options.magnification ? magnification.toFixed(magnification < 10 ? 1 : 0) + '×'
+      : `${Math.round(100 * magnification)}%`
     controls.minus.disabled = camera.scale <= limits().min
     controls.plus.disabled = camera.scale >= limits().max
     render({ ...camera, width, height })
   }
 
+  function stopMotion() {
+    if (animation) window.cancelAnimationFrame(animation)
+    animation = 0
+    destination = undefined
+  }
+
+  function between(a: typeof camera, b: typeof camera, t: number) {
+    const ease = t * t * (3 - 2 * t)
+    const scale = a.scale * (b.scale / a.scale) ** ease
+    const fraction = a.scale === b.scale ? ease : (scale - a.scale) / (b.scale - a.scale)
+    return { scale, x: a.x + fraction * (b.x - a.x), y: a.y + fraction * (b.y - a.y) }
+  }
+
+  // A short continuous trip keeps a distant block in context. Direct
+  // manipulation (wheel, drag, pinch) always takes over immediately.
+  function move(next: typeof camera, home: boolean) {
+    stopMotion()
+    atHome = home
+    const start = camera
+    if (!options.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      camera = next
+      draw()
+      return
+    }
+    // Between distant pins, briefly frame both endpoints. Sliding at MOS
+    // scale across many screens would lose the trace between bends.
+    const x1 = (width / 2 - start.x) / start.scale, y1 = (height / 2 - start.y) / start.scale
+    const x2 = (width / 2 - next.x) / next.scale, y2 = (height / 2 - next.y) / next.scale
+    const span = Math.max(Math.abs(x2 - x1) / width, Math.abs(y2 - y1) / height)
+    const scale = Math.max(limits().min, .72 / span)
+    const via = scale < Math.min(start.scale, next.scale) * .7
+      ? { scale, x: (width - (x1 + x2) * scale) / 2, y: (height - (y1 + y2) * scale) / 2 } : null
+    const change = Math.abs(Math.log(next.scale / start.scale))
+    if (!via && change < .5) {
+      camera = next
+      draw()
+      return
+    }
+    const began = performance.now()
+    const duration = via ? 520 : Math.min(460, 180 + change * 60)
+    destination = next
+    function step(now: number) {
+      const t = Math.min(1, Math.max(0, (now - began) / duration))
+      if (t === 1) {
+        camera = next
+        stopMotion()
+      } else {
+        camera = !via ? between(start, next, t) : t < .5
+          ? between(start, via, t * 2) : between(via, next, t * 2 - 1)
+        animation = window.requestAnimationFrame(step)
+      }
+      draw()
+    }
+    animation = window.requestAnimationFrame(step)
+  }
+
   function home() {
-    camera = fit
-    atHome = true
-    draw()
+    move(fit, true)
+  }
+
+  function keepVisible(point: Position) {
+    // Leave room for the terminal, its neighbours and the corner overview.
+    // Only surfaces which supply a zoom anchor opt into this constraint.
+    const keep = (n: number, size: number) => {
+      const inset = Math.min(size * .34, Math.max(104, size * .18))
+      return Math.min(size - inset, Math.max(inset, n)) - n
+    }
+    camera.x += keep(point.x, width)
+    camera.y += keep(point.y, height)
   }
 
   function resize() {
@@ -42,27 +118,40 @@ export function bindViewport(
       scale, x: (size.width - board.width * scale) / 2,
       y: (size.height - board.height * scale) / 2,
     }
+    if (destination) camera = destination
+    stopMotion()
+    const anchor = options.zoomAnchor?.({ ...camera, width, height })
     const offsetX = (size.width - width) / 2
     const offsetY = (size.height - height) / 2
     width = size.width
     height = size.height
-    if (atHome) home()
+    if (atHome) camera = fit
     else {
       camera = { ...camera, x: camera.x + offsetX, y: camera.y + offsetY }
-      draw()
+      if (anchor) keepVisible({ x: anchor.x + offsetX, y: anchor.y + offsetY })
     }
+    draw()
   }
 
-  function zoom(factor: number, x = width / 2, y = height / 2, destinationX = x, destinationY = y) {
+  function zoom(factor: number, x?: number, y?: number, destinationX?: number, destinationY?: number) {
     const { min, max } = limits()
+    stopMotion()
     const scale = Math.max(min, Math.min(max, camera.scale * factor))
     const ratio = scale / camera.scale
-    camera = { scale, x: destinationX - (x - camera.x) * ratio, y: destinationY - (y - camera.y) * ratio }
+    const pointer = x !== undefined && y !== undefined ? { x, y } : undefined
+    const anchor = ratio > 1 ? options.zoomAnchor?.({ ...camera, width, height }, pointer) : undefined
+    const origin = pointer ?? anchor ?? { x: width / 2, y: height / 2 }
+    const dx = destinationX ?? origin.x, dy = destinationY ?? origin.y
+    camera = { scale, x: dx - (origin.x - camera.x) * ratio, y: dy - (origin.y - camera.y) * ratio }
+    // Preserve cursor/pinch zoom while the selected point is in the safe
+    // area. Explicit panning is always free.
+    if (anchor) keepVisible({ x: dx + (anchor.x - origin.x) * ratio, y: dy + (anchor.y - origin.y) * ratio })
     atHome = false
     draw()
   }
 
   function pan(dx: number, dy: number) {
+    stopMotion()
     camera = { ...camera, x: camera.x + dx, y: camera.y + dy }
     atHome = false
     draw()
@@ -71,9 +160,7 @@ export function bindViewport(
   function focus(x: number, y: number, scale: number) {
     const { min, max } = limits()
     const next = Math.max(min, Math.min(max, scale))
-    camera = { scale: next, x: width / 2 - next * x, y: height / 2 - next * y }
-    atHome = false
-    draw()
+    move({ scale: next, x: width / 2 - next * x, y: height / 2 - next * y }, false)
   }
 
   controls.home.addEventListener('click', home)

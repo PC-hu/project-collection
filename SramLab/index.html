@@ -9,31 +9,33 @@
     <title>6T SRAM 显微镜</title>
   </head>
   <body>
-    <header class="page-header">
-      <div class="header-inner">
-        <div class="identity">
-          <div class="app-icon" aria-hidden="true">
-            <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="8" y="8" width="16" height="16" rx="2" />
-              <path d="M12 4v4m8-4v4m-8 16v4m8-4v4M4 12h4m-4 8h4m16-8h4m-4 8h4M12 17h3l2-4v6l2-3h1" />
-            </svg>
+    <div class="lab-header">
+      <header class="page-header">
+        <div class="header-inner">
+          <div class="identity">
+            <div class="app-icon" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="8" y="8" width="16" height="16" rx="2" />
+                <path d="M12 4v4m8-4v4m-8 16v4m8-4v4M4 12h4m-4 8h4m16-8h4m-4 8h4M12 17h3l2-4v6l2-3h1" />
+              </svg>
+            </div>
+            <div>
+              <h1>6T SRAM 显微镜</h1>
+              <p>沿真实连线，观察 6T 单元读写与 8 位程序执行。</p>
+            </div>
           </div>
-          <div>
-            <h1>6T SRAM 显微镜</h1>
-            <p>沿真实连线，观察 6T 单元读写与 8 位程序执行。</p>
-          </div>
+          <p class="model-label"><span aria-hidden="true"></span>MOS 数字开关仿真</p>
         </div>
-        <p class="model-label"><span aria-hidden="true"></span>MOS 数字开关仿真</p>
-      </div>
-    </header>
+      </header>
 
-    <nav class="lab-modes" aria-label="实验模式">
-      <div class="segments">
-        <button type="button" id="mode-teaching" aria-controls="teaching-lab" aria-pressed="true">两行实验</button>
-        <button type="button" id="mode-memory" aria-controls="memory-lab" aria-pressed="false">可寻址存储器</button>
-        <button type="button" id="mode-computer" aria-controls="computer-lab" aria-pressed="false">8 位计算机</button>
-      </div>
-    </nav>
+      <nav class="lab-modes" aria-label="实验模式">
+        <div class="segments">
+          <button type="button" id="mode-teaching" aria-controls="teaching-lab" aria-pressed="true">两行实验</button>
+          <button type="button" id="mode-memory" aria-controls="memory-lab" aria-pressed="false">可寻址存储器</button>
+          <button type="button" id="mode-computer" aria-controls="computer-lab" aria-pressed="false">8 位计算机</button>
+        </div>
+      </nav>
+    </div>
 
     <main>
       <div class="workbench" id="teaching-lab">
@@ -260,29 +262,39 @@
       </div>
       <div class="workbench computer-workbench" id="computer-lab" hidden>
         <div class="computer-column">
-          <section class="panel diagram" aria-labelledby="cpu-map-heading">
+          <section class="panel diagram computer-diagram" aria-labelledby="cpu-map-heading">
             <div class="diagram-toolbar">
               <div class="diagram-title">
                 <h2 id="cpu-map-heading">整机电路地图</h2>
-                <span>8 位 · CMOS</span>
+                <span id="cpu-count"></span>
               </div>
               <div class="camera-controls" aria-label="整机地图视图">
                 <div class="zoom-controls">
                   <button type="button" id="cpu-zoom-out" aria-label="缩小">−</button>
-                  <output id="cpu-zoom-level" aria-label="缩放比例">100%</output>
+                  <output id="cpu-zoom-level" aria-label="缩放比例">1.0×</output>
                   <button type="button" id="cpu-zoom-in" aria-label="放大">+</button>
                 </div>
-                <button type="button" id="cpu-zoom-home" class="home-button">全景</button>
+                <button type="button" id="cpu-zoom-home" class="home-button" title="回到全景 (Home)">全景</button>
+                <button type="button" id="cpu-toggle-panel" class="home-button" aria-controls="cpu-sidebar" aria-expanded="false">控制台</button>
+                <button type="button" id="cpu-fullscreen" class="home-button" aria-label="全屏" aria-pressed="false" aria-keyshortcuts="F" title="全屏 (F)">
+                  <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 7V3h4m6 0h4v4M3 13v4h4m6 0h4v-4" />
+                    <path d="M7 3v4H3m10-4v4h4M3 13h4v4m10-4h-4v4" />
+                  </svg>
+                  <span id="cpu-fullscreen-label">全屏</span>
+                </button>
               </div>
             </div>
             <form class="computer-locate" id="cpu-locate">
-              <label for="cpu-location">定位</label>
+              <label for="cpu-location">查找</label>
               <select id="cpu-location-kind" aria-label="定位类型">
                 <option value="auto">自动</option><option value="wire">信号线</option>
                 <option value="mos">晶体管</option><option value="part">电路块</option>
               </select>
               <input id="cpu-location" list="cpu-location-options" placeholder="器件或网络，如 ALU.C4" autocomplete="off" spellcheck="false" />
               <datalist id="cpu-location-options">
+                <option value="R0C0_A_Q" label="SRAM 访问管"></option>
+                <option value="ram.cell.0.0" label="首个 6T 单元"></option>
                 <option value="alu" label="ALU"></option><option value="acc" label="累加器 A"></option>
                 <option value="ALU.C4" label="bit 3 的进位输出"></option>
                 <option value="WL0" label="SRAM 第 0 行字线"></option>
@@ -293,6 +305,13 @@
               </datalist>
               <button type="submit" class="action secondary">定位</button>
               <output id="cpu-location-result" aria-live="polite"></output>
+              <div class="cpu-places" aria-label="快速定位">
+                <button type="button" data-part="cpu">CPU</button>
+                <button type="button" data-part="alu">ALU</button>
+                <button type="button" data-part="rom">ROM</button>
+                <button type="button" data-part="ram">SRAM</button>
+                <button type="button" data-part="ram.cell.0.0">6T 单元</button>
+              </div>
             </form>
             <div class="viewport computer-viewport">
               <canvas id="cpu-map" class="circuit-surface" tabindex="0" aria-label="可连续缩放的整机物理电路图" aria-describedby="cpu-map-guide"></canvas>
@@ -300,7 +319,35 @@
                 <span id="cpu-replay-description" aria-live="polite"></span>
                 <button type="button" id="cpu-restore-live" class="action secondary">回到当前</button>
               </div>
-              <div class="camera-guide" id="cpu-map-guide">滚轮 / 双指缩放 · 拖动平移 · 点线固定探针 · 点管查看器件</div>
+              <div id="cpu-mini" hidden>
+                <canvas id="cpu-minimap" aria-label="整机缩略图，点击移动视野" title="点击移动视野"></canvas>
+                <button type="button" id="cpu-mini-toggle" aria-expanded="true" aria-controls="cpu-minimap" aria-label="收起缩略图" title="收起缩略图">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+                </button>
+              </div>
+              <span id="cpu-hover" hidden></span>
+            </div>
+            <div class="cpu-map-bar">
+              <div id="cpu-map-path" aria-label="当前电路层级"></div>
+              <div id="cpu-map-guide">滚轮 / 双指缩放 · 拖动平移 · 点线固定探针 · 点 MOS 查看引脚</div>
+              <div id="cpu-track" hidden>
+                <b id="cpu-track-net"></b>
+                <button type="button" id="cpu-net-fit" title="查看整条线路">全线</button>
+                <button type="button" id="cpu-net-prev" aria-label="上一个 MOS 引脚" title="上一个 MOS 引脚">‹</button>
+                <span id="cpu-track-meta"></span>
+                <button type="button" id="cpu-net-next" aria-label="下一个 MOS 引脚" title="下一个 MOS 引脚">›</button>
+                <button type="button" id="cpu-net-remove" aria-label="移除当前探针" title="移除当前探针">×</button>
+              </div>
+            </div>
+            <div id="cpu-device" hidden>
+              <code id="cpu-device-id"></code>
+              <span id="cpu-device-state" class="device-state"></span>
+              <div id="cpu-device-pins">
+                <button type="button" data-pin="gate"></button>
+                <button type="button" data-pin="a"></button>
+                <button type="button" data-pin="b"></button>
+              </div>
+              <button type="button" id="cpu-clear-device" class="text-button" aria-label="关闭晶体管详情">关闭</button>
             </div>
             <div class="computer-buses">
               <div><h3>地址 <output id="cpu-address"></output></h3><div class="memory-bus" id="cpu-address-pins"></div></div>
@@ -329,7 +376,7 @@
             </div>
           </section>
         </div>
-        <aside class="sidebar computer-sidebar" aria-label="整机控制与观测">
+        <aside id="cpu-sidebar" class="sidebar computer-sidebar" aria-label="整机控制与观测">
           <section class="panel" aria-labelledby="cpu-control-heading">
             <div class="panel-heading">
               <h2 id="cpu-control-heading">时钟控制</h2>
@@ -362,15 +409,7 @@
           </section>
           <section class="panel computer-probe-panel" aria-labelledby="cpu-probe-heading">
             <div class="panel-heading"><h2 id="cpu-probe-heading">固定探针</h2></div>
-            <p class="inspector-intro" id="cpu-no-probes">点击导线或总线位固定探针。</p>
-            <div class="device-detail" id="cpu-device" hidden>
-              <div class="panel-heading">
-                <h3><code id="cpu-device-id"></code></h3>
-                <button type="button" id="cpu-clear-device" class="text-button" aria-label="关闭晶体管详情">关闭</button>
-              </div>
-              <p id="cpu-device-state" class="device-state"></p>
-              <p id="cpu-device-pins"></p>
-            </div>
+            <p class="inspector-intro" id="cpu-no-probes">点击导线、总线位或 MOS 引脚可追踪信号。</p>
             <ul id="cpu-probes" aria-label="固定探针和拍末电平"></ul>
             <section id="cpu-clock-detail" class="computer-clock-detail" aria-labelledby="cpu-clock-detail-heading" hidden>
               <div class="panel-heading">

@@ -1,313 +1,261 @@
 import { bindViewport, type Viewport } from './camera'
 import type { Wire } from './circuit-parts'
-import { buildComputerLayout, findComputerLocation, type LocationKind, type DeviceLayout, type LayoutNode, type Point, type Rect } from './computer-layout'
+import type { ComputerSnapshot } from './computer'
+import {
+  buildComputerLayout, findComputerLocation, type DeviceLayout, type LayoutNode, type LocationKind,
+  type Point, type Rect, type Segment,
+} from './computer-layout'
 import type { ComputerCircuit } from './computer-netlist'
-import { readBits, type ComputerSnapshot } from './computer'
-import { hexByte } from './memory-view'
-import type { Level, Mos } from './netlist'
+import { paintComputer, prepareCanvas } from './computer-paint'
+import { element } from './lab-controls'
+import type { Mos } from './netlist'
 
-const palette: Record<Level, string> = { 0: '#3b668d', 1: '#078252', X: '#b1652e', Z: '#68796e' }
-const clamp = (n: number) => Math.max(0, Math.min(1, n))
-const fade = (n: number, start: number, end: number) => clamp((n - start) / (end - start))
-const intersects = (a: Rect, b: Rect) => a.x <= b.x + b.width && a.x + a.width >= b.x
-  && a.y <= b.y + b.height && a.y + a.height >= b.y
-const around = (p: Point, radius: number): Rect => ({
-  x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2,
-})
-const lineBox = (a: Point, b: Point): Rect => ({
-  x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y),
-})
-const formattedByte = (n: number | null) => n === null ? '—' : '0x' + hexByte(n)
-type Hit = { a: Point; b: Point; net: Wire }
-type Options = Parameters<typeof bindViewport>[1]
+const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n))
+const contains = (r: Rect, p: Point) => p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height
+const nearest = ([a, b]: Segment, p: Point) => ({ x: clamp(p.x, a.x, b.x), y: clamp(p.y, a.y, b.y) })
+const distance = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y)
+const screen = (v: Viewport, p: Point) => ({ x: v.x + p.x * v.scale, y: v.y + p.y * v.scale })
+const world = (v: Viewport, p: Point) => ({ x: (p.x - v.x) / v.scale, y: (p.y - v.y) / v.scale })
+const center = (r: Rect) => ({ x: r.x + r.width / 2, y: r.y + r.height / 2 })
 
 export function bindComputerMap(
-  canvas: HTMLCanvasElement, circuit: ComputerCircuit, controls: Options,
-  selectNet: (net: Wire) => void, selectMos: (device: Mos<Wire>) => void,
+  canvas: HTMLCanvasElement, circuit: ComputerCircuit, controls: Parameters<typeof bindViewport>[1],
+  selectNet: (net: Wire, point?: Point, device?: Mos<Wire>) => void, selectMos: (device: Mos<Wire>) => void,
 ) {
   let layout = buildComputerLayout(circuit)
-  const ctx = canvas.getContext('2d')
-  if (!ctx) throw new Error('Canvas 2D is unavailable')
-  const drawing = ctx
+  const minimap = element<HTMLCanvasElement>('#cpu-minimap')
+  const path = element('#cpu-map-path')
+  const minimapPanel = element<HTMLElement>('#cpu-mini')
+  const miniToggle = element<HTMLButtonElement>('#cpu-mini-toggle')
+  miniToggle.addEventListener('click', () => {
+    minimap.hidden = !minimap.hidden
+    miniToggle.setAttribute('aria-expanded', String(!minimap.hidden))
+    miniToggle.title = minimap.hidden ? '展开缩略图' : '收起缩略图'
+    miniToggle.setAttribute('aria-label', miniToggle.title)
+    queue()
+  })
+  const tip = element<HTMLElement>('#cpu-hover')
+  const netFit = element<HTMLButtonElement>('#cpu-net-fit')
+  const meta = element('#cpu-track-meta')
+  const count = element('#cpu-count')
   let current: ComputerSnapshot | undefined
   let view: Viewport | undefined
+  let scene: ReturnType<typeof paintComputer> | undefined
   let selected: string | null = null
-  let pinned: ReadonlySet<Wire> = new Set()
+  let probes: ReadonlyMap<Wire, string> = new Map()
+  let active: Wire | null = null
+  let anchor: Point | undefined
   let frameRequest = 0
-  let hitWires: Hit[] = []
-  let hitDevices: DeviceLayout[] = []
-  let drawn = { modules: 0, mos: 0 }
+  let lastPath = ''
 
-  function line(a: Point, b: Point) {
-    drawing.moveTo(a.x, a.y)
-    drawing.lineTo(b.x, b.y)
+  function overview(v: Viewport) {
+    const board = layout.root.rect
+    minimapPanel.hidden = v.x >= -v.width * .06 && v.y >= -v.height * .06 &&
+      v.x + board.width * v.scale <= v.width * 1.06 && v.y + board.height * v.scale <= v.height * 1.06
+    if (minimapPanel.hidden || minimap.hidden || !minimap.clientWidth) return
+    const w = minimap.clientWidth, h = minimap.clientHeight
+    const ctx = prepareCanvas(minimap, w, h)
+    const sx = w / board.width, sy = h / board.height
+    for (const node of layout.root.children) {
+      for (const block of node.part.id === 'cpu' ? node.children : [node]) {
+        const { x, y, width, height } = block.rect
+        ctx.fillStyle = node.part.id === 'cpu' ? '#214352' : '#30515d'
+        ctx.fillRect(x * sx, y * sy, width * sx - .6, height * sy - .6)
+      }
+    }
+    if (active) {
+      ctx.strokeStyle = probes.get(active)!
+      ctx.lineWidth = 1.5
+      ctx.beginPath()
+      for (const [a, b] of layout.networks.get(active)!.paths) {
+        ctx.moveTo(a.x * sx, a.y * sy)
+        ctx.lineTo(b.x * sx, b.y * sy)
+      }
+      ctx.stroke()
+    }
+    const nw = Math.max(4, v.width * sx / v.scale), nh = Math.max(4, v.height * sy / v.scale)
+    const u = (v.width / 2 - v.x) * sx / v.scale - nw / 2
+    const t = (v.height / 2 - v.y) * sy / v.scale - nh / 2
+    ctx.fillStyle = '#93ffdf26'
+    ctx.strokeStyle = '#c8fff4'
+    ctx.lineWidth = 1.5
+    ctx.fillRect(u, t, nw, nh)
+    ctx.strokeRect(u, t, nw, nh)
   }
 
-  function content(text: string, x: number, y: number, size: number, color: string, mono = false, strong = false) {
-    drawing.fillStyle = color
-    drawing.font = `${strong ? 700 : 500} ${size}px ${mono ? 'monospace' : 'system-ui, sans-serif'}`
-    drawing.fillText(text, x, y)
+  function breadcrumb(v: Viewport) {
+    const target = world(v, { x: v.width / 2, y: v.height / 2 })
+    const parents: LayoutNode[] = []
+    let node: LayoutNode | undefined = layout.root
+    while (node && node.rect.width * v.scale > v.width * .35) {
+      parents.push(node)
+      if (node === layout.root && node.rect.width * v.scale < v.width * 1.05) break
+      node = node.children.find(child => contains(child.rect, target))
+    }
+    const key = parents.map(n => n.part.id).join('/')
+    if (lastPath === key) return
+    lastPath = key
+    path.replaceChildren(...parents.slice(-4).map(node => {
+      const key = document.createElement('button')
+      key.type = 'button'
+      key.textContent = node === layout.root ? '整机' : node.part.title.split(' · ')[0]
+      key.title = node.part.id + ' · ' + node.mosCount.toLocaleString('en-US') + ' MOS'
+      key.addEventListener('click', () => node === layout.root ? camera.home() : fit(node.rect))
+      return key
+    }))
   }
 
   function draw() {
     frameRequest = 0
     if (!current || !view) return
-    const s = current
-    const { x, y, width, height, scale } = view
-    const ratio = Math.min(2, window.devicePixelRatio)
-    const pixelsW = Math.round(width * ratio)
-    const pixelsH = Math.round(height * ratio)
-    if (canvas.width !== pixelsW || canvas.height !== pixelsH) {
-      canvas.width = pixelsW
-      canvas.height = pixelsH
+    scene = paintComputer(canvas, view, layout, current, probes, active, selected)
+    overview(view)
+    breadcrumb(view)
+    if (active) {
+      const { terminals } = layout.networks.get(active)!
+      const index = terminals.findIndex(t => t.symbol.device.id === selected && t.point === anchor)
+      meta.textContent = index < 0 ? terminals.length + ' 个引脚' : '引脚 ' + (index + 1) + ' / ' + terminals.length
+      netFit.textContent = scene.activeVisible ? '全线' : '找回线路'
     }
-    drawing.setTransform(ratio, 0, 0, ratio, 0, 0)
-    drawing.clearRect(0, 0, width, height)
-    const clip = { x: -x / scale, y: -y / scale, width: width / scale, height: height / scale }
-    const visible = { ...clip, x: clip.x - 24 / scale, y: clip.y - 24 / scale,
-      width: clip.width + 48 / scale, height: clip.height + 48 / scale }
-    drawing.setTransform(ratio * scale, 0, 0, ratio * scale, x * ratio, y * ratio)
-    hitWires = []
-    hitDevices = []
-    drawn = { modules: 0, mos: 0 }
-    drawing.lineCap = 'round'
-    drawing.lineJoin = 'round'
-
-    function wires(node: LayoutNode, opacity: number) {
-      if (!opacity) return
-      const root = node.part.id === 'computer'
-      for (const trace of node.wires) {
-        const signal = s.signals[trace.net]
-        const bus = root && layout.bundles.some(bundle => bundle.nets.includes(trace.net))
-        const colored = pinned.has(trace.net)
-        const controlNet = [circuit.memory.pins.ramReadEnable, circuit.memory.pins.romReadEnable, circuit.memory.pins.we]
-          .includes(trace.net)
-        const alpha = bus ? fade(scale, 0.06, 0.30) : root && !controlNet ? opacity * fade(scale, 0.028, 0.11) : opacity
-        if (alpha < .03) continue
-        drawing.globalAlpha = alpha * (colored ? 1 : root ? .57 : .74)
-        drawing.strokeStyle = palette[signal.level]
-        drawing.setLineDash(signal.level === 'X' || signal.level === 'Z' || signal.source === 'charge' ? [4 / scale, 3 / scale] : [])
-        drawing.lineWidth = (colored ? 2.5 : .9) / scale
-        drawing.beginPath()
-        let any = false
-        for (const [a, b] of trace.paths) {
-          if (!intersects(visible, lineBox(a, b))) continue
-          line(a, b)
-          any = true
-          if (alpha > .23) hitWires.push({ a, b, net: trace.net })
-        }
-        if (any) drawing.stroke()
-        if (trace.junction && alpha > .65 && intersects(visible, around(trace.junction, 4))) {
-          drawing.beginPath()
-          drawing.fillStyle = palette[signal.level]
-          drawing.arc(trace.junction.x, trace.junction.y, 2 / scale, 0, 2 * Math.PI)
-          drawing.fill()
-        }
-        if (colored && any && scale > .24 && node.part.kind === 'module') {
-          const tap = trace.junction ?? trace.paths[0][0]
-          if (intersects(visible, around(tap, 12))) content(trace.net, tap.x + 4 / scale, tap.y - 5 / scale, 11 / scale, palette[signal.level], true, true)
-        }
-      }
-      drawing.setLineDash([])
-      drawing.globalAlpha = 1
-    }
-
-    function mos(symbol: DeviceLayout, opacity: number) {
-      const { device, center: { x, y }, pins } = symbol
-      if (!intersects(visible, around(symbol.center, 44))) return
-      const state = s.mos[device.id]
-      const on = state === 'on'
-      const pmos = device.type === 'PMOS'
-      drawing.globalAlpha = opacity
-      drawing.fillStyle = on ? '#dcefe3' : '#f8faf6'
-      drawing.strokeStyle = selected === device.id ? '#0e7352' : on ? '#7aad92' : '#c3d2c7'
-      drawing.lineWidth = (selected === device.id ? 2 : 1) / scale
-      drawing.beginPath()
-      drawing.roundRect(x - 20, y - 21, 40, 42, 5)
-      drawing.fill()
-      drawing.stroke()
-      drawing.strokeStyle = on ? '#117647' : state === 'unknown' ? '#a66132' : '#53675c'
-      drawing.beginPath()
-      line(pins.a, { x, y: y - 11 })
-      line({ x, y: y + 11 }, pins.b)
-      line(pins.gate, { x: x - (pmos ? 18 : 10), y })
-      line({ x: x - 10, y: y - 11 }, { x: x - 10, y: y + 11 })
-      drawing.stroke()
-      if (pmos) {
-        drawing.beginPath()
-        drawing.arc(x - 14, y, 4, 0, 2 * Math.PI)
-        drawing.stroke()
-      }
-      drawing.setLineDash(on ? [] : [3, 2])
-      drawing.beginPath()
-      line({ x, y: y - 11 }, { x, y: y + 11 })
-      drawing.stroke()
-      drawing.setLineDash([])
-      for (const [pin, p] of Object.entries(pins) as ['a' | 'b' | 'gate', Point][]) {
-        const net = device[pin]
-        const level = s.signals[net].level
-        drawing.fillStyle = palette[level]
-        drawing.beginPath()
-        drawing.arc(p.x, p.y, 2.3, 0, 2 * Math.PI)
-        drawing.fill()
-        if (scale > .62) {
-          const vertical = pin === 'a' ? -5 : pin === 'b' ? 13 : -5
-          const label = net === 'VDD' || net === 'GND' ? net : String(level)
-          content(label, p.x + 3, p.y + vertical, Math.min(10, 12 / scale), palette[level], true)
-        }
-      }
-      if (scale > .44) content(device.type, x + 24, y + 4, Math.min(13, 13 / scale), '#355447', true)
-      drawing.globalAlpha = 1
-      if (opacity > .24) hitDevices.push(symbol)
-      drawn.mos++
-    }
-
-    function bundles() {
-      const alpha = 1 - fade(scale, .065, .28)
-      if (alpha < .03) return
-      for (const bundle of layout.bundles) {
-        drawing.globalAlpha = alpha
-        drawing.strokeStyle = bundle.name === '数据总线' ? '#639580' : '#7090b0'
-        drawing.lineWidth = 2.8 / scale
-        drawing.beginPath()
-        for (const [a, b] of bundle.paths) line(a, b)
-        drawing.stroke()
-        const value = formattedByte(readBits(s.signals, bundle.nets))
-        const text = `${bundle.name} ${value}`
-        drawing.font = `700 ${12 / scale}px system-ui, sans-serif`
-        const labelWidth = drawing.measureText(text).width
-        drawing.fillStyle = '#f2f6ec'
-        const lx = bundle.label.x - labelWidth / 2
-        const ly = bundle.label.y - 5 / scale
-        drawing.fillRect(lx - 4 / scale, ly - 12 / scale, labelWidth + 8 / scale, 16 / scale)
-        content(text, lx, ly, 12 / scale, '#355548', false, true)
-      }
-      drawing.globalAlpha = 1
-    }
-
-    function renderNode(node: LayoutNode, depth: number) {
-      const { rect, part } = node
-      if (!intersects(visible, rect)) return
-      const sw = rect.width * scale
-      const sh = rect.height * scale
-      const module = part.kind === 'module'
-      const show = depth <= 1 ? 1 : fade(Math.min(sw, sh), 11, 38)
-      const mainFrame = depth <= 1
-      if (show < .02) return
-      const frameAlpha = mainFrame ? .98 : module ? .85 : .7
-      drawing.globalAlpha = frameAlpha * show
-      drawing.fillStyle = module ? (depth === 0 ? '#eef3e9' : depth === 1 ? '#f9fbf5' : '#edf3ea')
-        : part.kind === 'gate' ? '#f8faf3' : '#f5f8f0'
-      drawing.strokeStyle = module ? '#afc4b5' : '#c9d8cc'
-      drawing.lineWidth = (depth === 0 ? .7 : .95) / scale
-      drawing.beginPath()
-      drawing.roundRect(rect.x, rect.y, rect.width, rect.height, Math.min(13 / scale, 29))
-      if (depth !== 0) drawing.fill()
-      drawing.stroke()
-      drawing.globalAlpha = 1
-      if (module) drawn.modules++
-
-      const wireAlpha = depth === 0 ? .74 : fade(scale, module ? .035 : .07, module ? .24 : .32)
-      wires(node, wireAlpha)
-      if (depth === 0) bundles()
-      for (const child of node.children) renderNode(child, depth + 1)
-      const mosAlpha = fade(scale, .17, .48) * show
-      if (mosAlpha > .02) for (const symbol of node.devices) mos(symbol, mosAlpha)
-
-      if (depth > 0 && sw >= (mainFrame ? 36 : 53) && sh >= 20) {
-        const band = depth === 1 ? 15 : module ? Math.min(13, sw / 9) : 12
-        const size = module ? band / scale : Math.min(band / scale, 30)
-        const margin = module ? 6 / scale : Math.min(9 / scale, 25)
-        drawing.globalAlpha = depth <= 1 ? 1 : fade(sw, 47, 85)
-        const valuePort = part.ports.find(port => port.name === 'Q' || port.name === '结果' || port.name === '开关')
-        const value = valuePort
-          ? ' · ' + (valuePort.nets.length === 8
-            ? formattedByte(readBits(s.signals, valuePort.nets)) : String(readBits(s.signals, valuePort.nets) ?? 'X'))
-          : ''
-        const maxWidth = rect.width - 2 * margin
-        drawing.font = `700 ${size}px system-ui, sans-serif`
-        let label = part.title + value
-        if (drawing.measureText(label).width > maxWidth) label = part.title.split(' · ')[0] + value
-        if (drawing.measureText(label).width > maxWidth) label = part.title.split(' · ')[0]
-        drawing.save()
-        drawing.beginPath()
-        drawing.rect(rect.x, rect.y, rect.width, rect.height)
-        drawing.clip()
-        content(label, rect.x + margin, rect.y + margin + size, size, '#2b4739', false, true)
-        drawing.restore()
-        drawing.globalAlpha = 1
-      }
-      if (scale > .36 && (part.kind === 'bit' || node.devices.length > 0)) {
-        const highlighted = [...node.ports].filter(([net]) => pinned.has(net) || /ALU\.(C[1-8]|OUT\d)$/.test(net))
-        for (const [net, point] of highlighted) {
-          if (!intersects(visible, around(point, 6 / scale))) continue
-          const signal = s.signals[net]
-          drawing.beginPath()
-          drawing.fillStyle = palette[signal.level]
-          drawing.arc(point.x, point.y, 2.1 / scale, 0, 2 * Math.PI)
-          drawing.fill()
-          content(`${net} ${signal.level}`, point.x + 4 / scale, point.y - 4 / scale, 10 / scale, palette[signal.level], true)
-        }
-      }
-    }
-
-    renderNode(layout.root, 0)
-    const alu = layout.byPart.get('alu')!
-    const acc = layout.byPart.get('acc')!
-    if (scale > .31) {
-      for (const [bit, net] of circuit.alu.result.entries()) {
-        const above = alu.ports.get(net)!
-        const below = acc.ports.get(net)!
-        if (!intersects(visible, lineBox(above, below))) continue
-        const x = above.x + 12 / scale
-        const size = 11 / scale
-        content(`ALU · bit ${bit}`, x, above.y - 8 / scale, size, '#2b4739', false, true)
-        content(`A · bit ${bit}`, x, below.y + 16 / scale, size, '#2b4739', false, true)
-      }
-    }
-    canvas.dataset.scale = String(scale)
-    canvas.dataset.x = String(x)
-    canvas.dataset.y = String(y)
-    canvas.dataset.mosVisible = String(drawn.mos)
-    canvas.dataset.modulesVisible = String(drawn.modules)
+    Object.assign(canvas.dataset, {
+      scale: view.scale, x: view.x, y: view.y, mosVisible: scene.mosCount,
+      modulesVisible: scene.modules.length, activeNet: active ?? '', netVisible: scene.activeVisible,
+    })
   }
 
   function queue() {
     if (!frameRequest) frameRequest = window.requestAnimationFrame(draw)
   }
 
-  const camera = bindViewport(canvas, controls, layout.root.rect, next => {
-    view = next
-    queue()
-  })
-
-  canvas.addEventListener('click', event => {
-    if (!view) return
-    const bounds = canvas.getBoundingClientRect()
-    const at = { x: (event.clientX - bounds.left - view.x) / view.scale, y: (event.clientY - bounds.top - view.y) / view.scale }
-    const device = [...hitDevices].reverse().find(({ center }) =>
-      Math.abs(center.x - at.x) <= 22 && Math.abs(center.y - at.y) <= 22)
-    if (device) {
-      selectMos(device.device)
-      return
-    }
-    let distance = 7 / view.scale
-    let result: Wire | undefined
-    for (const { a, b, net } of hitWires) {
-      const xmin = Math.min(a.x, b.x), xmax = Math.max(a.x, b.x)
-      const ymin = Math.min(a.y, b.y), ymax = Math.max(a.y, b.y)
-      const nearest = Math.hypot(at.x - Math.max(xmin, Math.min(xmax, at.x)), at.y - Math.max(ymin, Math.min(ymax, at.y)))
-      if (nearest <= distance) {
-        distance = nearest
-        result = net
+  // Preserve the actual picked point on button zoom. For a wheel or pinch
+  // use the closest visible section of the trace, even if both ends are offscreen.
+  function zoomAnchor(v: Viewport, pointer?: Point) {
+    const clip = { x: 0, y: 0, width: v.width, height: v.height }
+    const visible = (p: Point) => contains(clip, screen(v, p))
+    const device = selected && layout.byDevice.get(selected)
+    if (!active) return device && visible(device.center) ? screen(v, device.center) : undefined
+    if (!pointer && anchor && visible(anchor)) return screen(v, anchor)
+    const at = world(v, pointer ?? center(clip))
+    let best = Infinity, result: Point | undefined
+    for (const segment of layout.networks.get(active)!.paths) {
+      const near = nearest(segment, at)
+      const d = distance(at, near)
+      if (d < best && visible(near)) {
+        best = d
+        result = screen(v, near)
       }
     }
-    if (result !== undefined) selectNet(result)
+    return result
+  }
+
+  const camera = bindViewport(canvas, controls, layout.root.rect, next => {
+    view = next
+    tip.hidden = true
+    queue()
+  }, { zoomAnchor, animate: true, magnification: true })
+
+  function fit(rect: Rect, wholeTrace = false) {
+    if (!view) return
+    // A row of access transistors can end directly under the minimap.
+    // Reserve a band below the fitted route so all terminals stay visible.
+    const gap = wholeTrace && !minimap.hidden ? Math.min(110, view.height * .24) : 0
+    const pad = Math.min(32, view.height * .11)
+    const scale = Math.min((view.width - 2 * pad) / Math.max(1, rect.width),
+      (view.height - 2 * pad - gap) / Math.max(1, rect.height))
+    const point = center(rect)
+    camera.focus(point.x, point.y + gap / (2 * scale), scale)
+  }
+
+  function target(event: MouseEvent): { device?: DeviceLayout; node?: LayoutNode; net?: Wire; point?: Point } | undefined {
+    if (!scene || !view) return
+    const bounds = canvas.getBoundingClientRect()
+    const cursor = { x: event.clientX - bounds.left, y: event.clientY - bounds.top }
+    const at = world(view, cursor)
+    // Match the paint order. In particular, a highlighted track drawn on
+    // top of a title or directly alongside a bus bit must stay clickable.
+    if (scene.probeLabel && contains(scene.probeLabel.rect, cursor)) return scene.probeLabel
+    let best = (view.scale < .12 ? 3.5 : 7) / view.scale
+    let hit: { net: Wire; point: Point } | undefined
+    for (let i = scene.hits.length - 1; i >= 0; i--) {
+      const { path, net } = scene.hits[i]
+      const point = nearest(path, at)
+      const d = distance(at, point)
+      if (probes.has(net) && d * view.scale <= 2) return { net, point }
+      if (d < best) {
+        best = d
+        hit = { net, point }
+      }
+    }
+    const title = scene.titles.find(t => contains(t.rect, cursor))
+    if (title) return { node: title.node }
+    const device = scene.devices.find(({ center }) => Math.abs(center.x - at.x) <= 21 && Math.abs(center.y - at.y) <= 21)
+    if (device) return { device }
+    if (hit) return hit
+    const node = [...scene.modules].reverse().find(n => contains(n.rect, at))
+    if (node && node.rect.width * view.scale < view.width * .95 && node.rect.height * view.scale < view.height * .95) {
+      return { node }
+    }
+  }
+
+  canvas.addEventListener('click', event => {
+    const hit = target(event)
+    if (hit?.device) selectMos(hit.device.device)
+    else if (hit?.net && hit.point && view) {
+      const point = hit.point, scale = view.scale
+      const terminals = layout.networks.get(hit.net)!.terminals
+      const pin = terminals.filter(t => distance(t.point, point) * scale <= 5)
+        .sort((a, b) => distance(a.point, point) - distance(b.point, point))[0]
+      selectNet(hit.net, pin?.point ?? point, pin?.symbol.device)
+    } else if (hit?.node) fit(hit.node.rect)
   })
 
-  function update(snapshot: ComputerSnapshot, probes: ReadonlySet<Wire>, device: Mos<Wire> | null) {
+  canvas.addEventListener('pointermove', event => {
+    if (event.pointerType === 'touch' || event.buttons || !view || !current) {
+      tip.hidden = true
+      return
+    }
+    const hit = target(event)
+    canvas.style.cursor = hit?.net ? 'crosshair' : hit?.node ? 'zoom-in' : hit?.device ? 'pointer' : ''
+    tip.hidden = !hit
+    if (!hit) return
+    tip.textContent = hit.net ? hit.net + '  ·  ' + current.signals[hit.net].level
+      : hit.device ? hit.device.device.id + '  ·  ' + hit.device.device.type
+        : hit.node!.part.title + '  ·  ' + hit.node!.mosCount + ' MOS'
+    tip.style.left = clamp(event.offsetX + 14, 4, view.width - tip.offsetWidth - 4) + 'px'
+    tip.style.top = (event.offsetY < 43 ? event.offsetY + 16 : event.offsetY - 34) + 'px'
+  })
+  canvas.addEventListener('pointerleave', () => { tip.hidden = true })
+  minimap.addEventListener('click', event => {
+    if (!view) return
+    const board = layout.root.rect
+    camera.focus(event.offsetX * board.width / minimap.clientWidth, event.offsetY * board.height / minimap.clientHeight, view.scale)
+  })
+
+  function track(net: Wire | null, point?: Point) {
+    active = net
+    anchor = point ?? (net ? layout.networks.get(net)!.terminals.find(t => t.symbol.device.id === selected)?.point : undefined)
+    if (active && view && !point && !zoomAnchor(view)) fit(layout.networks.get(active)!.bounds, true)
+    tip.hidden = true
+    queue()
+  }
+
+  function stepTerminal(delta: number) {
+    if (!active) return
+    const terminals = layout.networks.get(active)!.terminals
+    const index = terminals.findIndex(t => t.point === anchor)
+    const next = index === -1 ? (delta > 0 ? 0 : terminals.length - 1) : (index + delta + terminals.length) % terminals.length
+    const { point, symbol } = terminals[next]
+    anchor = point
+    camera.focus(point.x, point.y, 1.6)
+    selectMos(symbol.device)
+  }
+  element('#cpu-net-prev').addEventListener('click', () => stepTerminal(-1))
+  element('#cpu-net-next').addEventListener('click', () => stepTerminal(1))
+  netFit.addEventListener('click', () => { if (active) fit(layout.networks.get(active)!.bounds, true) })
+
+  function update(snapshot: ComputerSnapshot, pinned: ReadonlyMap<Wire, string>, device: Mos<Wire> | null) {
     current = snapshot
-    pinned = probes
+    probes = pinned
     selected = device?.id ?? null
     queue()
   }
@@ -317,24 +265,25 @@ export function bindComputerMap(
     if (!target || !view) return null
     if (target.kind === 'wire') {
       const { x, y } = target.point
-      camera.focus(x, y, .72)
-      selectNet(id)
+      camera.focus(x, y, 1.16)
+      const pin = layout.networks.get(id)!.terminals.find(t => t.point === target.point)
+      selectNet(id, target.point, pin?.symbol.device)
     } else if (target.kind === 'mos') {
       const { center, device } = target.device
-      camera.focus(center.x, center.y, 1.35)
+      camera.focus(center.x, center.y, 1.55)
       selectMos(device)
-    } else {
-      const { x, y, width, height } = target.node.rect
-      const scale = Math.min((view.width - 70) / width, (view.height - 65) / height)
-      camera.focus(x + width / 2, y + height / 2, scale)
-    }
+    } else if (target.node === layout.root) camera.home()
+    else fit(target.node.rect)
     return target.kind
   }
 
   function configure(circuit: ComputerCircuit) {
     layout = buildComputerLayout(circuit)
+    anchor = undefined
+    lastPath = ''
     queue()
   }
 
-  return { update, locate, configure }
+  count.textContent = layout.root.mosCount.toLocaleString('en-US') + ' MOS · ' + layout.networks.size.toLocaleString('en-US') + ' 个网络'
+  return { update, locate, configure, track }
 }

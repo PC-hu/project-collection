@@ -6,6 +6,7 @@
   "outputDirectory": "dist",
   "redirects": [
     { "source": "/money-creation-lab", "destination": "/money-creation-lab/", "permanent": true },
+    { "source": "/three-body-lab", "destination": "/three-body-lab/", "permanent": true },
     { "source": "/chip-assembly", "destination": "/chip-assembly/", "permanent": true },
     { "source": "/tide-s1", "destination": "/tide-s1/", "permanent": true },
     { "source": "/", "destination": "/portal/", "permanent": false },
@@ -16,6 +17,7 @@
   ],
   "rewrites": [
     { "source": "/money-creation-lab/", "destination": "/money-creation-lab/index.html" },
+    { "source": "/three-body-lab/", "destination": "/three-body-lab/index.html" },
     { "source": "/chip-assembly/", "destination": "/chip-assembly/index.html" },
     { "source": "/tide-s1/", "destination": "/tide-s1/index.html" },
     { "source": "/portal/", "destination": "/portal/index.html" },

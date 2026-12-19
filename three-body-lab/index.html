@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0a0e1a"><title>三体引力实验 · HuLab</title><link rel="stylesheet" href="./style.css"></head><body>
+<header><a href="../portal/">← 实验门户</a><span>HULAB / ORBITAL MECHANICS</span></header>
+<main><section class="intro"><div class="kicker">GRAVITY LAB / 03</div><h1>三体引力实验</h1><p>三颗天体，只遵守一条引力定律。改一点初始条件，看看轨道会走向哪里。</p></section>
+<div class="presets" aria-label="初始场景"><button data-preset="eight">经典 8 字</button><button data-preset="triangle">拉格朗日三角形</button><button data-preset="fall">毕达哥拉斯三体</button></div>
+<div class="grid"><section class="observatory" aria-label="轨道观测"><div class="stage"><canvas aria-label="三体轨道图，可拖动天体"></canvas><div class="stage-label">XY 平面 <span id="status">暂停</span></div><button id="home" title="恢复视野">归位</button></div><div class="telemetry"><div><small>模拟时间</small><output id="time">0.00</output></div><div><small>能量相对偏差</small><output id="drift">0.00%</output></div><div><small>与扰动组最远距离</small><output id="gap">未开启</output></div></div></section>
+<aside><p class="kicker">实验控制台</p><p id="hint"></p><div class="actions"><button id="run" class="primary">播放</button><button id="reset">重置</button></div>
+<label class="line">播放速度 <output id="speedValue">1×</output><input id="speed" type="range" min=".25" max="6" step=".25" value="1"></label>
+<label class="line">视野倍率 <output id="zoomValue">1×</output><input id="zoom" type="range" min=".2" max="3" step=".05" value="1"></label>
+<label class="check"><input id="compare" type="checkbox"> 叠加微扰对照组（虚线）</label><label class="line">初速度扰动 Δv <output id="deltaValue">0.001</output><input id="delta" type="range" min="-4" max="-1" step=".1" value="-3"></label>
+<div class="editor"><p>点击或拖动天体；也可直接填初值。</p><div id="selectBody" aria-label="选择天体"></div><div id="fields"></div><button id="apply">应用初值</button><small id="editMessage" aria-live="polite"></small></div></aside></div>
+<footer>采用平面牛顿引力和固定步长的跃蛙积分。极近距离做了软化处理，不模拟真实碰撞；能量偏差大时，不宜解读细节。轨道分离并不意味着每个初始条件都会产生混沌。</footer></main><script type="module" src="./app.mjs"></script></body></html>

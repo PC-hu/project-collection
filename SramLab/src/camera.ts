@@ -3,6 +3,7 @@ type Position = { x: number; y: number }
 type Options = {
   zoomAnchor?: (view: Viewport, pointer?: Position) => Position | undefined
   magnification?: boolean
+  maxZoom?: number
   animate?: boolean
 }
 type Controls = { minus: HTMLButtonElement; plus: HTMLButtonElement; home: HTMLButtonElement; readout: HTMLOutputElement }
@@ -27,7 +28,7 @@ export function bindViewport(
   const point = (e: PointerEvent) => ({ x: e.clientX, y: e.clientY })
 
   function limits() {
-    return { min: fit.scale * 0.56, max: Math.max(3.8, fit.scale * 5) }
+    return { min: fit.scale * 0.56, max: options.maxZoom ? fit.scale * options.maxZoom : Math.max(3.8, fit.scale * 5) }
   }
 
   function draw() {

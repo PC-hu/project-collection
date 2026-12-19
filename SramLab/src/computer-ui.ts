@@ -1,13 +1,13 @@
-import { assemble, examplePrograms } from './assembler'
+import { examplePrograms } from './assembler'
 import type { Wire } from './circuit-parts'
-import { clockPhaseLabels, createComputer, readBits, type ComputerSnapshot } from './computer'
+import { clockPhaseLabels, readBits, type ComputerSnapshot } from './computer'
 import { bindClockTrace } from './clock-trace-view'
 import { bindComputerFullscreen } from './computer-fullscreen'
 import type { LocationKind, Point } from './computer-layout'
 import { bindComputerMap } from './computer-map'
-import { buildComputer, instructions } from './computer-netlist'
-import { element } from './lab-controls'
-import type { MathProgram } from './math-programs'
+import { instructions } from './computer-netlist'
+import type { ComputerSession, Example } from './computer-session'
+import { element, selectProgram } from './lab-controls'
 import { hexByte } from './memory-view'
 import { type Mos } from './netlist'
 import { sourceText, stateText } from './schematic'
@@ -25,9 +25,10 @@ function netLabel(net: Wire) {
   return label
 }
 
-export function mountComputerLab() {
-  const program = assemble(examplePrograms.increment.source)
-  const machine = createComputer(buildComputer(program.image))
+export function mountComputerLab(session: ComputerSession) {
+  const { machine } = session
+  let shownCircuit = machine.circuit
+  let shownProgram = session.loaded
   const { pins, registers, memory, control, alu } = machine.circuit
   const phase = element<HTMLElement>('#cpu-phase')
   const status = element('#cpu-status')
@@ -68,8 +69,6 @@ export function mountComputerLab() {
   let activeNet: Wire | null = null
   let selectedDevice: Mos<Wire> | null = null
   let history: ComputerSnapshot[] = [machine.snapshot]
-  let switchByte = 0
-  let loadedMath: MathProgram | null = null
   let running: false | 'clock' | 'trial' = false
   let timer: number | undefined
 
@@ -148,8 +147,7 @@ export function mountComputerLab() {
     ...makeButtons(element('#cpu-data-pins'), memory.pins.data, net => pin(net)),
     ...makeButtons(switches, pins.switches, (_net, bit) => {
       traceView.live()
-      switchByte ^= 1 << bit
-      record(machine.setSwitches(switchByte))
+      record(session.setSwitches(session.input ^ (1 << bit)))
       render()
     }, true),
   ]
@@ -242,7 +240,7 @@ export function mountComputerLab() {
     phase.dataset.viewPhase = frame?.phase ?? 'live'
     clockLabel.textContent = frame ? `当前时钟 ${live.cycle}` : `时钟 ${live.cycle}`
     status.textContent = frame ? `回看时钟 ${s.cycle}` : s.failure ? '电路未收敛' : s.halted ? '已停机' : running ? '运行中' : '暂停'
-    stepLabel.textContent = s.halted ? `HLT · ${loadedMath?.title ?? '保持'}` : step === 0 ? 'T0 · 取操作码'
+    stepLabel.textContent = s.halted ? `HLT · ${session.loaded.math?.title ?? '保持'}` : step === 0 ? 'T0 · 取操作码'
       : step === 1 ? 'T1 · 取操作数' : step === 2 ? `T2 · 译码 ${op}`
         : step === 3 ? `T3 · 执行 ${op}` : 'SC 不确定'
     phaseHint.textContent = frame ? clockPhaseLabels[frame.phase] : s.halted ? '复位从 0x00 重新取指，保留 SRAM。'
@@ -261,14 +259,9 @@ export function mountComputerLab() {
     dataDisplay.textContent = byte(data)
     switchValue.textContent = byte(readBits(live.signals, pins.switches))
     ledValue.textContent = byte(read(registers.LED))
-    mathResult.hidden = !loadedMath || !s.halted || !!frame || !!s.failure
-    if (loadedMath && !mathResult.hidden) {
-      const led = read(registers.LED)
-      const a = read(registers.A)
-      const carry = read(registers.C)
-      mathResult.textContent = led === null || a === null || carry === null
-        ? '输出电平不确定' : loadedMath.result(led, a, carry)
-    }
+    mathResult.textContent = session.open ? '版图断路 · ' + session.open.id + ' / ' + session.open.pin
+      : frame ? '' : session.result(s)
+    mathResult.hidden = !mathResult.textContent
 
     for (const entry of registerLabels) {
       const name = entry.dataset.register as keyof typeof registers
@@ -328,9 +321,8 @@ export function mountComputerLab() {
     if (running) timer = window.setTimeout(tick, running === 'trial' ? 0 : 110)
   }
 
-  function loadListing(result: typeof program) {
-    const example = selectedExample()
-    const title = source.value === example.source ? example.title : '自定义程序'
+  function loadListing() {
+    const { assembly: result, title } = session.loaded
     element('#cpu-listing-title').textContent = `机器码 · ${title}`
     listing.textContent = result.listing.map(entry => `${hexByte(entry.address)}  ${hexByte(entry.opcode)} ${hexByte(entry.value)}  ${entry.mnemonic}`).join('\n')
     listing.scrollTop = 0
@@ -341,8 +333,26 @@ export function mountComputerLab() {
   for (const [id, example] of Object.entries(examplePrograms)) {
     examples.add(new Option(example.title, id))
   }
-  source.value = examplePrograms.increment.source
-  loadListing(program)
+  // A draft may outlive a ROM change made in the die view.
+  let editorProgram: Pick<typeof shownProgram, 'example' | 'source'> = shownProgram
+  function editorExample() {
+    return examples.value ? examples.value as Example : editorProgram.example
+  }
+  function syncEditor(keepDraft = false) {
+    if (keepDraft) {
+      const example = editorExample()
+      editorProgram = { example, source: source.value }
+      const presetId = example && examplePrograms[example].source === source.value ? example : null
+      selectProgram(examples, { presetId, title: '未装入草稿' })
+    } else {
+      editorProgram = shownProgram
+      selectProgram(examples, shownProgram)
+      source.value = shownProgram.source
+    }
+    updateExampleHint()
+  }
+  syncEditor()
+  loadListing()
   clockButton.addEventListener('click', tick)
   instructionButton.addEventListener('click', () => {
     traceView.live()
@@ -378,12 +388,12 @@ export function mountComputerLab() {
   })
 
   function selectedExample() {
-    return examplePrograms[examples.value as keyof typeof examplePrograms]
+    return examples.value ? examplePrograms[examples.value as Example] : undefined
   }
 
   function updateExampleHint() {
     const example = selectedExample()
-    const preset = 'input' in example && source.value === example.source
+    const preset = !!example && 'input' in example && source.value === example.source
     tryButton.hidden = exampleHint.hidden = !preset
     exampleHint.textContent = ''
     if (preset) {
@@ -393,33 +403,26 @@ export function mountComputerLab() {
   }
 
   examples.addEventListener('change', () => {
-    source.value = selectedExample().source
+    source.value = selectedExample()?.source ?? editorProgram.source
     updateExampleHint()
   })
   source.addEventListener('input', updateExampleHint)
 
   function loadSource(trial: boolean) {
     try {
-      const result = assemble(source.value)
-      const example = selectedExample()
-      const math: MathProgram | null = 'input' in example ? example : null
+      const title = !examples.value && source.value === shownProgram.source ? shownProgram.title : undefined
+      const state = session.load(source.value, editorExample(), title)
       stop()
       traceView.reset()
-      history = [machine.loadRom(result.image)]
-      // Keep the decoder tied to the loaded ROM even when the editor changes.
-      loadedMath = null
-      if (math) {
-        const original = assemble(math.source).image
-        if (result.image.every((value, i) => value === original[i] || (i === 1 && math.editableOperand))) {
-          loadedMath = math
-        }
-      }
+      history = [state]
+      shownCircuit = machine.circuit
+      shownProgram = session.loaded
+      syncEditor()
       selectedDevice = null
-      map.configure(machine.circuit)
-      loadListing(result)
-      if (trial && loadedMath) {
-        switchByte = loadedMath.input
-        record(machine.setSwitches(switchByte))
+      map.configure(shownCircuit)
+      loadListing()
+      if (trial && shownProgram.math) {
+        record(session.setSwitches(shownProgram.math.input))
         running = 'trial'
         tick()
         element('#cpu-control-heading').scrollIntoView({ block: 'start' })
@@ -435,6 +438,28 @@ export function mountComputerLab() {
   render()
 
   return {
+    resume() {
+      if (history.at(-1) === machine.snapshot) return
+      traceView.reset()
+      history = [machine.snapshot]
+      if (machine.lastClock) traceView.record(machine.lastClock)
+      if (shownCircuit !== machine.circuit) {
+        shownCircuit = machine.circuit
+        selectedDevice = null
+        for (const net of probes.keys()) if (!shownCircuit.nets.includes(net)) probes.delete(net)
+        if (activeNet && !probes.has(activeNet)) activeNet = null
+        map.configure(shownCircuit)
+        map.track(activeNet)
+      }
+      if (shownProgram !== session.loaded) {
+        const draft = source.value !== shownProgram.source && source.value !== session.loaded.source
+        shownProgram = session.loaded
+        loadListing()
+        if (draft) message.textContent += ' · 已保留编辑框草稿'
+        syncEditor(draft)
+      }
+      render()
+    },
     pause() {
       stop()
       void fullscreen.leave()

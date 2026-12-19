@@ -1,5 +1,5 @@
 import type { Wire } from './circuit-parts'
-import { buildComputer, type ComputerCircuit } from './computer-netlist'
+import { buildComputer, type ComputerCircuit, type OpenContact } from './computer-netlist'
 import { bitOf } from './memory-netlist'
 import { isBit, type Bit, type Level } from './netlist'
 import { compileCircuit, type Signal, type Solution } from './solver'
@@ -155,8 +155,8 @@ export function createComputer(circuit: ComputerCircuit) {
     return snapshot = currentSnapshot()
   }
 
-  function loadRom(image: Uint8Array) {
-    const replacement = buildComputer(image)
+  function loadRom(image: Uint8Array, open?: OpenContact) {
+    const replacement = buildComputer(image, open)
     const compiled = compileCircuit(replacement.nets, replacement.mos, 256)
     failure = null
     settle('替换 ROM 前释放总线', closed)

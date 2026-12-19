@@ -279,6 +279,7 @@ export function bindComputerMap(
 
   function configure(circuit: ComputerCircuit) {
     layout = buildComputerLayout(circuit)
+    count.textContent = layout.root.mosCount.toLocaleString('en-US') + ' MOS · ' + layout.networks.size.toLocaleString('en-US') + ' 个网络'
     anchor = undefined
     lastPath = ''
     queue()

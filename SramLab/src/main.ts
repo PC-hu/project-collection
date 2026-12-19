@@ -1,7 +1,10 @@
 import './style.css'
 import './computer.css'
+import './die.css'
+import { mountDieLab } from './die-ui'
 import { bindCamera } from './camera'
 import { mountComputerLab } from './computer-ui'
+import { createComputerSession } from './computer-session'
 import { board } from './layout'
 import { bindPlayback, element } from './lab-controls'
 import { mountMemoryLab } from './memory-ui'
@@ -149,12 +152,14 @@ element('#clear-device').addEventListener('click', () => {
 
 render()
 
-const modes = ['teaching', 'memory', 'computer'] as const
+const modes = ['teaching', 'memory', 'computer', 'die'] as const
 type Mode = typeof modes[number]
 const panels = Object.fromEntries(modes.map(mode => [mode, element<HTMLElement>('#' + mode + '-lab')]))
 const navigation = Object.fromEntries(modes.map(mode => [mode, element<HTMLButtonElement>('#mode-' + mode)]))
 let memoryLab: ReturnType<typeof mountMemoryLab> | undefined
 let computerLab: ReturnType<typeof mountComputerLab> | undefined
+let dieLab: ReturnType<typeof mountDieLab> | undefined
+let session: ReturnType<typeof createComputerSession> | undefined
 let activeMode: Mode = 'teaching'
 
 function showMode(mode: Mode) {
@@ -163,7 +168,8 @@ function showMode(mode: Mode) {
     playback.stop()
     render()
   } else if (activeMode === 'memory') memoryLab?.pause()
-  else computerLab?.pause()
+  else if (activeMode === 'computer') computerLab?.pause()
+  else dieLab?.pause()
   activeMode = mode
   document.body.dataset.mode = mode
   for (const name of modes) {
@@ -171,7 +177,16 @@ function showMode(mode: Mode) {
     navigation[name].setAttribute('aria-pressed', String(name === mode))
   }
   if (mode === 'memory') memoryLab ??= mountMemoryLab()
-  if (mode === 'computer') computerLab ??= mountComputerLab()
+  if (mode === 'computer' || mode === 'die') {
+    session ??= createComputerSession()
+    if (mode === 'computer') {
+      computerLab ??= mountComputerLab(session)
+      computerLab.resume()
+    } else {
+      dieLab ??= mountDieLab(session)
+      dieLab.resume()
+    }
+  }
 }
 
 function modeFromHash() {

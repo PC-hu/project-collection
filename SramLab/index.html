@@ -33,6 +33,7 @@
           <button type="button" id="mode-teaching" aria-controls="teaching-lab" aria-pressed="true">两行实验</button>
           <button type="button" id="mode-memory" aria-controls="memory-lab" aria-pressed="false">可寻址存储器</button>
           <button type="button" id="mode-computer" aria-controls="computer-lab" aria-pressed="false">8 位计算机</button>
+          <button type="button" id="mode-die" aria-controls="die-lab" aria-pressed="false">芯片版图</button>
         </div>
       </nav>
     </div>
@@ -422,6 +423,117 @@
               <div id="cpu-trace-phases" class="computer-subphases" role="group" aria-label="回看阶段"></div>
               <div id="cpu-trace-readings" aria-label="各阶段的探针读数"></div>
             </section>
+          </section>
+        </aside>
+      </div>
+      <div id="die-lab" hidden>
+        <section class="die-stage" aria-label="8 位计算机网表版图">
+          <div class="die-top">
+            <div>
+              <div class="die-title"><h2 id="die-title">芯片版图</h2><span>教学网表</span></div>
+              <p id="die-subtitle"></p>
+            </div>
+            <div class="die-switch" aria-label="观察视角" role="group">
+              <button type="button" data-angle="iso" aria-pressed="true"><i data-glyph="cube"></i>立体</button>
+              <button type="button" data-angle="plan" aria-pressed="false"><i data-glyph="plan"></i>俯视</button>
+              <button type="button" data-angle="split" aria-pressed="false"><i data-glyph="stack"></i>分层</button>
+            </div>
+          </div>
+          <div class="die-view">
+            <canvas id="die-map" aria-label="网表生成的芯片版图，拖动平移、滚轮或双指缩放，点选器件和走线" tabindex="0"></canvas>
+            <div id="die-labels"></div>
+            <div id="die-tip" hidden></div>
+            <output id="die-trace" hidden></output>
+          </div>
+          <div class="die-foot">
+            <svg class="die-axis" viewBox="0 0 74 65" aria-hidden="true">
+              <path d="M31 39V11" stroke="#7dbfff"/><path d="M31 39 61 31" stroke="#ff996e"/><path d="m31 39-19 15" stroke="#67e5c6"/>
+              <circle cx="31" cy="39" r="2.4" fill="#edf6ff"/>
+              <text x="28" y="9" fill="#7dbfff">Z</text><text x="64" y="33" fill="#ff996e">X</text><text x="3" y="61" fill="#67e5c6">Y</text>
+            </svg>
+            <div class="die-tools">
+              <button id="die-minus" type="button" aria-label="缩小" title="缩小"><i data-glyph="minus"></i></button>
+              <output id="die-zoom" aria-label="缩放比例"></output>
+              <button id="die-plus" type="button" aria-label="放大" title="放大"><i data-glyph="plus"></i></button>
+              <span></span>
+              <button id="die-home" type="button" aria-label="适合窗口" title="适合窗口"><i data-glyph="fit"></i></button>
+              <button id="die-tags" type="button" aria-label="标注" aria-pressed="true" title="显示或隐藏标注"><i data-glyph="tag"></i></button>
+              <button id="die-live" type="button" aria-pressed="false" title="按当前逻辑电平着色"><i data-glyph="pulse"></i>电平</button>
+            </div>
+            <p>滚轮缩放 · 拖动平移</p>
+          </div>
+        </section>
+        <aside class="die-panel" aria-label="版图控制">
+          <section class="die-selection">
+            <h3><i data-glyph="target"></i>电路定位<button id="die-overview" type="button">返回全景</button></h3>
+            <form id="die-find">
+              <input id="die-search" type="search" list="die-matches" aria-label="搜索网络、器件或模块" placeholder="网络 / 器件 / 模块" autocomplete="off" />
+              <datalist id="die-matches"></datalist>
+              <button type="submit" aria-label="定位搜索结果"><i data-glyph="arrow"></i></button>
+            </form>
+            <p id="die-find-error" role="status" hidden></p>
+            <div class="die-shortcuts">
+              <button type="button" id="die-cell">6T 单元</button>
+              <button type="button" id="die-adder">全加器</button>
+              <button type="button" id="die-carry">进位 C4</button>
+            </div>
+            <div class="die-alert" id="die-fault" hidden>
+              <span id="die-fault-name"></span>
+              <button type="button" id="die-repair">恢复并复位</button>
+            </div>
+            <h2 id="die-name"></h2>
+            <p id="die-desc"></p>
+            <div id="die-inspect"></div>
+            <div id="die-wire" hidden>
+              <p id="die-wire-name"></p>
+              <div class="die-endpoints">
+                <button id="die-prev-end" type="button" aria-label="上一个引脚"><i data-glyph="back"></i></button>
+                <output id="die-end-index"></output>
+                <button id="die-next-end" type="button" aria-label="下一个引脚"><i data-glyph="arrow"></i></button>
+              </div>
+            </div>
+            <div class="die-buttons">
+              <button type="button" id="die-visit" class="die-primary"></button>
+              <button type="button" id="die-focus" aria-label="定位选区" title="定位选区"><i data-glyph="focus"></i></button>
+            </div>
+            <button id="die-cut" type="button" hidden>断开此触点并复位</button>
+          </section>
+          <section class="die-lab-controls">
+            <h3><i data-glyph="pulse"></i>整机运行<button type="button" id="die-reset" title="复位 CPU，保留 SRAM"><i data-glyph="reset"></i>复位</button></h3>
+            <form id="die-loader">
+              <label>ROM 程序<select id="die-program"></select></label>
+              <label>开关 FE<input id="die-input" type="number" min="0" max="255" step="1" required /></label>
+              <button type="submit">装入</button>
+            </form>
+            <div class="die-state"><span id="die-status"></span><span id="die-phase"></span></div>
+            <div id="die-registers"></div>
+            <div class="die-buttons">
+              <button type="button" id="die-play"><i data-glyph="play"></i>运行</button>
+              <button type="button" id="die-next">单拍</button>
+              <button type="button" id="die-instruction">单指令</button>
+            </div>
+            <label class="die-frame-label">相位回看<select id="die-frame" disabled></select></label>
+            <p id="die-result" role="status" hidden></p>
+            <p class="die-note">与「8 位计算机」共用程序、时钟和 SRAM。装入程序会复位 CPU。</p>
+          </section>
+          <section class="die-layers">
+            <h3><i data-glyph="stack"></i>工艺图层<button type="button" id="die-all">全部显示</button></h3>
+            <div id="die-layer-list"></div>
+            <p class="die-note">M1 纵向连接，M2 横向连接。两层在过孔处导通。几何尺寸为教学简化。</p>
+          </section>
+          <section class="die-memory">
+            <h3><i data-glyph="target"></i>SRAM 读写<button id="die-locate-cell" type="button">定位单元</button></h3>
+            <div class="die-address">
+              <label>地址<select id="die-address"></select></label>
+              <label>观察位<select id="die-bit"></select></label>
+            </div>
+            <div id="die-signals"></div>
+            <p class="die-note">以下操作会替换 ROM 并运行读写程序。写入只修改观察位，LED 显示读回的整字节。</p>
+            <div class="die-buttons" aria-label="装入并运行 SRAM 操作">
+              <button type="button" data-die-op="1">写 1</button>
+              <button type="button" data-die-op="0">写 0</button>
+              <button type="button" data-die-op="read">读取</button>
+            </div>
           </section>
         </aside>
       </div>

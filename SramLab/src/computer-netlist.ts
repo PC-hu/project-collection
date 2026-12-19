@@ -31,7 +31,9 @@ export interface ComputerCircuit {
   readonly cold: readonly { q: Wire; qb: Wire }[]
 }
 
-export function buildComputer(image: Uint8Array): ComputerCircuit {
+export type OpenContact = { id: string; pin: 'a' | 'b' | 'gate' }
+
+export function buildComputer(image: Uint8Array, open?: OpenContact): ComputerCircuit {
   const memory = buildMemory(image)
   const { address, data, preN, we, ramWordEnable, ramReadEnable, romReadEnable } = memory.pins
   const b = circuitBuilder(memory.nets, memory.mos)
@@ -247,6 +249,15 @@ export function buildComputer(image: Uint8Array): ComputerCircuit {
     { value, enable: fetch }, { value: registers.OP[bit], enable: jumpPc },
   ]))
   register(regs.PC, pcNext, registers.PC, or(regs.PC, 'pc.load', fetch, jumpPc))
+  // A lifted contact leaves one pin floating. The hierarchy and the solver
+  // reference the same freshly built device. Never mutate the previous ROM.
+  if (open) {
+    const device = b.mos.find(item => item.id === open.id)
+    if (!device) throw new Error('找不到器件 ' + open.id)
+    const isolated = 'OPEN.' + open.id + '.' + open.pin
+    b.nets.add(isolated)
+    device[open.pin] = isolated
+  }
   return {
     nets: [...b.nets], mos: b.mos, map: root, memory, pins, registers, timing, decode, cold,
     control: { fetch, read, write, writeRam, readRam, writeLed, readSwitch, loadA, loadB, loadZ, loadC, incPc: fetch, jumpPc },

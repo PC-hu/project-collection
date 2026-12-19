@@ -1,3 +1,11 @@
+import type { ComputerSession } from './computer-session'
+
+export function selectProgram(select: HTMLSelectElement, program: Pick<ComputerSession['loaded'], 'presetId' | 'title'>) {
+  select.querySelector('option[value=""]')?.remove()
+  if (!program.presetId) select.prepend(new Option(program.title, ''))
+  select.value = program.presetId ?? ''
+}
+
 export function element<T extends Element>(selector: string): T {
   const node = document.querySelector<T>(selector)
   if (!node) throw new Error(`Missing element ${selector}`)

@@ -7,6 +7,7 @@ import type { LocationKind, Point } from './computer-layout'
 import { bindComputerMap } from './computer-map'
 import { buildComputer, instructions } from './computer-netlist'
 import { element } from './lab-controls'
+import type { MathProgram } from './math-programs'
 import { hexByte } from './memory-view'
 import { type Mos } from './netlist'
 import { sourceText, stateText } from './schematic'
@@ -55,6 +56,9 @@ export function mountComputerLab() {
   const guide = element<HTMLElement>('#cpu-map-guide')
   const source = element<HTMLTextAreaElement>('#cpu-source')
   const examples = element<HTMLSelectElement>('#cpu-example')
+  const exampleHint = element<HTMLElement>('#cpu-example-hint')
+  const tryButton = element<HTMLButtonElement>('#cpu-try')
+  const mathResult = element<HTMLOutputElement>('#cpu-math-result')
   const listing = element('#cpu-listing')
   const message = element<HTMLElement>('#cpu-assembly-status')
   const location = element<HTMLInputElement>('#cpu-location')
@@ -65,7 +69,8 @@ export function mountComputerLab() {
   let selectedDevice: Mos<Wire> | null = null
   let history: ComputerSnapshot[] = [machine.snapshot]
   let switchByte = 0
-  let running = false
+  let loadedMath: MathProgram | null = null
+  let running: false | 'clock' | 'trial' = false
   let timer: number | undefined
 
   const canvas = element<HTMLCanvasElement>('#cpu-map')
@@ -237,7 +242,7 @@ export function mountComputerLab() {
     phase.dataset.viewPhase = frame?.phase ?? 'live'
     clockLabel.textContent = frame ? `当前时钟 ${live.cycle}` : `时钟 ${live.cycle}`
     status.textContent = frame ? `回看时钟 ${s.cycle}` : s.failure ? '电路未收敛' : s.halted ? '已停机' : running ? '运行中' : '暂停'
-    stepLabel.textContent = s.halted ? 'HLT · 保持' : step === 0 ? 'T0 · 取操作码'
+    stepLabel.textContent = s.halted ? `HLT · ${loadedMath?.title ?? '保持'}` : step === 0 ? 'T0 · 取操作码'
       : step === 1 ? 'T1 · 取操作数' : step === 2 ? `T2 · 译码 ${op}`
         : step === 3 ? `T3 · 执行 ${op}` : 'SC 不确定'
     phaseHint.textContent = frame ? clockPhaseLabels[frame.phase] : s.halted ? '复位从 0x00 重新取指，保留 SRAM。'
@@ -251,11 +256,19 @@ export function mountComputerLab() {
     failure.textContent = s.failure ? `${s.failure} · ${s.unstable.slice(0, 7).join('、')}` : ''
     runButton.textContent = running ? '暂停' : '运行'
     runButton.disabled = live.halted || !!live.failure
-    clockButton.disabled = instructionButton.disabled = running || live.halted || !!live.failure
+    clockButton.disabled = instructionButton.disabled = !!running || live.halted || !!live.failure
     addressDisplay.textContent = byte(address)
     dataDisplay.textContent = byte(data)
     switchValue.textContent = byte(readBits(live.signals, pins.switches))
     ledValue.textContent = byte(read(registers.LED))
+    mathResult.hidden = !loadedMath || !s.halted || !!frame || !!s.failure
+    if (loadedMath && !mathResult.hidden) {
+      const led = read(registers.LED)
+      const a = read(registers.A)
+      const carry = read(registers.C)
+      mathResult.textContent = led === null || a === null || carry === null
+        ? '输出电平不确定' : loadedMath.result(led, a, carry)
+    }
 
     for (const entry of registerLabels) {
       const name = entry.dataset.register as keyof typeof registers
@@ -306,19 +319,28 @@ export function mountComputerLab() {
 
   function tick() {
     traceView.live()
-    const s = machine.tick()
-    recordClock(s)
+    // Trials repaint once per instruction but retain all four physical clock traces.
+    if (running === 'trial') machine.stepInstruction(recordClock)
+    else recordClock(machine.tick())
+    const s = machine.snapshot
     if (s.halted || s.failure) stop()
     render()
-    if (running) timer = window.setTimeout(tick, 110)
+    if (running) timer = window.setTimeout(tick, running === 'trial' ? 0 : 110)
   }
 
   function loadListing(result: typeof program) {
+    const example = selectedExample()
+    const title = source.value === example.source ? example.title : '自定义程序'
+    element('#cpu-listing-title').textContent = `机器码 · ${title}`
     listing.textContent = result.listing.map(entry => `${hexByte(entry.address)}  ${hexByte(entry.opcode)} ${hexByte(entry.value)}  ${entry.mnemonic}`).join('\n')
+    listing.scrollTop = 0
     message.dataset.error = 'false'
     message.textContent = `已装入 ${result.listing.length} 条指令 · 64 B ROM`
   }
 
+  for (const [id, example] of Object.entries(examplePrograms)) {
+    examples.add(new Option(example.title, id))
+  }
   source.value = examplePrograms.increment.source
   loadListing(program)
   clockButton.addEventListener('click', tick)
@@ -332,7 +354,7 @@ export function mountComputerLab() {
       stop()
       render()
     } else {
-      running = true
+      running = 'clock'
       tick()
     }
   })
@@ -354,24 +376,62 @@ export function mountComputerLab() {
     locationResult.textContent = result ? `${locationMessages[result]} ${id}` : `找不到 ${id || '器件或网络'}`
     if (result) canvas.focus({ preventScroll: true })
   })
+
+  function selectedExample() {
+    return examplePrograms[examples.value as keyof typeof examplePrograms]
+  }
+
+  function updateExampleHint() {
+    const example = selectedExample()
+    const preset = 'input' in example && source.value === example.source
+    tryButton.hidden = exampleHint.hidden = !preset
+    exampleHint.textContent = ''
+    if (preset) {
+      tryButton.textContent = `试算 ${example.expression}`
+      exampleHint.textContent = `${example.hint} 试算会将开关设为 ${byte(example.input)} 并装入运行。`
+    }
+  }
+
   examples.addEventListener('change', () => {
-    source.value = examplePrograms[examples.value as keyof typeof examplePrograms].source
+    source.value = selectedExample().source
+    updateExampleHint()
   })
-  element('#cpu-assemble').addEventListener('click', () => {
+  source.addEventListener('input', updateExampleHint)
+
+  function loadSource(trial: boolean) {
     try {
       const result = assemble(source.value)
+      const example = selectedExample()
+      const math: MathProgram | null = 'input' in example ? example : null
       stop()
       traceView.reset()
       history = [machine.loadRom(result.image)]
+      // Keep the decoder tied to the loaded ROM even when the editor changes.
+      loadedMath = null
+      if (math) {
+        const original = assemble(math.source).image
+        if (result.image.every((value, i) => value === original[i] || (i === 1 && math.editableOperand))) {
+          loadedMath = math
+        }
+      }
       selectedDevice = null
       map.configure(machine.circuit)
       loadListing(result)
-      render()
+      if (trial && loadedMath) {
+        switchByte = loadedMath.input
+        record(machine.setSwitches(switchByte))
+        running = 'trial'
+        tick()
+        element('#cpu-control-heading').scrollIntoView({ block: 'start' })
+        runButton.focus({ preventScroll: true })
+      } else render()
     } catch (error) {
       message.dataset.error = 'true'
       message.textContent = error instanceof Error ? error.message : String(error)
     }
-  })
+  }
+  element('#cpu-assemble').addEventListener('click', () => loadSource(false))
+  tryButton.addEventListener('click', () => loadSource(true))
   render()
 
   return {

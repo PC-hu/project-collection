@@ -124,8 +124,12 @@ body[data-mode='computer'] .segments button[aria-pressed="true"] { background: #
 .computer-program .action { padding-inline: 10px; }
 .computer-program-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 12px; margin-top: 12px; }
 .computer-program-grid h3 { font-size: 12px; color: var(--muted); margin: 8px 0 10px; }
-.computer-example { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; color: var(--muted); }
+.computer-example { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 7px; font-size: 12px; color: var(--muted); }
 .computer-example select { padding: 4px 6px; }
+.computer-workbench #cpu-try { min-height: 31px; color: #93f4d6; border-color: #327466; }
+#cpu-example-hint { margin-bottom: 8px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+#cpu-control-heading { scroll-margin-top: 64px; }
+#cpu-math-result { display: block; margin-top: 5px; color: #93f4d6; font-size: 15px; font-weight: 650; }
 .computer-program textarea { display: block; resize: vertical; width: 100%; padding: 8px; line-height: 1.55; }
 .computer-program pre {
   min-height: 147px;

@@ -361,15 +361,16 @@
             </div>
             <div class="computer-program-grid">
               <div>
-                <label class="computer-example" for="cpu-example">示例程序
-                  <select id="cpu-example">
-                    <option value="increment">输入加一</option><option value="countdown">倒计时</option><option value="carry">进位分支</option>
-                  </select>
-                </label>
+                <div class="computer-example">
+                  <label for="cpu-example">示例程序</label>
+                  <select id="cpu-example" aria-describedby="cpu-example-hint"></select>
+                  <button type="button" class="action secondary" id="cpu-try" aria-describedby="cpu-example-hint" hidden></button>
+                </div>
+                <p id="cpu-example-hint" hidden></p>
                 <textarea id="cpu-source" spellcheck="false" aria-label="汇编源码" rows="8"></textarea>
               </div>
               <div>
-                <h3>机器码</h3>
+                <h3 id="cpu-listing-title">机器码</h3>
                 <pre id="cpu-listing" aria-label="实际装入 ROM 的机器码"></pre>
                 <output class="computer-assembly-status" id="cpu-assembly-status" aria-live="polite"></output>
               </div>
@@ -385,6 +386,7 @@
             <div class="phase computer-phase" id="cpu-phase" aria-live="polite">
               <div class="phase-header"><span id="cpu-status">暂停</span><span id="cpu-cycle">时钟 0</span></div>
               <strong id="cpu-step-label"></strong>
+              <output id="cpu-math-result" hidden></output>
               <p id="cpu-phase-hint"></p>
               <p class="memory-problem" id="cpu-failure" hidden></p>
             </div>

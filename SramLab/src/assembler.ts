@@ -1,4 +1,5 @@
 import { instructions, type Mnemonic } from './computer-netlist'
+import { mathPrograms } from './math-programs'
 
 const byName = new Map<string, number>(instructions.map((name, opcode) => [name, opcode]))
 const operandInstructions = new Set<Mnemonic>(['LDA', 'LDB', 'LDI', 'STA', 'JMP', 'JZ', 'JC'])
@@ -98,4 +99,5 @@ OUTPUT:
 STA 0xFF
 HLT`,
   },
+  ...mathPrograms,
 } as const

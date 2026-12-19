@@ -308,6 +308,23 @@ test('cutting the A bit 4 slave input path leaves the ALU result intact but prev
   assert.equal(readBits(m.snapshot.signals, c.registers.LED), 0)
 })
 
+test('math examples fit ROM and handle zero inputs on the physical CPU', () => {
+  for (const example of Object.values(examplePrograms)) assemble(example.source)
+  const { multiply, divide, power, log2, exp } = examplePrograms
+  for (const [source, switches, led, a] of [
+    [multiply.source.replace('LDI 3', 'LDI 0'), 255, 0, 0],
+    [divide.source.replace('LDI 5', 'LDI 0'), 17, 255, 255],
+    [power.source, 0, 1, 255],
+    [log2.source, 0, 255, 255],
+    [exp.source, 0, 64, 255],
+  ] as const) {
+    const x = machine(source, switches)
+    for (let step = 0; step < 16 && !x.m.snapshot.halted; step++) x.instruction()
+    assert.ok(x.m.snapshot.halted, source)
+    assert.deepEqual([x.reg('LED'), x.reg('A')], [led, a], source)
+  }
+})
+
 test('two-pass assembler packs every opcode and validates labels, operands and ROM capacity', () => {
   const operand = new Set(['LDA', 'LDB', 'LDI', 'STA', 'JMP', 'JZ', 'JC'])
   const all = instructions.map(name => operand.has(name) ? name + ' 0b10101010' : name).join('\n')

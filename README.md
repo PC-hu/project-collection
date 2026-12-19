@@ -71,3 +71,4 @@ npm run build
 | [钱从哪来](money-creation-lab/README.md) | Vercel `/money-creation-lab/`，交互理解存款、准备金和政策利率。 |
 | [三体引力实验](three-body-lab/README.md) | Vercel `/three-body-lab/`，拖动天体、改变初值并比较三体轨道。 |
 | [Codex Relay](CodexRelay/README.md) | 多 Agent 辩论与实时观测，使用本机 Codex CLI、SQLite 和 WebSocket 服务。 |
+| [新家园](NewHome/README.md) | Linux 本地 CPU 渲染，生成带原创配乐的 7 秒星际飞船短片。 |

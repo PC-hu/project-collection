@@ -5,6 +5,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
+    { "source": "/travel-aa-ledger", "destination": "/travel-aa-ledger/", "permanent": true },
     { "source": "/money-creation-lab", "destination": "/money-creation-lab/", "permanent": true },
     { "source": "/three-body-lab", "destination": "/three-body-lab/", "permanent": true },
     { "source": "/chip-assembly", "destination": "/chip-assembly/", "permanent": true },
@@ -16,6 +17,7 @@
     { "source": "/p2p-transfer", "destination": "/p2p-transfer/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/travel-aa-ledger/", "destination": "/travel-aa-ledger/index.html" },
     { "source": "/money-creation-lab/", "destination": "/money-creation-lab/index.html" },
     { "source": "/three-body-lab/", "destination": "/three-body-lab/index.html" },
     { "source": "/chip-assembly/", "destination": "/chip-assembly/index.html" },

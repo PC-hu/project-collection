@@ -11,6 +11,7 @@ const apps = [
   { directory: "TideS1", slug: "tide-s1", output: "dist" },
   { directory: 'money-creation-lab', slug: 'money-creation-lab', output: 'dist' },
   { directory: 'three-body-lab', slug: 'three-body-lab', output: 'dist' },
+  { directory: 'travel-aa-ledger', slug: 'travel-aa-ledger', output: 'dist' },
 ]
 
 const root = new URL('../', import.meta.url)

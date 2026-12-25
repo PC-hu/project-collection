@@ -69,6 +69,7 @@ npm run build
 | [芯片内部结构](ChipAssembly/README.md) | Vercel `/chip-assembly/`，交互式三维芯片装配与离线下载。 |
 | [汐影 S1](TideS1/README.md) | Vercel `/tide-s1/`，跑车三维展厅与模型下载。 |
 | [钱从哪来](money-creation-lab/README.md) | Vercel `/money-creation-lab/`，交互理解存款、准备金和政策利率。 |
+| [Dot 室内移动实验](home-robot-lab/README.md) | Vercel `/home-robot-lab/`，轮式机器人感知与室内导航仿真。 |
 | [旅行 AA 记账](travel-aa-ledger/README.md) | Vercel `/travel-aa-ledger/`，多币种消费分摊、结算与本地备份。 |
 | [三体引力实验](three-body-lab/README.md) | Vercel `/three-body-lab/`，拖动天体、改变初值并比较三体轨道。 |
 | [Codex Relay](CodexRelay/README.md) | 多 Agent 辩论与实时观测，使用本机 Codex CLI、SQLite 和 WebSocket 服务。 |

@@ -3,21 +3,30 @@ import * as T from 'three'
 // A local machining frame follows each part through batching and movement. Planar
 // surfaces show radial brushing; the cut edges reflect the studio panels.
 function finish(shader) {
-  shader.vertexShader = `
+  shader.vertexShader =
+    `
     varying vec2 vMachine;
     varying vec3 vRadial;
     varying float vFlat;
-  ` + shader.vertexShader.replace('#include <begin_vertex>', `
+  ` +
+    shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `
     #include <begin_vertex>
     vMachine = uv;
     vFlat = abs(normal.z);
     vRadial = normalMatrix * vec3(uv, 0.);
-  `)
-  shader.fragmentShader = `
+  `,
+    )
+  shader.fragmentShader =
+    `
     varying vec2 vMachine;
     varying vec3 vRadial;
     varying float vFlat;
-  ` + shader.fragmentShader.replace('#include <opaque_fragment>', `
+  ` +
+    shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
     vec3 view = normalize(vViewPosition);
     vec3 r = reflect(-view, normal);
     vec3 radial = normalize(vRadial + vec3(0.0001));
@@ -49,24 +58,25 @@ function finish(shader) {
     outgoingLight += (color*pow(max(0.,dot(r,vec3(-.3,.33,.895))),80.)*.25)*gloss;
     outgoingLight *= 1.+grain*.10*gloss;
     #include <opaque_fragment>
-  `)
+  `,
+    )
 }
 
-export function metal(color,roughness=.29,metalness=.85) {
-  const mat = new T.MeshPhongMaterial({ color, shininess:8/roughness**2 })
+export function metal(color, roughness = 0.29, metalness = 0.85) {
+  const mat = new T.MeshPhongMaterial({ color, shininess: 8 / roughness ** 2 })
   mat.specular.setScalar(metalness)
-  mat.onBeforeCompile=finish
+  mat.onBeforeCompile = finish
   return mat
 }
 export function studio(scene, renderer) {
-  renderer.shadowMap.enabled=true
-  renderer.shadowMap.type=T.PCFSoftShadowMap
-  const key = new T.DirectionalLight(0xfff5e8,2.65)
-  key.position.set(-9,12,43)
-  key.castShadow=true
-  Object.assign(key.shadow.camera,{left:-20,right:20,top:20,bottom:-20,near:8,far:80})
-  key.shadow.mapSize.set(1536,1536)
-  key.shadow.bias=-.0003
-  key.shadow.normalBias=.018
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFSoftShadowMap
+  const key = new T.DirectionalLight(0xfff5e8, 2.65)
+  key.position.set(-9, 12, 43)
+  key.castShadow = true
+  Object.assign(key.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 8, far: 80 })
+  key.shadow.mapSize.set(1536, 1536)
+  key.shadow.bias = -0.0003
+  key.shadow.normalBias = 0.018
   scene.add(key)
 }

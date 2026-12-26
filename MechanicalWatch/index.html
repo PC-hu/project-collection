@@ -1,71 +1,92 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>机械表工坊 · CAL. 05</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./src/style.css">
-</head>
-<body>
-<main>
-  <div id="shade"></div>
-  <canvas id="stage" aria-label="机械表三维视图"></canvas>
-  <header>
-    <strong><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8">
-      <circle cx="16" cy="16" r="14"/><circle cx="16" cy="16" r="10.5" stroke-dasharray="14 2.5"/>
-      <circle cx="16" cy="16" r="3"/><path d="M6 6l8 8m4 4 8 8M6 26l8-8m4-4 8-8"/>
-    </svg>机械表工坊</strong>
-    <nav>
-      <button data-mode="open" class="active"><i data-lucide="cog"></i>机芯</button>
-      <button data-mode="dial"><i data-lucide="clock"></i>表盘</button>
-      <button data-mode="explode"><i data-lucide="layers"></i>分解</button>
-    </nav>
-    <div class="right">
-      <button id="info" title="机芯说明" aria-label="机芯说明"><i data-lucide="info"></i></button>
-      <button id="screen" title="全屏" aria-label="全屏"><i data-lucide="maximize"></i></button>
-    </div>
-  </header>
-  <section id="spec">
-    <small>CALIBRE 05</small>
-    <h1>手动上链机芯</h1>
-    <div class="readout"><button id="set" aria-label="拨针校时" title="拨针校时"><time></time><i data-lucide="pencil"></i></button><span id="status"></span></div>
-    <div id="adjust" hidden>
-      <button data-min="-60">−1时</button><button data-min="-1">−1分</button>
-      <button data-min="1">+1分</button><button data-min="60">+1时</button>
-      <button id="done">完成</button>
-    </div>
-    <div class="reserve">
-      <div>动力储存 <b id="hours"></b></div>
-      <div class="track"><div id="charge"></div></div>
-    </div>
-    <button id="wind"><i data-lucide="rotate-cw"></i>上链 <span>+3 h</span></button>
-  </section>
-  <div id="tools">
-    <button id="in" title="放大" aria-label="放大"><i data-lucide="plus"></i></button>
-    <button id="out" title="缩小" aria-label="缩小"><i data-lucide="minus"></i></button>
-    <button id="reset" title="复位" aria-label="复位"><i data-lucide="scan"></i></button>
-    <button id="loupe" title="擒纵特写" aria-label="擒纵特写"><i data-lucide="focus"></i></button>
-    <button id="hide" title="隐藏夹板" aria-label="隐藏夹板"><i data-lucide="eye"></i></button>
-  </div>
-  <div id="label" hidden></div>
-  <footer>
-    <button id="play" aria-label="暂停"><i data-lucide="pause"></i></button>
-    <button id="step" title="步进一拍" aria-label="步进一拍"><i data-lucide="step-forward"></i></button>
-    <span class="divider"></span>
-    <button data-speed="0.1">0.1×</button><button data-speed="1" class="active">1×</button>
-    <button data-speed="5">5×</button><button data-speed="60">60×</button>
-  </footer>
-  <div id="help">拖动旋转 · 滚轮缩放 · 点击识别部件</div>
-  <dialog>
-    <form method="dialog"><button aria-label="关闭"><i data-lucide="x"></i></button></form>
-    <small>CALIBRE 05</small><h2>机芯说明</h2>
-    <p>摆轮每秒振荡 2.5 次。每次通过中位，擒纵叉交替放行，15 齿擒纵轮转过半齿。四轮每分钟转一圈，驱动小秒针。</p>
-    <p>从发条盒到擒纵轮，各级齿数比依次为 84/14、80/10、75/10、80/8。外啮合逐级反向。分轮经跨轮两次减速，12/36 × 10/40 = 1/12。</p>
-    <p>发条满链 6 圈，约 36 小时。每拍消耗固定转角，余量影响摆幅。齿形、冲击与能量损失采用教学近似，未做碰撞求解。</p>
-    <p>点击时间可拨针校时。点击机芯识别部件，右键或双指拖动平移。选择右侧取景框放大擒纵机构，使用 0.1× 慢放，或暂停后逐拍步进。</p>
-  </dialog>
-</main>
-<script type="module" src="./src/main.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>机械表工坊 · CAL. 05</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <main>
+      <div id="shade"></div>
+      <canvas id="stage" aria-label="机械表三维视图"></canvas>
+      <header>
+        <strong
+          ><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="16" cy="16" r="14" />
+            <circle cx="16" cy="16" r="10.5" stroke-dasharray="14 2.5" />
+            <circle cx="16" cy="16" r="3" />
+            <path d="M6 6l8 8m4 4 8 8M6 26l8-8m4-4 8-8" /></svg
+          >机械表工坊</strong
+        >
+        <nav>
+          <button data-mode="open" class="active"><i data-lucide="cog"></i>机芯</button>
+          <button data-mode="dial"><i data-lucide="clock"></i>表盘</button>
+          <button data-mode="explode"><i data-lucide="layers"></i>分解</button>
+        </nav>
+        <div class="right">
+          <button id="info" title="机芯说明" aria-label="机芯说明"><i data-lucide="info"></i></button>
+          <button id="screen" title="全屏" aria-label="全屏"><i data-lucide="maximize"></i></button>
+        </div>
+      </header>
+      <section id="spec">
+        <small>CALIBRE 05</small>
+        <h1>手动上链机芯</h1>
+        <div class="readout">
+          <button id="set" aria-label="拨针校时" title="拨针校时"><time></time><i data-lucide="pencil"></i></button
+          ><span id="status"></span>
+        </div>
+        <div id="adjust" hidden>
+          <button data-min="-60">−1时</button><button data-min="-1">−1分</button> <button data-min="1">+1分</button
+          ><button data-min="60">+1时</button>
+          <button id="done">完成</button>
+        </div>
+        <div class="reserve">
+          <div>动力储存 <b id="hours"></b></div>
+          <div class="track"><div id="charge"></div></div>
+        </div>
+        <button id="wind"><i data-lucide="rotate-cw"></i>上链 <span>+3 h</span></button>
+      </section>
+      <div id="tools">
+        <button id="in" title="放大" aria-label="放大"><i data-lucide="plus"></i></button>
+        <button id="out" title="缩小" aria-label="缩小"><i data-lucide="minus"></i></button>
+        <button id="reset" title="复位" aria-label="复位"><i data-lucide="scan"></i></button>
+        <button id="loupe" title="擒纵特写" aria-label="擒纵特写"><i data-lucide="focus"></i></button>
+        <button id="hide" title="隐藏夹板" aria-label="隐藏夹板"><i data-lucide="eye"></i></button>
+      </div>
+      <div id="label" hidden></div>
+      <footer>
+        <button id="play" aria-label="暂停"><i data-lucide="pause"></i></button>
+        <button id="step" title="步进一拍" aria-label="步进一拍"><i data-lucide="step-forward"></i></button>
+        <span class="divider"></span>
+        <button data-speed="0.1">0.1×</button><button data-speed="1" class="active">1×</button>
+        <button data-speed="5">5×</button><button data-speed="60">60×</button>
+      </footer>
+      <div id="help">拖动旋转 · 滚轮缩放 · 点击识别部件</div>
+      <dialog>
+        <form method="dialog">
+          <button aria-label="关闭"><i data-lucide="x"></i></button>
+        </form>
+        <small>CALIBRE 05</small>
+        <h2>机芯说明</h2>
+        <p>
+          摆轮每秒振荡 2.5 次。每次通过中位，擒纵叉交替放行，15 齿擒纵轮转过半齿。四轮每分钟转一圈，驱动小秒针。
+        </p>
+        <p>
+          从发条盒到擒纵轮，各级齿数比依次为 84/14、80/10、75/10、80/8。外啮合逐级反向。分轮经跨轮两次减速，12/36 ×
+          10/40 = 1/12。
+        </p>
+        <p>
+          发条满链 6 圈，约 36
+          小时。每拍消耗固定转角，余量影响摆幅。齿形、冲击与能量损失采用教学近似，未做碰撞求解。
+        </p>
+        <p>
+          点击时间可拨针校时。点击机芯识别部件，右键或双指拖动平移。选择右侧取景框放大擒纵机构，使用 0.1×
+          慢放，或暂停后逐拍步进。
+        </p>
+      </dialog>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
 </html>

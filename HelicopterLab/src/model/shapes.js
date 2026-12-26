@@ -25,7 +25,7 @@ export function palette() {
     orange: paint(0xff6506, 0.22, 0.28),
     yellow: paint(0xffb314, 0.17, 0.31),
     ivory: paint(0xf8f9f5, 0.19, 0.31),
-    blade: paint(0x25303b, 0.32, 0.42),
+    blade: paint(0x202935, 0.16, 0.62),
     glass: paint(0x0e2436, 0.58, 0.155),
   }
 }
@@ -86,7 +86,7 @@ export function rod(p, mat, a, b, r, n = 16) {
 }
 export function tube(p, mat, points, r, closed = false, n = 10) {
   const curve = new T.CatmullRomCurve3(points, closed)
-  return mesh(p, new T.TubeGeometry(curve, Math.max(16, points.length * 3), r, n, closed), mat)
+  return mesh(p, new T.TubeGeometry(curve, Math.max(16, points.length + 3), r, n, closed), mat)
 }
 // Map a regular grid onto a curved surface. Coordinates are arbitrary display units.
 export function surface(parent, mat, nu, nv, point, flip = false) {

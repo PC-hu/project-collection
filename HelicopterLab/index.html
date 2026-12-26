@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>旋翼实验室 · KITE-04</title>
+    <link rel="icon" href="./logo.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="./logo.svg" alt="" />
+        <h1>旋翼实验室</h1>
+        <span>HELICOPTER LAB</span>
+      </div>
+      <nav aria-label="观察模式">
+        <button data-mode="whole" aria-pressed="true"><i data-lucide="box"></i>整机视图</button>
+        <button data-mode="rotor" aria-pressed="false"><i data-lucide="scan"></i>旋翼特写</button>
+        <button data-mode="explode" aria-pressed="false"><i data-lucide="layers"></i>分解视图</button>
+      </nav>
+      <div class="tools">
+        <button id="help"><i data-lucide="circle-help"></i>操作指南</button>
+        <button id="full" aria-label="进入全屏" title="进入全屏"><i data-lucide="maximize"></i></button>
+      </div>
+    </header>
+    <main>
+      <section class="stage" aria-label="三维观察区">
+        <canvas id="scene" aria-label="KITE-04 虚构民用直升机。拖动旋转，滚轮缩放，右键拖动平移。"></canvas>
+        <div id="labels" hidden><svg aria-hidden="true"></svg></div>
+        <div class="title">
+          <div class="eyebrow"><b></b> CIVIL HELICOPTER</div>
+          <h2>KITE-04</h2>
+          <p id="subject">轻型民用直升机 <span> / </span> 四叶主旋翼</p>
+        </div>
+        <div class="view float">
+          <button id="plus" aria-label="放大" title="放大"><i data-lucide="plus"></i></button>
+          <button id="minus" aria-label="缩小" title="缩小"><i data-lucide="minus"></i></button>
+          <button id="home" aria-label="重置视角" title="重置视角"><i data-lucide="focus"></i></button>
+        </div>
+        <div class="hint"><i data-lucide="mouse"></i>拖动旋转<span></span>滚轮缩放</div>
+        <div class="playback float">
+          <button id="play" aria-label="播放演示" title="播放演示（空格）"><i data-lucide="play"></i></button>
+          <div class="timeline">
+            <div><label for="phase">旋翼演示</label><output for="phase">0°</output></div>
+            <input id="phase" aria-label="旋翼方位" type="range" value="0" max="360" step="1" />
+          </div>
+          <button id="step" aria-label="单步前进" title="单步前进"><i data-lucide="step-forward"></i></button>
+          <div class="speed">
+            <select id="speed" aria-label="演示速度">
+              <option value="0.1">0.1×</option>
+              <option value="0.25" selected>0.25×</option>
+              <option value="0.5">0.5×</option>
+              <option value="1">1×</option>
+            </select>
+            <i data-lucide="chevron-down"></i>
+          </div>
+        </div>
+        <p id="error" role="alert" hidden></p>
+      </section>
+      <aside class="float">
+        <section class="pitch">
+          <div class="heading">
+            <i data-lucide="sliders-horizontal"></i>
+            <h2>变距控制</h2>
+            <button id="reset" aria-label="重置变距" title="重置变距"><i data-lucide="rotate-ccw"></i></button>
+          </div>
+          <div class="parameter">
+            <div>
+              <label for="collective">总距</label><span>COLLECTIVE</span><output for="collective">35%</output>
+            </div>
+            <input id="collective" type="range" value="35" max="100" />
+            <p>倾斜盘整体升降，四片桨叶同步变距。</p>
+          </div>
+          <div class="parameter">
+            <div><label for="cyclic">周期变距</label><span>CYCLIC</span><output for="cyclic">0%</output></div>
+            <input id="cyclic" type="range" value="0" max="100" />
+            <p>倾斜盘倾斜，桨距随旋转方位变化。</p>
+          </div>
+        </section>
+        <section class="parts">
+          <div class="heading">
+            <i data-lucide="layers"></i>
+            <h2>部件图层</h2>
+            <button role="switch" aria-checked="false" id="tags">标签<span></span></button>
+          </div>
+          <div id="layers"></div>
+          <button id="restore"><i data-lucide="eye"></i>全部显示</button>
+        </section>
+      </aside>
+    </main>
+    <dialog aria-labelledby="guide">
+      <form method="dialog">
+        <button aria-label="关闭"><i data-lucide="x"></i></button>
+      </form>
+      <h2 id="guide">操作指南</h2>
+      <dl>
+        <dt>观察机体</dt>
+        <dd>左键拖动旋转，滚轮对准部件缩放，右键拖动平移。点击取景框恢复当前视角。</dd>
+        <dt>拆解与识别</dt>
+        <dd>切换到分解视图，沿引线认识部件。点击图层可隐藏或恢复部件。分解时各层之间的空隙仅为展示所用。</dd>
+        <dt>观察总距</dt>
+        <dd>切换到旋翼特写，把周期变距调至零，拖动总距。观察倾斜盘的高度和四根橙色桨距杆如何一起变化。</dd>
+        <dt>观察周期变距</dt>
+        <dd>
+          增加周期变距，以 0.25×
+          播放。留意倾斜盘下环的倾斜方向，跟随一根桨距杆观察桨叶的翻转。按空格暂停或播放，也可拖动进度条或单步前进。
+        </dd>
+      </dl>
+      <p>
+        KITE-04
+        是虚构教学模型。百分比为演示幅度，角度为动画方位，运动及比例经夸张处理，不用于工程设计或飞行训练。
+      </p>
+    </dialog>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

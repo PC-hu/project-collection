@@ -102,7 +102,7 @@ function plateBase(p, m) {
   ring(p, m.steel, -0.081, 0.128, 0.288, 0.03)
   for (let i = 0; i < 3; i++) {
     const lug = group(p, 'bracket')
-    lug.rotation.y = (i * tau) / 3
+    lug.rotation.y = 0.31 + (i * tau) / 3
     box(lug, m.graphite, 0.349, -0.044, 0, 0.167, 0.066, 0.096, 0.018)
     screw(lug, m, 0.399, -0.007, 0, 0.029)
   }
@@ -189,6 +189,8 @@ export function buildRotor(root, m) {
     arms.push({ a, cuff, wing, connect: makeLink(links, m) })
   }
 
+  for (const arm of arms) arm.wing.scale.x = 0.92
+
   // Teaching animation only. Evaluate both endpoints in the model frame so
   // callers may move, scale or reparent the whole aircraft independently.
   function update({ phase, collective, cyclic, spread }) {
@@ -199,7 +201,7 @@ export function buildRotor(root, m) {
     head.position.y = hubY + spread * 1.61
     blades.position.y = head.position.y + spread * 0.67
     supports.forEach((part, i) => {
-      const a = (i * tau) / 3
+      const a = 0.31 + (i * tau) / 3
       const base = v(0.235, 1.278 + spread * 0.52, 0).applyAxisAngle(v(0, 1, 0), a)
       const pivot = v(0.397, -0.044, 0).applyAxisAngle(v(0, 1, 0), a)
       span(part, base.sub(plate.position).applyQuaternion(plate.quaternion.clone().invert()), pivot)
@@ -213,6 +215,7 @@ export function buildRotor(root, m) {
       const angle = 0.09 + 2.5 * (lift + bottom.y - tab.y)
       cuff.rotation.x = wing.rotation.x = angle
       wing.position.x = spread * 0.32
+
       const top = horn
         .clone()
         .applyQuaternion(cuff.quaternion)

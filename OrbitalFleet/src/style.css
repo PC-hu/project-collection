@@ -167,6 +167,17 @@ kbd { display: inline-block; font-family: inherit; font-size: 12px; border: var(
   top: calc(3.15vh + 60px); left: 2.5vw; padding: 0 16px;
   border: var(--line); background: #123047d9; color: #d9f7ff; font-weight: 600;
 }
+#qualityControl {
+  top: calc(3.15vh + 60px); right: 2.5vw; gap: 8px;
+  padding: 0 9px 0 12px; height: 40px; border: var(--line); border-radius: 24px;
+  background: var(--glass); backdrop-filter: blur(16px); pointer-events: auto;
+  font-size: 12px; color: #d9e8f7;
+}
+#renderQuality {
+  font: inherit; color: #e4ecf8; background: #112238; border: 1px solid #a8d8f433;
+  border-radius: 12px; padding: 5px 7px; cursor: pointer;
+}
+#renderQuality:focus-visible { outline: 2px solid #afdfff; outline-offset: 2px; }
 body[data-mode="flight"] nav { display:none; }
 body[data-mode="flight"] canvas { cursor: default; }
 #flightPanel {
@@ -195,7 +206,7 @@ body[data-mode="flight"] canvas { cursor: default; }
 .flight-note { grid-column:1/-1; margin:0; text-align:right; opacity:.8; }
 dialog { max-height:90vh; max-width:94vw; overflow:auto; }
 @media(max-width:760px){
-  #flightMode { top:calc(3.15vh + 54px); }
+  #flightMode, #qualityControl { top:calc(3.15vh + 54px); }
   #flightPanel { grid-template-columns:1fr; gap:6px; }
   .flight-info { padding:8px 11px; }
   .telemetry { margin-top:6px; gap:18px; }

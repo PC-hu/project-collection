@@ -35,13 +35,12 @@ export function optics(renderer) {
         gl_FragColor=vec4(col,1.);
       }`
   }))
-  return function draw(scene,view,halo,reduced,flight=false){
+  return function draw(scene,view,halo,multisample=true){
     const {width,height}=renderer.domElement
-    // Preserve the full-size target between moves. On a slow GPU use a
-    // smaller target only while moving, then resolve the final view at 4x MSAA.
-    const target=reduced ? draft : buffer
-    const ratio=reduced ? (flight?Math.min(.65,600/width):Math.min(.72,760/width)) : 1
-    target.setSize(Math.max(1,Math.round(width*ratio)),Math.max(1,Math.round(height*ratio)))
+    // The manual preset controls both pixel count and MSAA. Camera motion
+    // never changes either, and there is no second resolution reduction.
+    const target=multisample ? buffer : draft
+    target.setSize(Math.max(1,width),Math.max(1,height))
     halo.material.uniforms.height.value=target.height
     quad.material.uniforms.image.value=target.texture
     renderer.setRenderTarget(target)

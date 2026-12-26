@@ -7,6 +7,7 @@ import { finishShip } from './metal.mjs'
 import { makeOrbit } from './orbit.mjs'
 import { createFleet } from './fleet.mjs'
 import { createFlight } from './flight.mjs'
+import { QUALITY, renderQuality } from './quality.mjs'
 
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas')
@@ -51,6 +52,13 @@ async function main() {
   const ray=new THREE.Ray(), hit=V()
   const flight=createFlight(), keys=new Set(), pointers=new Map()
   const flightPanel=$('#flightPanel'), flightMode=$('#flightMode')
+  const qualitySelect=$('#renderQuality')
+  let quality='high'
+  try {
+    const saved=localStorage.getItem('orbital-fleet-quality')
+    if(Object.hasOwn(QUALITY,saved)) quality=saved
+  } catch {}
+  qualitySelect.value=quality
   let flying=false, bowView=false, lastFlight=0, lastHUD=0
   const cameraOffset=V(), cameraTarget=V(), cameraUp=V()
   const actionForKey={w:'forward',s:'reverse',a:'left',d:'right',
@@ -125,10 +133,11 @@ async function main() {
   function switchCamera(){
     bowView=!bowView;updateFlightHUD();schedule()
   }
-  function draw(reduced=false){
+  function draw(){
+    const {multisample}=renderQuality(quality,devicePixelRatio,innerWidth,innerHeight)
     if(flying){
       flightCamera()
-      present(scene,camera,halo,reduced,true)
+      present(scene,camera,halo,multisample)
       return
     }
     camera.position.copy(navigator.position)
@@ -143,19 +152,18 @@ async function main() {
       }
     }
     camera.position.copy(controls.target).addScaledVector(ray.direction,-distance)
-    present(scene,camera,halo,reduced)
+    present(scene,camera,halo,multisample)
   }
 
   let transition=null, frame=0, last=0, dragging=false
   // Keep at most one uncompleted interactive frame on the GPU. Polling
   // never blocks pointer events, including the command to stop orbiting.
   const gl=renderer.getContext()
-  let fence=null, submitted=0, slowUntil=0
+  let fence=null, submitted=0
   function busy(){
     if(!fence) return false
     const status=gl.clientWaitSync(fence,0,0)
     const age=performance.now()-submitted
-    if(age>56) slowUntil=performance.now()+4500
     if(status===gl.TIMEOUT_EXPIRED && age<3000) return true
     gl.deleteSync(fence)
     fence=null
@@ -167,7 +175,7 @@ async function main() {
   }
   function tick(time){
     if(flying) advanceFlight(time)
-    if(busy() || (flying && flight.moving && performance.now()<slowUntil && performance.now()-submitted<100)){
+    if(busy()){
       frame=requestAnimationFrame(tick)
       return
     }
@@ -188,7 +196,7 @@ async function main() {
     last=time
     const moving=flying ? flight.moving || actions.size>0 : !!transition || controls.autoRotate || dragging
     submitted=performance.now()
-    draw(moving && (flying || submitted<slowUntil))
+    draw()
     if(moving) fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     frame=0
     if(flying ? moving : transition || controls.autoRotate) schedule()
@@ -237,16 +245,23 @@ async function main() {
     move({target:point,eye:direction.setLength(size).add(point)},null)
   })
   function resize(){
-    const scale=flying ? Math.min(devicePixelRatio,1,1000/innerWidth,720/innerHeight) : Math.min(devicePixelRatio,1.6,2880/innerWidth,1800/innerHeight)
-    renderer.setPixelRatio(scale)
+    const {pixelRatio}=renderQuality(quality,devicePixelRatio,innerWidth,innerHeight)
+    renderer.setPixelRatio(pixelRatio)
     renderer.setSize(innerWidth,innerHeight,false)
     for(const c of [camera,navigator]){
       c.aspect=innerWidth/innerHeight
       c.fov=c===camera&&flying ? (c.aspect<1?68:49) : THREE.MathUtils.radToDeg(2*Math.atan(Math.max(aspect/c.aspect,1)*288/1050))
       c.updateProjectionMatrix()
     }
-    draw()
+    schedule()
   }
+  qualitySelect.addEventListener('change',()=>{
+    if(!Object.hasOwn(QUALITY,qualitySelect.value)) return
+    quality=qualitySelect.value
+    try {localStorage.setItem('orbital-fleet-quality',quality)} catch {}
+    resize()
+    canvas.focus()
+  })
   window.addEventListener('resize',resize)
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault()
@@ -270,7 +285,7 @@ async function main() {
     schedule()
   }
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey||$('dialog').open) return
+    if(e.ctrlKey||e.altKey||e.metaKey||$('dialog').open||e.target===qualitySelect) return
     const key=e.key.toLowerCase()
     if(key==='g'&&!e.repeat){e.preventDefault();setFlight(!flying);return}
     if(!flying) return
@@ -349,7 +364,7 @@ function bindInterface(go){
       'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5':'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5')
   })
   window.addEventListener('keydown',e=>{
-    if(e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.repeat || guide.open) return
+    if(e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.repeat || guide.open || e.target.closest?.('select')) return
     const key=e.key.toLowerCase()
     if(key==='h'||(hud.hidden && key==='escape')) toggleHud()
     else if(key==='?' ) guide.showModal()

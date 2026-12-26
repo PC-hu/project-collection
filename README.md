@@ -69,6 +69,7 @@ npm run build
 | [芯片内部结构](ChipAssembly/README.md) | Vercel `/chip-assembly/`，交互式三维芯片装配与离线下载。 |
 | [环航者](OrbitalArchive/README.md) | Vercel `/orbital-archive/`，参考图重建的多环飞船、交互观察与 GLB 下载。 |
 | [天穹级旗舰](AegisFlagship/README.md) | Vercel `/aegis-flagship/`，层叠环形舰岛与长矛楔形舰体的三维查看器。 |
+| [机械表工坊](MechanicalWatch/README.md) | Vercel `/mechanical-watch/`，手动上链、逐拍观察三维机械表的轮系、擒纵与摆轮。 |
 | [天穹舰队](OrbitalFleet/README.md) | Vercel `/orbital-fleet/`，根据参考图重建的行星轨道舰队三维场景，可驾驶旗舰自由飞行、切换镜头及全屏观察。 |
 | [网球音乐嘉年华](BaoanLive/README.md) | Vercel `/baoan-live/`，深圳宝安体育场演出现场三维漫游、跳跃和机位切换。 |
 | [汐影 S1](TideS1/README.md) | Vercel `/tide-s1/`，跑车三维展厅与模型下载。 |

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<base href="__BASE__">
+<meta name="theme-color" content="#090d13">
+<meta name="description" content="环航者 R-07 多环式深空探索舰。交互查看飞船模型、主环阵列与舰艏舱段，下载 GLB。">
+<title>环航者 R-07 · ORBITAL 飞船档案</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M12 10.8v6M12 7.4v.5"/></symbol>
+<symbol id="solid" viewBox="0 0 24 24"><path d="m12 2.5 8.3 4.8V17l-8.3 4.7L3.7 17V7.3Zm0 9.6v9.6M3.7 7.3l8.3 4.8 8.3-4.8"/></symbol>
+<symbol id="wire" viewBox="0 0 24 24"><path d="m12 2.6 9.5 14.8L12 21.5l-9.5-4.1Zm0 0v18.9m-9.5-4.1 9.5-4 9.5 4"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M4.8 10a7.5 7.5 0 1 1 .4 5M4 4.8v5.6h5.6"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M8.7 4H4v4.7M15.3 4H20v4.7M20 15.3V20h-4.7M8.7 20H4v-4.7"/></symbol>
+<symbol id="rotate" viewBox="0 0 24 24"><path d="M17.5 7c-1.5-.7-3.4-1-5.5-1-5.1 0-9 2.6-9 6s3.9 6 9 6c5 0 9-2.6 9-6 0-.8-.3-1.7-.8-2.4M17 3.6l1 3.8-4.2.8"/></symbol>
+<symbol id="mouse" viewBox="0 0 24 24"><rect x="6.4" y="2.5" width="11.2" height="19" rx="5.6"/><path d="M12 6v4"/></symbol>
+<symbol id="tag" viewBox="0 0 24 24"><path d="m3 5 8.5-.4 9.1 9.1-7.3 7.3-9.5-9.6Z"/><circle cx="8.2" cy="8.8" r="1.2"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="layers" viewBox="0 0 24 24"><path d="m12 4 9 5-9 5-9-5Zm-9 9.5 9 5 9-5"/></symbol>
+</defs></svg>
+<header>
+  <div class="brand"><img src="mark.svg" alt=""><strong>ORBITAL</strong><span class="brand-rule"></span><span class="brand-sub">飞船档案馆</span></div>
+  <div class="header-actions"><button id="detailsOpen" class="quiet" aria-haspopup="dialog"><svg><use href="#info"/></svg><span>模型信息</span></button><a class="download" href="assets/orbital-r07.glb" download="环航者-R07.glb"><svg><use href="#download"/></svg><span>下载模型</span></a></div>
+</header>
+<main>
+  <section id="stage" aria-label="环航者三维观察窗口">
+    <div class="spaceplate"></div><div class="shade"></div>
+    <img id="poster" src="assets/poster.webp" alt="环航者飞船全貌">
+    <canvas id="viewport" aria-label="交互三维模型，使用方向键旋转，加减键缩放" tabindex="0"></canvas>
+    <div class="scene-head">
+      <div class="identity"><div class="overline"><i></i>VESSEL <span>/</span> R–07</div><h1>环航者</h1><p>多环式深空探索舰</p></div>
+      <div class="modes" role="group" aria-label="渲染模式"><button id="solidMode" aria-pressed="true"><svg><use href="#solid"/></svg>实体</button><button id="wireMode" aria-pressed="false"><svg><use href="#wire"/></svg>线框</button></div>
+    </div>
+    <div id="labels" aria-hidden="true"><span data-feature="ring" class="callout"><i></i><b>主环阵列</b></span><span data-feature="bridge" class="callout"><i></i><b>舰艏舱段</b></span></div>
+    <div class="rail" role="group" aria-label="视图工具">
+      <button id="zoomIn" aria-label="放大" title="放大"><svg><use href="#plus"/></svg></button>
+      <button id="zoomOut" aria-label="缩小" title="缩小"><svg><use href="#minus"/></svg></button>
+      <button id="fit" aria-label="重置视角" title="重置视角"><svg><use href="#reset"/></svg></button>
+      <button id="tagToggle" aria-label="结构标注" title="结构标注" aria-pressed="true"><svg><use href="#tag"/></svg></button>
+      <button id="full" aria-label="全屏" title="全屏"><svg><use href="#expand"/></svg></button>
+    </div>
+    <div class="scene-foot"><div class="view-state"><span class="reticle"></span><span id="viewName">全舰视图</span><i></i><span class="view-en" id="viewEn">PERSPECTIVE</span></div><div class="gestures"><svg><use href="#mouse"/></svg><span class="desk-hint">拖动旋转<span class="sep">/</span>滚轮缩放</span><span class="touch-hint">单指旋转<span class="sep">/</span>双指缩放</span></div></div>
+    <div id="loading" role="status"><span class="spinner"></span><span>正在装载模型</span></div>
+  </section>
+  <section class="controls" aria-label="观察视角">
+    <div class="view-navigation"><div class="nav-title"><span class="orange-bar"></span>观察视角</div>
+      <div class="presets" role="group" aria-label="选择观察视角">
+        <button class="preset active" data-view="exterior" aria-pressed="true"><div class="thumb t-ext"><img src="assets/mini-exterior.webp" alt=""></div><span>全舰概览</span></button>
+        <button class="preset" data-view="ring" aria-pressed="false"><div class="thumb"><img src="assets/mini-ring.webp" alt=""></div><span>主环阵列</span></button>
+        <button class="preset" data-view="bridge" aria-pressed="false"><div class="thumb"><img src="assets/mini-bridge.webp" alt=""></div><span>舰艏舱段</span></button>
+      </div>
+    </div>
+    <button id="spin" class="spin" role="switch" aria-checked="false"><svg><use href="#rotate"/></svg><span>自动环绕</span><i class="switch"><b></b></i></button>
+  </section>
+</main>
+<dialog id="details"><div class="dialog-head"><h2>模型信息</h2><button id="detailsClose" aria-label="关闭"><svg><use href="#close"/></svg></button></div>
+<p class="dialog-title">环航者 <small>R–07</small></p><p>根据单张参考图重建。主环与后环沿纵向桁架排列，环框、辐条、舰体装甲与舰艏舱段均由独立几何构成。背面和遮挡区域按可见结构推定，尺寸为相对比例。</p>
+<dl><div><dt>三角面</dt><dd id="statTriangles">—</dd></div><div><dt>结构分组</dt><dd id="statSections">—</dd></div><div><dt>下载格式</dt><dd>GLB · glTF 2.0</dd></div><div><dt>文件大小</dt><dd id="statSize">—</dd></div></dl>
+</dialog>
+<script type="module" src="app.js"></script>
+</body></html>

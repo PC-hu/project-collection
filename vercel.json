@@ -5,6 +5,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
+    { "source": "/orbital-fleet", "destination": "/orbital-fleet/", "permanent": true },
     { "source": "/aegis-flagship", "destination": "/aegis-flagship/", "permanent": true },
     { "source": "/orbital-archive", "destination": "/orbital-archive/", "permanent": true },
     { "source": "/travel-aa-ledger", "destination": "/travel-aa-ledger/", "permanent": true },
@@ -19,6 +20,7 @@
     { "source": "/p2p-transfer", "destination": "/p2p-transfer/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/orbital-fleet/", "destination": "/orbital-fleet/index.html" },
     { "source": "/aegis-flagship/", "destination": "/aegis-flagship/index.html" },
     { "source": "/orbital-archive/", "destination": "/orbital-archive/index.html" },
     { "source": "/travel-aa-ledger/", "destination": "/travel-aa-ledger/index.html" },

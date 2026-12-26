@@ -1,0 +1,17 @@
+{
+  "name": "orbital-fleet",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node src/build.mjs",
+    "offline": "node src/build.mjs --offline",
+    "dev": "npm run build && python3 -m http.server 48719 --bind 127.0.0.1 --directory dist",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

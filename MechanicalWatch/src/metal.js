@@ -2,11 +2,14 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { TAU } from './calibre.js'
 
-export const metal = (color, roughness=.29, metalness=.85) => new T.MeshStandardMaterial({color, roughness, metalness})
-export const brass = metal(0xe9ac56), gold = metal(0xffd484,.22), bronze = metal(0xac6c36)
-export const steel = metal(0xc3cad1,.31), polished = metal(0xf2ebe2,.16,.97)
-export const gun = metal(0x556073,.37), base = metal(0x303844,.46), shadow = metal(0x101620,.48,.4)
-export const blue = metal(0x124276,.21,.62), ruby = metal(0xc20642,.16,.38)
+import { metal } from './finish.js'
+let compact = false
+export function setCompact(value) { compact = value }
+
+export const brass = metal(0xdb8e3e), gold = metal(0xf8c474,.22), bronze = metal(0xac6c36)
+export const steel = metal(0xabb1b6,.31), polished = metal(0xf2ebe2,.16,.97)
+export const gun = metal(0x556073,.37), base = metal(0x46505e,.46), shadow = metal(0x101620,.48,.4)
+export const blue = metal(0x0d315d,.21,.62), ruby = metal(0xc20642,.16,.38)
 export const enamel = metal(0xf9f2de,.34,.1), ink = metal(0x0c2336,.36,.47)
 
 export function group(parent,x=0,y=0,z=0) {
@@ -26,8 +29,12 @@ export function mesh(parent,geometry,material,x=0,y=0,z=0,rot=0) {
 // Revolve a chamfered section around the arbor.
 export function ring(g, r, hole, z, h, mat, x=0, y=0, bevel=.055, steps) {
   const b = Math.min(bevel,h*.35,(r-hole)*.32)
-  const section = [[hole,-h/2+b],[hole+b,-h/2],[r-b,-h/2],[r,-h/2+b],
+  let section = [[hole,-h/2+b],[hole+b,-h/2],[r-b,-h/2],[r,-h/2+b],
     [r,h/2-b],[r-b,h/2],[hole+b,h/2],[hole,h/2-b],[hole,-h/2+b]]
+  if(compact) {
+    section=[[hole,-h/2],[r,-h/2],[r,h/2-b],[r-b,h/2],[hole,h/2],[hole,-h/2]]
+    steps=Math.min(132,Math.round(10+r*9))
+  }
   const geom = new T.LatheGeometry(section.map(p=>new T.Vector2(...p)),steps || Math.min(192,Math.ceil(26+12*r)))
   geom.rotateX(Math.PI/2)
   return mesh(g,geom,mat,x,y,z)
@@ -70,6 +77,10 @@ export function gear(g, {n,r,z,angle}, mat=brass, arms=5, escapement=false) {
       [[-.5,root],[-.37,root],[-.14,r*.96],[-.2,r*.99],[.03,r],[.065,.94*r],[-.015,.92*r],[.02,root]] :
       [[-.5,root],[-.345,root],[-.30,r-mod*.39],[-.23,r],[-.135,r+.82*mod],
        [.135,r+.82*mod],[.23,r],[.30,r-mod*.39],[.345,root]]
+    if(compact && !escapement) {
+      profile.splice(6,2)
+      profile.splice(1,2)
+    }
     for (const [t,radius] of profile) {
       const p = a+t*TAU/n
       points.push(new T.Vector2(radius*Math.cos(p),radius*Math.sin(p)))
@@ -82,7 +93,7 @@ export function gear(g, {n,r,z,angle}, mat=brass, arms=5, escapement=false) {
     shape.holes.push(hole)
   }
   const depth = pinion ? .32 : .22, b= Math.min(.024,mod*.075)
-  const geom = new T.ExtrudeGeometry(shape,{curveSegments:50,depth:depth-2*b,bevelThickness:b,bevelSize:b,bevelSegments:1})
+  const geom = new T.ExtrudeGeometry(shape,{curveSegments:compact?24:50,bevelEnabled:!compact,depth:depth-2*b,bevelThickness:b,bevelSize:b,bevelSegments:1})
   mesh(g,geom,mat,0,0,z-depth/2+b)
   if (!rim) return
   ring(g,rim+.07,rim-.05,z,.26,mat===steel?polished:gold)
@@ -99,6 +110,8 @@ export function batch(g) {
   for (const child of [...g.children]) {
     if (!child.isMesh || child.userData.dynamic) continue
     const geom = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry
+    const { position, uv }=geom.attributes
+    for(let i=0;i<position.count;i++) uv.setXY(i,position.getX(i),position.getY(i))
     child.updateMatrix()
     geom.applyMatrix4(child.matrix)
     if (!batches.has(child.material)) batches.set(child.material,[])
@@ -106,27 +119,4 @@ export function batch(g) {
     g.remove(child)
   }
   for (const [m,gs] of batches) mesh(g,mergeGeometries(gs),m)
-}
-
-// Procedural light tent with alternating softboxes and black flags for polished edges.
-export function studio(scene) {
-  const data = new Float32Array(512*256*4)
-  for(let y=0;y<256;y++) for(let x=0;x<512;x++) {
-    const u=x/512, v=y/256
-    const light = .08 + .25*v + .6*Math.cos(u*15)**8 +
-      (u>.09&&u<.19?2:0) + (u>.51&&u<.74?1.7:0) +
-      (u>.8&&u<.94?4:0) + (v>.82 ? 2:0) + (Math.abs(v-.53)<.018?1.7:0)
-    data.set([light,light*.99,light*.98,1],(y*512+x)*4)
-  }
-  const env = new T.DataTexture(data,512,256,T.RGBAFormat,T.FloatType)
-  env.mapping=T.EquirectangularReflectionMapping
-  env.needsUpdate=true
-  scene.environment=env
-  scene.environmentIntensity=.7
-  const key = new T.DirectionalLight(0xfff1da,2.6)
-  key.position.set(-9,11,14)
-  scene.add(key)
-  const fill = new T.DirectionalLight(0xdbe9ff,1.25)
-  fill.position.set(11,-3,4)
-  scene.add(fill)
 }

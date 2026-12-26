@@ -29,7 +29,12 @@
   <section id="spec">
     <small>CALIBRE 05</small>
     <h1>手动上链机芯</h1>
-    <div class="readout"><time></time><span id="status"></span></div>
+    <div class="readout"><button id="set" aria-label="拨针校时" title="拨针校时"><time></time><i data-lucide="pencil"></i></button><span id="status"></span></div>
+    <div id="adjust" hidden>
+      <button data-min="-60">−1时</button><button data-min="-1">−1分</button>
+      <button data-min="1">+1分</button><button data-min="60">+1时</button>
+      <button id="done">完成</button>
+    </div>
     <div class="reserve">
       <div>动力储存 <b id="hours"></b></div>
       <div class="track"><div id="charge"></div></div>
@@ -40,6 +45,7 @@
     <button id="in" title="放大" aria-label="放大"><i data-lucide="plus"></i></button>
     <button id="out" title="缩小" aria-label="缩小"><i data-lucide="minus"></i></button>
     <button id="reset" title="复位" aria-label="复位"><i data-lucide="scan"></i></button>
+    <button id="loupe" title="擒纵特写" aria-label="擒纵特写"><i data-lucide="focus"></i></button>
     <button id="hide" title="隐藏夹板" aria-label="隐藏夹板"><i data-lucide="eye"></i></button>
   </div>
   <div id="label" hidden></div>
@@ -57,7 +63,7 @@
     <p>摆轮每秒振荡 2.5 次。每次通过中位，擒纵叉交替放行，15 齿擒纵轮转过半齿。四轮每分钟转一圈，驱动小秒针。</p>
     <p>从发条盒到擒纵轮，各级齿数比依次为 84/14、80/10、75/10、80/8。外啮合逐级反向。分轮经跨轮两次减速，12/36 × 10/40 = 1/12。</p>
     <p>发条满链 6 圈，约 36 小时。每拍消耗固定转角，余量影响摆幅。齿形、冲击与能量损失采用教学近似，未做碰撞求解。</p>
-    <p>点击机芯识别部件，右键或双指拖动平移。暂停后步进，每次释放一拍。</p>
+    <p>点击时间可拨针校时。点击机芯识别部件，右键或双指拖动平移。选择右侧取景框放大擒纵机构，使用 0.1× 慢放，或暂停后逐拍步进。</p>
   </dialog>
 </main>
 <script type="module" src="./src/main.js"></script>

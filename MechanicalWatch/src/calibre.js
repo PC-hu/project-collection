@@ -3,6 +3,7 @@ export const TAU = Math.PI * 2
 export const axis = {
   drum: [-3.5, 5.9], center: [0, 0], third: [5, -2.95], fourth: [0, -7.35],
   escape: [-5.7, -5.3], balance: [-9.6, -1.9], minute: [3.15, 1.25],
+  setter: [3.15 + Math.hypot(3.15, 1.25) * 64/48, 1.25],
   ratchet: [-3.5, 5.9], winding: [6.15, 5.38], crown: [6.15 + Math.hypot(9.65, .52) * 32/58 * .75, 5.38 - Math.hypot(9.65, .52) * 32/58 * Math.sqrt(1-.75**2)],
   cannon: [0, 0], hour: [0, 0],
 }
@@ -25,6 +26,9 @@ export const going = [
   pair('fourth', 'escape', 80, 8, -.48),
 ]
 export const motion = [pair('cannon', 'minute', 12, 36, .95), pair('minute', 'hour', 10, 40, 1.33)]
+export const corrector = pair('minute', 'setter', 36, 28, .95)
+corrector[1].angle += (corrector[0].angle-motion[0][1].angle)*36/28
+corrector[0].angle = motion[0][1].angle
 export const winding = [pair('ratchet', 'winding', 64, 52, .55), pair('winding', 'crown', 52, 12, .55)]
 // The winding wheel meshes twice on the same plane. Index the crown pinion against its actual tooth phase.
 winding[1][1].angle += (winding[1][0].angle - winding[0][1].angle) * 52 / 12
@@ -53,6 +57,9 @@ export class Calibre {
     this.stock += increment
     return increment
   }
+  setMinutes(minutes) {
+    this.setting += Math.round(minutes) * 60
+  }
   advance(seconds) {
     if (!this.stock || seconds <= 0) return
     this.elapsed = Math.min(this.released + this.stock, this.elapsed + seconds * beatsPerSec)
@@ -67,7 +74,7 @@ export class Calibre {
     if (!this.stock) this.elapsed = this.released
   }
   step() { this.advance((this.released + 1 - this.elapsed) / beatsPerSec) }
-  sample() {
+  sample(windingLag = 0, settingLag = 0) {
     const t = this.elapsed, phase = t % 1
     const unlock = smooth((phase - .466) / .068)
     const ticks = Math.floor(t) + unlock
@@ -76,11 +83,12 @@ export class Calibre {
     const lever = (.5 - unlock) * Math.PI / 15 * (Math.floor(t) % 2 ? -1 : 1)
     const angles = { escape: ticks * beatAngle, balance, lever }
     for (const p of going.slice().reverse()) angles[p[0].id] = angles[p[1].id] / ratio(p)
-    angles.cannon = angles.center - this.setting * TAU / 3600
+    angles.cannon = angles.center - (this.setting - settingLag) * TAU / 3600
     for (const p of motion) angles[p[1].id] = angles[p[0].id] * ratio(p)
-    angles.seconds = angles.fourth - this.setting * TAU / 60
-    angles.ratchet = (this.stock + this.released) * drumStep
+    angles.setter = angles.minute * ratio(corrector)
+    angles.seconds = angles.fourth - (this.setting % 60) * TAU / 60
+    angles.ratchet = (this.stock + this.released - windingLag) * drumStep
     for (const p of winding) angles[p[1].id] = angles[p[0].id] * ratio(p)
-    return { angles, amplitude, ticks, reserve: this.stock / capacity, time: this.setting + ticks / beatsPerSec }
+    return { angles, amplitude, ticks, reserve: this.stock / capacity, time: this.setting - settingLag + ticks / beatsPerSec }
   }
 }

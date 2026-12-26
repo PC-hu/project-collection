@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Calibre, axis, TAU, capacity, going, motion, winding } from './calibre.js'
+import { Calibre, axis, corrector, TAU, capacity, going, motion, winding } from './calibre.js'
 const close = (a,b) => assert.ok(Math.abs(a-b) < 1e-7, a + ' != ' + b)
 test('each half oscillation gates half a tooth; train locks outside lift', () => {
   const m = new Calibre()
@@ -29,7 +29,7 @@ test('every driven pair stays in mesh through winding, running and hand setting'
   m.advance(8.102)
   m.setting += 180
   const { angles } = m.sample()
-  for (const [a,b] of [...going,...motion,...winding]) {
+  for (const [a,b] of [...going,...motion,corrector,...winding]) {
     const [x,y] = axis[a.id], [u,v] = axis[b.id]
     close(a.r+b.r,Math.hypot(x-u,y-v))
     close(a.r/a.n,b.r/b.n)
@@ -53,4 +53,16 @@ test('finite reserve, stop, restart, winding limit and reduced amplitude', () =>
   m.wind()
   m.step()
   close(m.sample().ticks,capacity+1)
+})
+test('setting uses the cannon clutch; the going train and seconds hand do not jump', () => {
+  const m = new Calibre()
+  m.advance(120.4)
+  const { angles:a } = m.sample()
+  m.setMinutes(60)
+  const { angles:b } = m.sample()
+  close(a.seconds,b.seconds)
+  close(a.center,b.center)
+  close(a.cannon-b.cannon,TAU)
+  close(a.hour-b.hour,TAU/12)
+  close(a.setter-b.setter,TAU*12/28)
 })

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <base href="__BASE__">
+  <meta name="theme-color" content="#07111d">
+  <meta name="description" content="天穹级重型旗舰：根据参考图创作的交互式三维飞船模型。">
+  <title>天穹级 · 深空舰船档案</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="./" aria-label="天穹级舰船档案首页">
+        <span class="brand-mark" aria-hidden="true"><i></i><b></b><em></em></span>
+        <span class="brand-name">AEGIS <small>FLEET ARCHIVE</small></span>
+      </a>
+      <div class="top-meta"><span class="signal"></span>舰队档案 <b>04 / 21</b><span class="divider"></span>深空重型旗舰</div>
+      <button id="detailsOpen" class="text-button" aria-haspopup="dialog">舰船资料 <span aria-hidden="true">↗</span></button>
+    </header>
+    <section class="stage" id="stage" aria-label="天穹级三维飞船观察窗">
+      <canvas id="viewport" aria-label="可旋转的三维飞船模型" tabindex="0"></canvas>
+      <div class="stage-wash"></div>
+      <div class="stage-head">
+        <div class="identity">
+          <div class="eyebrow"><span>旗舰序列</span><i></i><b>AEGIS / 01</b></div>
+          <h1>天穹级</h1>
+          <p>重型深空旗舰 <span>·</span> 长矛舰体 / 环形舰岛</p>
+        </div>
+        <div class="render-modes" role="group" aria-label="模型显示模式">
+          <button id="solidMode" aria-pressed="true">实体</button>
+          <button id="wireMode" aria-pressed="false">线框</button>
+        </div>
+      </div>
+      <div class="corner-readout top-right"><span>舰体长度</span><b>12.8 km</b><i></i><span>装甲层级</span><b>XVII</b></div>
+      <div class="scene-tools" role="group" aria-label="模型工具">
+        <button id="zoomIn" aria-label="放大" title="放大">＋</button>
+        <button id="zoomOut" aria-label="缩小" title="缩小">−</button>
+        <button id="fit" aria-label="重置视角" title="重置视角">⟲</button>
+        <button id="full" aria-label="全屏" title="全屏">⛶</button>
+      </div>
+      <div class="scanline" aria-hidden="true"></div>
+      <div class="stage-foot">
+        <div class="model-state"><i class="state-dot"></i><span>三维模型已载入</span><b>● LIVE</b></div>
+        <div class="gestures"><span class="mouse-icon" aria-hidden="true"></span>拖动旋转 <i>/</i> 滚轮缩放 <span class="divider"></span>按住右键平移</div>
+      </div>
+      <div id="loading" class="loading"><span></span>正在构建舰体几何</div>
+    </section>
+    <footer class="dock">
+      <div class="view-picker">
+        <div class="dock-heading"><span class="accent-bar"></span>观察角度 <small>VIEWPORT</small></div>
+        <div class="views" role="group" aria-label="观察角度">
+          <button class="view active" data-view="overview" aria-pressed="true"><span class="view-icon overview-icon"></span><b>全舰</b><small>OVERVIEW</small></button>
+          <button class="view" data-view="top" aria-pressed="false"><span class="view-icon top-icon"></span><b>俯瞰</b><small>TOP DECK</small></button>
+          <button class="view" data-view="prow" aria-pressed="false"><span class="view-icon prow-icon"></span><b>舰艏</b><small>PROW</small></button>
+        </div>
+      </div>
+      <div class="dock-center"><span class="coordinate">X <b>+08.42</b></span><span class="coordinate">Y <b>−00.16</b></span><span class="coordinate">Z <b>−02.74</b></span><i></i><span class="readout">比例 1 : 4,800</span></div>
+      <button id="spin" class="spin-toggle" aria-pressed="false"><span class="orbit-mark">◎</span><span><b>自动环绕</b><small>AUTO ORBIT</small></span><i class="switch"><b></b></i></button>
+    </footer>
+  </main>
+  <dialog id="details" class="details">
+    <button id="detailsClose" class="close" aria-label="关闭">×</button>
+    <div class="dialog-eyebrow">AEGIS CLASS / DOSSIER 01</div>
+    <h2>天穹级</h2>
+    <p>以参考图中的巨型星际舰队主舰为灵感：宽阔的环形舰岛托起层叠指挥区，扁平装甲舰体向舰艏收束成锋利长矛。深蓝金属、连续舷窗和暖金色信标呈现出深空工业舰队的规模感。</p>
+    <div class="specs"><div><span>舰级</span><b>深空重型旗舰</b></div><div><span>结构</span><b>环形舰岛 / 楔形舰体</b></div><div><span>观察</span><b>拖动旋转 · 滚轮缩放</b></div><div><span>模型</span><b>程序化三维几何</b></div></div>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

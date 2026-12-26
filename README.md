@@ -68,6 +68,7 @@ npm run build
 | [鹈鹕骑自行车](PelicanRide/README.md) | Vercel `/pelican-ride/`，可离线播放的 SVG 动画。 |
 | [芯片内部结构](ChipAssembly/README.md) | Vercel `/chip-assembly/`，交互式三维芯片装配与离线下载。 |
 | [环航者](OrbitalArchive/README.md) | Vercel `/orbital-archive/`，参考图重建的多环飞船、交互观察与 GLB 下载。 |
+| [天穹级旗舰](AegisFlagship/README.md) | Vercel `/aegis-flagship/`，层叠环形舰岛与长矛楔形舰体的三维查看器。 |
 | [汐影 S1](TideS1/README.md) | Vercel `/tide-s1/`，跑车三维展厅与模型下载。 |
 | [钱从哪来](money-creation-lab/README.md) | Vercel `/money-creation-lab/`，交互理解存款、准备金和政策利率。 |
 | [旅行 AA 记账](travel-aa-ledger/README.md) | Vercel `/travel-aa-ledger/`，多币种消费分摊、结算与本地备份。 |

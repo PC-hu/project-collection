@@ -8,6 +8,7 @@ const apps = [
   { directory: 'universe-scale-lab', slug: 'universe-scale-lab', output: 'dist' },
   { directory: 'PelicanRide', slug: 'pelican-ride', output: 'dist' },
   { directory: 'OrbitalArchive', slug: 'orbital-archive', output: 'dist' },
+  { directory: 'AegisFlagship', slug: 'aegis-flagship', output: 'dist' },
   { directory: 'ChipAssembly', slug: 'chip-assembly', output: 'dist' },
   { directory: "TideS1", slug: "tide-s1", output: "dist" },
   { directory: 'money-creation-lab', slug: 'money-creation-lab', output: 'dist' },

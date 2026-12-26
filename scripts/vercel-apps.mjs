@@ -10,6 +10,7 @@ const apps = [
   { directory: 'OrbitalArchive', slug: 'orbital-archive', output: 'dist' },
   { directory: 'AegisFlagship', slug: 'aegis-flagship', output: 'dist' },
   { directory: 'OrbitalFleet', slug: 'orbital-fleet', output: 'dist' },
+  { directory: 'BaoanLive', slug: 'baoan-live', output: 'dist' },
   { directory: 'ChipAssembly', slug: 'chip-assembly', output: 'dist' },
   { directory: "TideS1", slug: "tide-s1", output: "dist" },
   { directory: 'money-creation-lab', slug: 'money-creation-lab', output: 'dist' },

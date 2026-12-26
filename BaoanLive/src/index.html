@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#100818">
+  <title>网球音乐嘉年华 · 深圳宝安体育场</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ed1b75'/%3E%3Cpath stroke='white' stroke-width='3' stroke-linecap='round' d='M6 15v3m5-7v10m5-15v20m5-15v10m5-7v3'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="__BASE__style.css">
+  <script defer src="__BASE__app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" class="symbols" fill="none">
+    <symbol viewBox="0 0 24 24" id="pin"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+    <symbol viewBox="0 0 24 24" id="speaker"><path d="M3 9h4l5-4v14l-5-4H3zM16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+    <symbol viewBox="0 0 24 24" id="muted"><path d="M2 9h4l6-5v16l-6-5H2zM16 9l6 6m-6 0 6-6"/></symbol>
+    <symbol viewBox="0 0 24 24" id="expand"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5"/></symbol>
+    <symbol viewBox="0 0 24 24" id="shrink"><path d="M8 3v5H3m13-5v5h5M3 16h5v5m8 0v-5h5"/></symbol>
+    <symbol viewBox="0 0 24 24" id="question"><circle cx="12" cy="12" r="9.5"/><path d="M8.9 9a3.2 3 0 0 1 6.3.4c0 2.6-3.2 2.6-3.2 4.6M12 17.2v.15"/></symbol>
+    <symbol viewBox="0 0 24 24" id="photo"><path d="M4.3 6.7h3.1l1.7-2.6h5.8l1.7 2.6h3.1c1.35 0 2.3.97 2.3 2.3v9c0 1.38-1 2.3-2.3 2.3H4.3C3 20.3 2 19.38 2 18V9c0-1.33.95-2.3 2.3-2.3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol viewBox="0 0 24 24" id="mouse"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></symbol>
+    <symbol viewBox="0 0 24 24" id="video"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3.8v11.6L16 14"/></symbol>
+    <symbol viewBox="0 0 24 24" id="up"><path d="m6 15 6-6 6 6"/></symbol>
+    <symbol viewBox="0 0 24 24" id="cross"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol viewBox="0 0 24 24" id="crowd"><circle cx="10" cy="8" r="4"/><path d="M2 21c0-8 16-8 16 0m-2-17a4 4 0 0 1 0 8m2 3q4 1 4 5"/></symbol>
+    <symbol viewBox="0 0 24 24" id="mic"><circle cx="16" cy="8" r="6"/><path d="m10 8-8 12 2 2 12-8m-4-10 8 8"/></symbol>
+    <symbol viewBox="0 0 24 24" id="seat"><path d="M4 11V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5M6 21v-2m12 2v-2M6 13v2h12v-2a2 2 0 0 1 4 0v3a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-3a2 2 0 0 1 4 0Z"/></symbol>
+    <symbol viewBox="0 0 24 24" id="aerial"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></symbol>
+    <symbol viewBox="0 0 24 24" id="jump"><path d="M12 18V3m-7 7 7-7 7 7M4 21h16"/></symbol>
+  </svg>
+  <canvas id="world" tabindex="0" aria-label="宝安体育场音乐嘉年华三维场景"></canvas>
+  <div id="hud">
+    <header>
+      <div class="brand">
+        <svg class="wave" viewBox="0 0 48 44" aria-hidden="true"><path d="M5 18v9m8-16v22m8-29v36m8-29v21m8-25v28m8-18v10"/></svg>
+        <div>
+          <div class="title"><h1>网球音乐嘉年华</h1><span class="live">LIVE</span></div>
+          <div class="place"><svg><use href="#pin"/></svg>深圳 · 宝安体育场</div>
+        </div>
+      </div>
+      <div id="tools">
+        <button type="button" id="audio" aria-label="开启音乐" aria-pressed="false"><svg><use href="#muted"/></svg></button>
+        <button type="button" id="capture" aria-label="保存照片"><svg><use href="#photo"/></svg></button>
+        <button type="button" id="help" aria-label="操作说明"><svg><use href="#question"/></svg></button>
+        <button type="button" id="full" aria-label="全屏观看"><svg><use href="#expand"/></svg></button>
+      </div>
+    </header>
+    <button id="map" aria-label="选择场内位置"><canvas width="320" height="320"></canvas></button>
+    <div id="hint">
+      <span id="walk"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+      <span><svg><use href="#mouse"/></svg> 拖动视角</span>
+      <span class="ground"><kbd>Space</kbd> 跳跃</span>
+      <span class="ground"><kbd>Shift</kbd> 奔跑</span>
+    </div>
+    <div id="camera">
+      <div id="places" hidden aria-label="选择视角"></div>
+      <button id="views" aria-controls="places" aria-expanded="false"><svg><use href="#video"/></svg><span>切换视角</span><svg><use href="#up"/></svg></button>
+    </div>
+    <div id="joystick"><span></span></div>
+    <button type="button" id="hop" class="ground" aria-label="跳跃"><svg><use href="#jump"/></svg></button>
+  </div>
+  <dialog id="instructions">
+    <button id="close" aria-label="关闭"><svg><use href="#cross"/></svg></button>
+    <h2>操作说明</h2>
+    <div id="desktop">
+      <p>移动 <b>W A S D / 方向键</b></p>
+      <p>转动视角 <b>按住鼠标拖动</b></p>
+      <p>跳跃 / 奔跑 <b>空格 / 按住 Shift</b></p>
+      <p>切换视角 <b>1 – 4</b></p>
+      <p>缩放 <b>鼠标滚轮</b></p>
+      <p>隐藏或显示界面 <b>H</b></p>
+    </div>
+    <div id="touch">
+      <p>移动 / 奔跑 <b>左侧摇杆 / 推到底</b></p>
+      <p>转动视角 <b>滑动画面</b></p>
+      <p>跳跃 <b>轻触右侧箭头</b></p>
+    </div>
+    <small>选择「切换视角」可回到预设位置。鸟瞰时可平移查看全场，切回地面即可跳跃。</small>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <div id="loading"><div class="pulse"></div><span>正在进入宝安体育场</span></div>
+</body>
+</html>

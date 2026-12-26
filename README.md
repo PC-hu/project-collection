@@ -2,6 +2,8 @@
 
 本仓库使用一个 Git 仓库和一个 Vercel 项目。各子项目在独立目录开发，需要上线的 Web 项目共用一个域名，通过各自的 URL 路径访问。
 
+开始新任务时，可按场景查[复盘速查表](docs/retrospectives/README.md)，找到最值得先验证的环节和可复用的测试。
+
 ```text
 project-collection/
 ├── api/                   # Vercel Function 入口
@@ -61,7 +63,7 @@ npm run build
 | 项目 | 运行方式 |
 | --- | --- |
 | [网站门户](Portal/index.html) | Vercel `/portal/`，也可直接用浏览器打开 HTML 文件，无需构建。 |
-| [QuickGloss](QuickGloss/README.md) | Windows 桌面取词助手，本地运行。 |
+| [QuickGloss](QuickGloss/) | Windows 桌面取词助手，本地运行。 |
 | [直传](P2PTransfer/README.md) | Vercel `/p2p-transfer/`，浏览器点对点文件与文字传输。 |
 | [6T SRAM 显微镜](SramLab/README.md) | Vercel `/sram-lab/`，交互式 MOS 开关级读写实验。 |
 | [尺度漫游](universe-scale-lab/README.md) | Vercel `/universe-scale-lab/`，从微观连续缩放到可观测宇宙。 |

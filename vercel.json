@@ -5,6 +5,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
+    { "source": "/mechanical-watch", "destination": "/mechanical-watch/", "permanent": true },
     { "source": "/baoan-live", "destination": "/baoan-live/", "permanent": true },
     { "source": "/orbital-fleet", "destination": "/orbital-fleet/", "permanent": true },
     { "source": "/aegis-flagship", "destination": "/aegis-flagship/", "permanent": true },
@@ -21,6 +22,7 @@
     { "source": "/p2p-transfer", "destination": "/p2p-transfer/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/mechanical-watch/", "destination": "/mechanical-watch/index.html" },
     { "source": "/baoan-live/", "destination": "/baoan-live/index.html" },
     { "source": "/orbital-fleet/", "destination": "/orbital-fleet/index.html" },
     { "source": "/aegis-flagship/", "destination": "/aegis-flagship/index.html" },

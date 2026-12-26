@@ -51,7 +51,7 @@ async function main() {
   const ray=new THREE.Ray(), hit=V()
   const flight=createFlight(), keys=new Set(), pointers=new Map()
   const flightPanel=$('#flightPanel'), flightMode=$('#flightMode')
-  let flying=false, bowView=false
+  let flying=false, bowView=false, lastFlight=0, lastHUD=0
   const cameraOffset=V(), cameraTarget=V(), cameraUp=V()
   const actionForKey={w:'forward',s:'reverse',a:'left',d:'right',
     arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',
@@ -67,11 +67,30 @@ async function main() {
     camera.lookAt(cameraTarget.applyQuaternion(flight.orientation).add(flight.position))
   }
   function updateFlightHUD(){
-    $('#flightSpeed').textContent=flight.speed.toFixed(1)
-    $('#flightThrottle').textContent=Math.round(flight.throttle*100)+'%'
-    $('#flightDistance').textContent=flight.travelled.toFixed(0)
-    $('#flightCamera').textContent=bowView?'舰艏视角':'追尾视角'
-    $('#flightCamera').setAttribute('aria-pressed',String(bowView))
+    const values={flightSpeed:flight.speed.toFixed(1),flightThrottle:Math.round(flight.throttle*100)+'%',
+      flightDistance:flight.travelled.toFixed(0),flightCamera:bowView?'舰艏视角':'追尾视角'}
+    for(const [id,value] of Object.entries(values)){
+      const el=document.getElementById(id)
+      if(el.textContent!==value) el.textContent=value
+    }
+    const pressed=String(bowView), cameraButton=$('#flightCamera')
+    if(cameraButton.getAttribute('aria-pressed')!==pressed) cameraButton.setAttribute('aria-pressed',pressed)
+  }
+  // Physics is independent of GPU presentation, including a press/release
+  // that happens while a slow frame is still in flight.
+  function advanceFlight(now=performance.now()){
+    if(!flying) return
+    let delta=Math.min(.75,Math.max(0,(now-lastFlight)/1000))
+    lastFlight=now
+    const actions=activeActions()
+    if(document.hidden) return
+    while(delta>1e-6){
+      const step=Math.min(delta,.05)
+      flight.step(step,actions);delta-=step
+    }
+    if(now-lastHUD>=90){
+      updateFlightHUD();lastHUD=now
+    }
   }
   function clearInput(){keys.clear();pointers.clear();for(const b of flightPanel.querySelectorAll('[data-action]')) b.classList.remove('held')}
   function setFlight(on){
@@ -87,7 +106,7 @@ async function main() {
     canvas.setAttribute('aria-label',on?'天穹旗舰驾驶模式，W/S 油门，方向键转向，空格刹车':'天穹舰队三维场景。拖动旋转，滚轮缩放')
     if(on){
       flight.reset();bowView=false;camera.up.set(0,1,0)
-      last=performance.now()
+      last=lastFlight=performance.now()
       updateFlightHUD()
     }else{
       // Returning to observation restores the original fleet formation.
@@ -101,7 +120,7 @@ async function main() {
     resize();canvas.focus();schedule()
   }
   function resetFlight(){
-    clearInput();flight.reset();updateFlightHUD();schedule()
+    clearInput();flight.reset();lastFlight=performance.now();updateFlightHUD();schedule()
   }
   function switchCamera(){
     bowView=!bowView;updateFlightHUD();schedule()
@@ -109,7 +128,7 @@ async function main() {
   function draw(reduced=false){
     if(flying){
       flightCamera()
-      present(scene,camera,halo,reduced)
+      present(scene,camera,halo,reduced,true)
       return
     }
     camera.position.copy(navigator.position)
@@ -147,15 +166,13 @@ async function main() {
     if(!frame) frame=requestAnimationFrame(tick)
   }
   function tick(time){
-    if(busy()){
+    if(flying) advanceFlight(time)
+    if(busy() || (flying && flight.moving && performance.now()<slowUntil && performance.now()-submitted<100)){
       frame=requestAnimationFrame(tick)
       return
     }
     const actions=activeActions()
-    if(flying){
-      flight.step((time-last)/1000,actions)
-      updateFlightHUD()
-    } else if(transition){
+    if(!flying && transition){
       const {start,from,to,target,origin}=transition
       const t=THREE.MathUtils.clamp((time-start)/900,0,1)
       const s=t*t*(3-2*t)
@@ -165,7 +182,7 @@ async function main() {
       navigator.position.setFromSphericalCoords(blend('radius')+spread,blend('phi'),blend('theta')).add(controls.target)
       controls.update()
       if(t>=1) transition=null
-    } else if(controls.autoRotate) {
+    } else if(!flying && controls.autoRotate) {
       controls.update(Math.min((time-last)/1000,.16))
     }
     last=time
@@ -220,7 +237,7 @@ async function main() {
     move({target:point,eye:direction.setLength(size).add(point)},null)
   })
   function resize(){
-    const scale=Math.min(devicePixelRatio,1.6,2880/innerWidth,1800/innerHeight)
+    const scale=flying ? Math.min(devicePixelRatio,1,1000/innerWidth,720/innerHeight) : Math.min(devicePixelRatio,1.6,2880/innerWidth,1800/innerHeight)
     renderer.setPixelRatio(scale)
     renderer.setSize(innerWidth,innerHeight,false)
     for(const c of [camera,navigator]){
@@ -262,25 +279,28 @@ async function main() {
     const action=actionForKey[key]
     if(!action) return
     e.preventDefault()
+    if(!keys.has(action)) advanceFlight()
     keys.add(action);beginInput()
   })
   window.addEventListener('keyup',e=>{
     const action=actionForKey[e.key.toLowerCase()]
-    if(action){keys.delete(action);if(flying) schedule()}
+    if(action){if(keys.has(action)) advanceFlight();keys.delete(action);if(flying) schedule()}
   })
-  window.addEventListener('blur',()=>{clearInput()})
-  document.addEventListener('visibilitychange',()=>{if(document.hidden) clearInput()})
+  window.addEventListener('blur',()=>{advanceFlight();clearInput()})
+  document.addEventListener('visibilitychange',()=>{lastFlight=performance.now();if(document.hidden) clearInput()})
   $('dialog').addEventListener('close',clearInput)
   flightPanel.querySelectorAll('[data-action]').forEach(button=>{
     button.addEventListener('pointerdown',event=>{
       if(!flying) return
       event.preventDefault()
       button.setPointerCapture(event.pointerId)
+      advanceFlight()
       pointers.set(event.pointerId,button.dataset.action)
       button.classList.add('held');beginInput()
     })
     for(const type of ['pointerup','pointercancel','lostpointercapture']){
       button.addEventListener(type,event=>{
+        if(pointers.has(event.pointerId)) advanceFlight()
         pointers.delete(event.pointerId);button.classList.remove('held')
         if(flying) schedule()
       })

@@ -6,6 +6,7 @@ import { makeIsland } from './island.mjs'
 import { finishShip } from './metal.mjs'
 import { makeOrbit } from './orbit.mjs'
 import { createFleet } from './fleet.mjs'
+import { createFlight } from './flight.mjs'
 
 const $ = selector => document.querySelector(selector)
 const canvas = $('canvas')
@@ -48,7 +49,69 @@ async function main() {
   controls.update()
   const bounds=hullBounds().map(([a,b])=>new THREE.Box3(V(...a),V(...b)))
   const ray=new THREE.Ray(), hit=V()
+  const flight=createFlight(), keys=new Set(), pointers=new Map()
+  const flightPanel=$('#flightPanel'), flightMode=$('#flightMode')
+  let flying=false, bowView=false
+  const cameraOffset=V(), cameraTarget=V(), cameraUp=V()
+  const actionForKey={w:'forward',s:'reverse',a:'left',d:'right',
+    arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down',
+    q:'rollLeft',e:'rollRight',' ':'brake',shift:'boost'}
+  const activeActions=()=>new Set([...keys,...pointers.values()])
+  function flightCamera(){
+    group.position.copy(flight.position);group.quaternion.copy(flight.orientation)
+    halo.position.copy(flight.position);halo.quaternion.copy(flight.orientation)
+    cameraOffset.set(...(bowView?[29,4.5,0]:[-55,19,26]))
+    cameraTarget.set(...(bowView?[85,4.5,0]:[10,1,0]))
+    camera.position.copy(cameraOffset.applyQuaternion(flight.orientation).add(flight.position))
+    camera.up.copy(cameraUp.set(0,1,0).applyQuaternion(flight.orientation))
+    camera.lookAt(cameraTarget.applyQuaternion(flight.orientation).add(flight.position))
+  }
+  function updateFlightHUD(){
+    $('#flightSpeed').textContent=flight.speed.toFixed(1)
+    $('#flightThrottle').textContent=Math.round(flight.throttle*100)+'%'
+    $('#flightDistance').textContent=flight.travelled.toFixed(0)
+    $('#flightCamera').textContent=bowView?'舰艏视角':'追尾视角'
+    $('#flightCamera').setAttribute('aria-pressed',String(bowView))
+  }
+  function clearInput(){keys.clear();pointers.clear();for(const b of flightPanel.querySelectorAll('[data-action]')) b.classList.remove('held')}
+  function setFlight(on){
+    if(flying===on) return
+    clearInput()
+    flying=on
+    spin(false);transition=null;dragging=false
+    controls.enabled=!on
+    document.body.dataset.mode=on?'flight':'observe'
+    flightPanel.hidden=!on
+    flightMode.setAttribute('aria-pressed',String(on))
+    flightMode.textContent=on?'返回观景':'启动驾驶'
+    canvas.setAttribute('aria-label',on?'天穹旗舰驾驶模式，W/S 油门，方向键转向，空格刹车':'天穹舰队三维场景。拖动旋转，滚轮缩放')
+    if(on){
+      flight.reset();bowView=false;camera.up.set(0,1,0)
+      last=performance.now()
+      updateFlightHUD()
+    }else{
+      // Returning to observation restores the original fleet formation.
+      flight.reset()
+      group.position.set(0,0,0);group.quaternion.identity()
+      halo.position.set(0,0,0);halo.quaternion.identity()
+      camera.up.set(0,1,0)
+      navigator.position.copy(views.wide.eye);controls.target.copy(views.wide.target)
+      controls.update();select('wide')
+    }
+    resize();canvas.focus();schedule()
+  }
+  function resetFlight(){
+    clearInput();flight.reset();updateFlightHUD();schedule()
+  }
+  function switchCamera(){
+    bowView=!bowView;updateFlightHUD();schedule()
+  }
   function draw(reduced=false){
+    if(flying){
+      flightCamera()
+      present(scene,camera,halo,reduced)
+      return
+    }
     camera.position.copy(navigator.position)
     camera.quaternion.copy(navigator.quaternion)
     navigator.getWorldDirection(ray.direction)
@@ -88,7 +151,11 @@ async function main() {
       frame=requestAnimationFrame(tick)
       return
     }
-    if(transition){
+    const actions=activeActions()
+    if(flying){
+      flight.step((time-last)/1000,actions)
+      updateFlightHUD()
+    } else if(transition){
       const {start,from,to,target,origin}=transition
       const t=THREE.MathUtils.clamp((time-start)/900,0,1)
       const s=t*t*(3-2*t)
@@ -102,12 +169,12 @@ async function main() {
       controls.update(Math.min((time-last)/1000,.16))
     }
     last=time
-    const moving=!!transition || controls.autoRotate || dragging
+    const moving=flying ? flight.moving || actions.size>0 : !!transition || controls.autoRotate || dragging
     submitted=performance.now()
-    draw(moving && submitted<slowUntil)
+    draw(moving && (flying || submitted<slowUntil))
     if(moving) fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
     frame=0
-    if(transition || controls.autoRotate) schedule()
+    if(flying ? moving : transition || controls.autoRotate) schedule()
   }
   const select=name=>buttons.forEach(btn=>btn.setAttribute('aria-pressed',String(name===btn.dataset.view)))
   function spin(value){
@@ -129,7 +196,7 @@ async function main() {
     transition={target,origin:controls.target.clone(),from,to,start:performance.now()-(reducedMotion.matches?1000:0)}
     schedule()
   }
-  const go=name=>move(views[name],name)
+  const go=name=>{if(flying) setFlight(false);move(views[name],name)}
   controls.addEventListener('change',schedule)
   controls.addEventListener('end',()=>{
     dragging=false
@@ -142,6 +209,7 @@ async function main() {
     select(null)
   })
   canvas.addEventListener('dblclick',event=>{
+    if(flying) return
     const pointer=new THREE.Vector2(2*event.clientX/innerWidth-1,1-2*event.clientY/innerHeight)
     const pick=new THREE.Raycaster()
     pick.setFromCamera(pointer,camera)
@@ -157,7 +225,7 @@ async function main() {
     renderer.setSize(innerWidth,innerHeight,false)
     for(const c of [camera,navigator]){
       c.aspect=innerWidth/innerHeight
-      c.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.max(aspect/c.aspect,1)*288/1050))
+      c.fov=c===camera&&flying ? (c.aspect<1?68:49) : THREE.MathUtils.radToDeg(2*Math.atan(Math.max(aspect/c.aspect,1)*288/1050))
       c.updateProjectionMatrix()
     }
     draw()
@@ -177,8 +245,49 @@ async function main() {
   buttons.forEach(btn=>btn.onclick=()=>go(btn.dataset.view))
   $('#reset').onclick=()=>go('wide')
   $('#orbit').onclick=()=>spin(!controls.autoRotate)
+  flightMode.onclick=()=>setFlight(!flying)
+  $('#flightCamera').onclick=switchCamera
+  $('#flightReset').onclick=resetFlight
+  function beginInput(){
+    if(!frame) last=performance.now()
+    schedule()
+  }
+  window.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.altKey||e.metaKey||$('dialog').open) return
+    const key=e.key.toLowerCase()
+    if(key==='g'&&!e.repeat){e.preventDefault();setFlight(!flying);return}
+    if(!flying) return
+    if(key==='c'&&!e.repeat){e.preventDefault();switchCamera();return}
+    if((key==='r'||key==='home')&&!e.repeat){e.preventDefault();resetFlight();return}
+    const action=actionForKey[key]
+    if(!action) return
+    e.preventDefault()
+    keys.add(action);beginInput()
+  })
+  window.addEventListener('keyup',e=>{
+    const action=actionForKey[e.key.toLowerCase()]
+    if(action){keys.delete(action);if(flying) schedule()}
+  })
+  window.addEventListener('blur',()=>{clearInput()})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) clearInput()})
+  $('dialog').addEventListener('close',clearInput)
+  flightPanel.querySelectorAll('[data-action]').forEach(button=>{
+    button.addEventListener('pointerdown',event=>{
+      if(!flying) return
+      event.preventDefault()
+      button.setPointerCapture(event.pointerId)
+      pointers.set(event.pointerId,button.dataset.action)
+      button.classList.add('held');beginInput()
+    })
+    for(const type of ['pointerup','pointercancel','lostpointercapture']){
+      button.addEventListener(type,event=>{
+        pointers.delete(event.pointerId);button.classList.remove('held')
+        if(flying) schedule()
+      })
+    }
+  })
   bindInterface(go)
-  resize()
+  setFlight(true)
   $('#status').hidden=true
   document.body.dataset.ready='true'
 }
@@ -220,7 +329,7 @@ function bindInterface(go){
       'M9 4v5H4m16 0h-5V4m0 16v-5h5M4 15h5v5':'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5')
   })
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey || e.altKey || e.metaKey || e.repeat || guide.open) return
+    if(e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || e.repeat || guide.open) return
     const key=e.key.toLowerCase()
     if(key==='h'||(hud.hidden && key==='escape')) toggleHud()
     else if(key==='?' ) guide.showModal()

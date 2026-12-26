@@ -32,6 +32,39 @@
         <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg>
       </button>
     </div>
+    <button id="flightMode" aria-pressed="false" data-hint="驾驶 / 观景  G">启动驾驶</button>
+    <section id="flightPanel" aria-label="旗舰驾驶控制" hidden>
+      <div class="flight-info">
+        <span class="flight-badge">FLIGHT MODE · 旗舰驾驶</span>
+        <div class="telemetry">
+          <div><small>航速 / U·S⁻¹</small><strong id="flightSpeed">0.0</strong></div>
+          <div><small>油门</small><strong id="flightThrottle">0%</strong></div>
+          <div><small>航程 / U</small><strong id="flightDistance">0</strong></div>
+        </div>
+        <p>W/S 油门 · A/D 转向 · ↑↓ 俯仰 · Q/E 横滚 · Space 刹车</p>
+      </div>
+      <div class="flight-controls">
+        <div class="steering" aria-label="方向">
+          <button data-action="up" aria-label="抬头">↑</button>
+          <button data-action="left" aria-label="向左">←</button>
+          <button data-action="down" aria-label="低头">↓</button>
+          <button data-action="right" aria-label="向右">→</button>
+          <button data-action="rollLeft" aria-label="向左横滚">↶</button>
+          <button data-action="rollRight" aria-label="向右横滚">↷</button>
+        </div>
+        <div class="flight-thrust" aria-label="推进">
+          <button data-action="forward" aria-label="加大油门">加速</button>
+          <button data-action="reverse" aria-label="减小油门">减速 / 倒车</button>
+          <button data-action="brake" aria-label="制动">刹车</button>
+          <button data-action="boost" aria-label="加力">加力</button>
+        </div>
+        <div class="flight-options">
+          <button id="flightCamera" aria-pressed="false" data-hint="切换镜头 C">追尾视角</button>
+          <button id="flightReset" data-hint="返航 R">返航</button>
+        </div>
+      </div>
+      <p class="flight-note">相对场景单位 · 自由飞行，无碰撞模拟 · 返回观景恢复原编队</p>
+    </section>
     <nav aria-label="观察镜头">
       <button data-view="wide" aria-pressed="true" data-hint="全景  1">
         <svg viewBox="0 0 24 24"><path d="M2.5 5.5q9.5 3 19 0v13q-9.5-3-19 0Z"/><path d="m3 15 4.5-4.5 5.5 5.6 3.7-3.8 4.7 4.7"/><circle cx="16" cy="10" r=".65" fill="currentColor"/></svg>全景
@@ -67,7 +100,11 @@
       <dt>放大或缩小</dt><dd>滚动滚轮</dd>
       <dt>聚焦舰体局部</dt><dd>双击主舰</dd>
       <dt>切换镜头</dt><dd><kbd>1</kbd> – <kbd>4</kbd></dd>
-      <dt>自动环绕</dt><dd><kbd>空格</kbd></dd>
+      <dt>自动环绕（观景）</dt><dd><kbd>空格</kbd></dd>
+      <dt>驾驶 / 观景</dt><dd><kbd>G</kbd></dd>
+      <dt>油门 / 制动（驾驶）</dt><dd><kbd>W</kbd> <kbd>S</kbd> <kbd>Space</kbd></dd>
+      <dt>转向 / 俯仰 / 横滚</dt><dd><kbd>A D</kbd> <kbd>↑ ↓</kbd> <kbd>Q E</kbd></dd>
+      <dt>加力 / 切换镜头</dt><dd><kbd>Shift</kbd> <kbd>C</kbd></dd>
       <dt>重置视角</dt><dd><kbd>R</kbd></dd>
       <dt>隐藏或显示界面</dt><dd><kbd>H</kbd></dd>
       <dt id="fullscreenLabel">全屏</dt><dd id="fullscreenKey"><kbd>F</kbd></dd>

@@ -89,6 +89,7 @@ const fragmentShader = /* glsl */`
 varying vec3 vWorld, vNormal, vLight;
 varying float vFinish;
 uniform sampler2D metal, shadowDepth;
+uniform vec3 eyeLocal;
 
 float shadow(vec3 N){
   vec2 px=vec2(.46/2048.,.46/2048.);
@@ -104,7 +105,7 @@ float hash(vec2 p) {
   return fract(52.982*fract(dot(p,vec2(.06711,.005837))));
 }
 void main(){
-  vec3 V=normalize(cameraPosition-vWorld);
+  vec3 V=normalize(eyeLocal-vWorld);
   vec3 F=normalize(vNormal);
   F=dot(F,V)<0. ? -F : F;
   vec3 U=abs(F.x)>.78 ? vec3(0,0,1) : vec3(1,0,0);
@@ -167,7 +168,7 @@ export function finishShip(renderer, assemblies) {
   const material=new THREE.ShaderMaterial({
     vertexShader,fragmentShader,side: THREE.DoubleSide,
     uniforms: {
-      metal:{value:plating()}, sunlight:{value:projection}, shadowDepth:{value:shadow.depthTexture}
+      eyeLocal:{value:new THREE.Vector3()}, metal:{value:plating()}, sunlight:{value:projection}, shadowDepth:{value:shadow.depthTexture}
     }
   })
   const occluder=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,colorWrite:false})
@@ -179,13 +180,27 @@ export function finishShip(renderer, assemblies) {
   }
   lightScene.add(group)
   function bake(){
+    // The baked shadow and plating are ship-local; preserve the pose on context restore.
+    const parent=group.parent, position=group.position.clone(), rotation=group.quaternion.clone()
+    lightScene.add(group)
+    group.position.set(0,0,0)
+    group.quaternion.identity()
     for(const part of group.children) part.material=occluder
     renderer.setRenderTarget(shadow)
     renderer.render(lightScene,light)
     renderer.setRenderTarget(null)
     for(const part of group.children) part.material=material
+    group.position.copy(position)
+    group.quaternion.copy(rotation)
+    if(parent && parent!==lightScene) parent.add(group)
   }
   bake()
+  const eye=new THREE.Vector3()
+  for(const part of group.children) {
+    part.onBeforeRender=(_renderer,_scene,camera)=>{
+      material.uniforms.eyeLocal.value.copy(group.worldToLocal(camera.getWorldPosition(eye)))
+    }
+  }
   group.name='天穹级旗舰'
   const halo=makeHalos(lamps)
   return {group,halo,restore:bake}

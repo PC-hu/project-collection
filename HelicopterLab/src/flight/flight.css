@@ -1,0 +1,366 @@
+body[data-mode='flight'] {
+  --flight-text: #f1f7fa;
+  --flight-sub: #a8bcc8;
+  --flight-border: #a5c6cf40;
+  --flight-mint: #9cffdf;
+  background: #14212b;
+  color: var(--flight-text);
+}
+body[data-mode='flight'] header {
+  background: #14212b;
+  border-color: #334550;
+}
+body[data-mode='flight'] .brand span,
+body[data-mode='flight'] .tools {
+  color: var(--flight-sub);
+}
+body[data-mode='flight'] .brand span,
+body[data-mode='flight'] #full {
+  border-color: #415560;
+}
+body[data-mode='flight'] nav {
+  background: #1e303d;
+}
+body[data-mode='flight'] nav button {
+  color: #b7c8d0;
+}
+body[data-mode='flight'] nav button[aria-pressed='true'] {
+  background: var(--flight-mint);
+  color: #14252a;
+}
+body[data-mode='flight'] .stage {
+  inset: 0;
+}
+body[data-mode='flight'] #scene {
+  cursor: default;
+}
+body[data-mode='flight'] #scene:focus {
+  outline: none;
+}
+#flight-ui {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  pointer-events: none;
+}
+#flight-ui h3 {
+  margin: 0;
+}
+#flight-ui button,
+#flight-ui select {
+  pointer-events: auto;
+}
+.flight-glass {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #0b1b2b66, transparent 36%, transparent 67%, #0b1b2b90);
+  z-index: -1;
+}
+#flight-ui[data-view='cockpit'] .flight-glass {
+  box-shadow: inset 0 0 9vw 2vw #111b25a6;
+  background:
+    radial-gradient(ellipse 63% 130% at 50% 68%, transparent 74%, #15243270 75%, #0b1725ce 77%, #0b1725dd 82%, transparent 83%),
+    linear-gradient(180deg, #0b1b2b50, transparent 36%, transparent 65%, #0b1b2b90);
+}
+.flight-title {
+  position: absolute;
+  top: clamp(24px, 5vh, 54px);
+  left: var(--space);
+  text-shadow: 0 2px 12px #111d2b;
+}
+.flight-title .flight-overline {
+  color: var(--flight-mint);
+  font: 700 12px/1.4 Consolas, 'Microsoft YaHei', monospace;
+  letter-spacing: 0.17em;
+}
+.flight-overline span {
+  margin-inline: 0.45em;
+  opacity: 0.7;
+}
+.flight-title h2 {
+  margin: 8px 0;
+  font-size: clamp(34px, 4.4vw, 66px);
+  font-weight: 750;
+  line-height: 1.08;
+  letter-spacing: 0.035em;
+}
+.flight-title p:last-child {
+  color: #d6e2e7;
+  font-size: 14px;
+  letter-spacing: 0.045em;
+}
+.flight-panel {
+  border: 1px solid var(--flight-border);
+  border-radius: 14px;
+  background: #142332ee;
+  box-shadow: 0 12px 30px #08132340;
+}
+.flight-route {
+  position: absolute;
+  top: clamp(24px, 5vh, 54px);
+  right: var(--space);
+  width: clamp(212px, 18vw, 264px);
+  padding: 15px;
+}
+.flight-route-head,
+.flight-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.flight-route-head h3 {
+  font-size: 14px;
+}
+.flight-route-head > span {
+  color: var(--flight-mint);
+  font: 700 13px/1 Consolas, monospace;
+}
+.flight-map {
+  position: relative;
+  height: clamp(105px, 22vh, 174px);
+  margin: 12px 0;
+  border: 1px solid #57727e55;
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at center, #1e3f4b84, #101c2c38),
+    repeating-linear-gradient(0deg, #7898ae19 0 1px, transparent 1px 20px),
+    repeating-linear-gradient(90deg, #7898ae19 0 1px, transparent 1px 20px),
+    #0c1a29;
+}
+.map-front {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  color: #9cb0bd;
+  font-size: 10px;
+}
+#map-route,
+#map-route canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#map-route canvas {
+  cursor: inherit;
+}
+.map-beacon,
+#map-home,
+#map-player {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  transform: translate(-50%, -50%);
+}
+.map-beacon {
+  width: 19px;
+  height: 19px;
+  border: 1px solid #78979e;
+  border-radius: 50%;
+  background: #1b303c;
+  color: #c1d2d9;
+  font: 700 11px/1 Consolas, monospace;
+}
+.map-beacon[data-state='active'] {
+  background: var(--flight-mint);
+  border-color: var(--flight-mint);
+  color: #15332c;
+  box-shadow: 0 0 13px #72f6ca7a;
+}
+.map-beacon[data-state='done'] {
+  background: #183c39;
+  color: #a7e4d3;
+}
+#map-home {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #ffce93;
+  border-radius: 3px;
+  background: #402e28;
+}
+#map-home[data-active='true'] {
+  border-color: var(--flight-mint);
+  box-shadow: 0 0 10px var(--flight-mint);
+}
+#map-player {
+  width: 9px;
+  height: 12px;
+  color: #fff;
+  filter: drop-shadow(0 0 2px #192630);
+}
+#map-player::after {
+  width: 100%;
+  height: 100%;
+  content: '';
+  background: currentColor;
+  clip-path: polygon(50% 0, 100% 100%, 50% 67%, 0 100%);
+}
+#flight-status {
+  font-weight: 650;
+  font-size: 13px;
+}
+#flight-distance {
+  min-height: 18px;
+  margin-top: 3px;
+  color: var(--flight-sub);
+  font-size: 12px;
+}
+.flight-score {
+  margin-top: 11px;
+  border-top: 1px solid var(--flight-border);
+  padding-top: 10px;
+}
+.flight-score > div,
+.flight-instruments > div {
+  display: grid;
+  gap: 3px;
+  color: var(--flight-sub);
+  font-size: 11px;
+  letter-spacing: 0.075em;
+}
+.flight-score strong,
+.flight-instruments strong {
+  color: var(--flight-text);
+  font: 700 23px/1.1 Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.flight-instruments {
+  display: flex;
+  align-items: start;
+  position: absolute;
+  left: var(--space);
+  bottom: 68px;
+  padding: 12px 17px;
+}
+.flight-instruments > div {
+  width: 101px;
+}
+.flight-instruments > div + div {
+  border-inline-start: 1px solid var(--flight-border);
+  padding-inline-start: 15px;
+}
+.flight-instruments > div:last-child {
+  width: 110px;
+}
+.flight-instruments small {
+  font: 500 11px/1.2 'Microsoft YaHei', sans-serif;
+  color: var(--flight-sub);
+}
+.flight-instruments .pulse-text {
+  padding-block: 3px;
+  color: #ffd0f3;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 19px;
+  white-space: nowrap;
+}
+.flight-toolbar {
+  position: absolute;
+  bottom: 68px;
+  right: var(--space);
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 8px;
+}
+.flight-toolbar button {
+  min-height: 36px;
+  padding-inline: 8px;
+}
+.flight-toolbar button:hover,
+.flight-message button:hover {
+  background: #385665;
+  color: var(--flight-mint);
+}
+.flight-toolbar label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  padding-inline-start: 9px;
+  border-inline-start: 1px solid var(--flight-border);
+  color: var(--flight-sub);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.flight-toolbar select {
+  appearance: auto;
+  min-height: 32px;
+  border-radius: 6px;
+  padding: 0 4px;
+  background: #223d4c;
+  color: var(--flight-text);
+  font-size: 12px;
+}
+.flight-keybar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 19px;
+  align-items: center;
+  position: absolute;
+  bottom: 22px;
+  left: var(--space);
+  color: #f0f6f8;
+  font-size: 12px;
+  text-shadow: 0 1px 5px #052335;
+}
+.flight-keybar span {
+  white-space: nowrap;
+}
+#flight-ui kbd {
+  display: inline-grid;
+  min-width: 20px;
+  height: 21px;
+  padding-inline: 4px;
+  margin-inline-end: 3px;
+  place-items: center;
+  border: 1px solid #9abcd15e;
+  border-radius: 5px;
+  background: #182c3de0;
+  font: 700 11px/1 Consolas, monospace;
+}
+.flight-message {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(340px, 45vw);
+  transform: translate(-50%, -50%);
+  padding: 24px;
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+.flight-message h3 {
+  font-size: 24px;
+}
+.flight-message p {
+  color: var(--flight-sub);
+}
+.flight-message button {
+  justify-self: center;
+  min-height: 37px;
+  padding: 0 20px;
+  background: var(--flight-mint);
+  color: #14252a;
+  font-weight: 700;
+}
+@media (max-width: 1280px) {
+  .brand span {
+    display: none;
+  }
+}
+@media (max-height: 600px) {
+  .flight-route {
+    top: 16px;
+  }
+  .flight-map {
+    margin-block: 7px;
+  }
+  .flight-instruments,
+  .flight-toolbar {
+    bottom: 52px;
+  }
+  .flight-keybar {
+    bottom: 14px;
+  }
+}

@@ -1,6 +1,6 @@
 # 旋翼实验室 · KITE-04
 
-原创虚构轻型民用直升机。桌面浏览器使用 Three.js 与 WebGL 2 实时绘制，几何、涂装、光照均在本地生成。建议开启硬件加速。软件渲染时会在动画中降低渲染分辨率，暂停后恢复。
+原创虚构轻型民用直升机。桌面浏览器使用 Three.js 与 WebGL 2 实时绘制，几何、涂装、光照均在本地生成。建议开启硬件加速。观景视图使用固定的设备像素比例（最高 2×），街机飞行使用手动选择的渲染比例。
 
 ```sh
 npm ci
@@ -19,6 +19,14 @@ npm run build
 - 可拖动播放条、单步前进、按空格暂停或播放。变距百分比表示动画输入幅度，播放条角度表示当前动画方位。
 
 概念参考 FAA [《Helicopter Flying Handbook》第三章](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/helicopter_flying_handbook/hfh_ch03.pdf)和[第四章](https://www.faa.gov/sites/faa.gov/files/regulations_policies/handbooks_manuals/aviation/helicopter_flying_handbook/hfh_ch04.pdf)。几何、配色、比例和运动均为自定义示意。连杆随端点伸缩，分解时留有展示间隔。模型省略真实机构约束、气动力、传动与飞行动力学，仅用于观赏与概念教学。
+
+## 街机飞行 · 暮光环谷
+
+从顶部选择「街机飞行」。按住 ↑ 起飞，WASD 移动，Q / E 转向，↓ 降低高度。松开控制键后，KITE-04 逐渐悬停。近距离按空格释放环形光脉冲，依次点亮航线图上的 4 枚浮标，每枚得 100 分。返回发光平台并落地再得 150 分，完成挑战。
+
+C 切换追尾与第一人称视角，Esc 暂停，R 重开挑战。底部可选柔和、标准或灵敏转向，以及 75%、100%、150%、200% 的渲染比例。画质保持在所选比例，切回观景页后可继续原观察状态，再次进入街机页会接续当前挑战。
+
+需要桌面键盘和 WebGL 2。使用虚构地形、游戏单位、简化移动和纯视觉光脉冲，适合街机游玩。
 
 ## 复用模型
 

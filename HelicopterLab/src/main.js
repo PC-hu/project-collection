@@ -27,8 +27,11 @@ import {
   Cuboid,
   Orbit,
   AlignEndHorizontal,
+  Gamepad2,
+  Camera,
 } from 'lucide'
 import { createStudio } from './studio.js'
+import { createFlight } from './flight/flight.js'
 import { createLabels, parts } from './labels.js'
 import { tau } from './model/shapes.js'
 
@@ -61,6 +64,8 @@ const icons = {
   Cuboid,
   Orbit,
   AlignEndHorizontal,
+  Gamepad2,
+  Camera,
 }
 const icon = (name) => `<i data-lucide="${name}"></i>`
 const refreshIcons = () => createIcons({ icons })
@@ -71,6 +76,11 @@ function refreshSlider(input) {
 }
 function start(studio) {
   const { model, controls, camera } = studio
+  const nav = document.querySelectorAll('nav button')
+  const canvas = $('#scene')
+  const viewerHelp = $('#viewer-help')
+  const flightHelp = $('#flight-help')
+  let flight, flying = false
   const pose = { phase: 0, collective: 0.35, cyclic: 0, spread: 0 }
   const labels = createLabels($('#labels'), studio)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
@@ -128,9 +138,6 @@ function start(studio) {
   function setMode(next) {
     const old = mode
     mode = next
-    document
-      .querySelectorAll('nav button')
-      .forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === mode))
     $('.title').hidden = mode !== 'whole'
     if (old !== mode && (mode === 'explode' || old === 'explode')) showLabels(mode === 'explode')
     if (reduced.matches || old === next) return finishTransition()
@@ -149,7 +156,35 @@ function start(studio) {
     controls.target.copy(target)
     invalidate()
   }
-  document.querySelectorAll('nav button').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)))
+  function selectMode(next) {
+    const wasFlying = flying
+    if (next === 'flight' && !flight) {
+      try {
+        flight = createFlight($('#flight-ui'), canvas, studio)
+      } catch (error) {
+        $('#error').hidden = false
+        $('#error').textContent = error.message
+        console.error(error)
+        return
+      }
+    }
+    flying = next === 'flight'
+    if (flying && wasFlying) return
+    $('#error').hidden = true
+    document.body.dataset.mode = next
+    $('#viewer-ui').hidden = $('#viewer-panel').hidden = flying
+    $('#flight-ui').hidden = !flying
+    controls.enabled = !flying
+    if (wasFlying !== flying) {
+      flight.setActive(flying)
+      if (!flying) studio.resize()
+      if (transition) finishTransition()
+      invalidate()
+    }
+    for (const button of nav) button.setAttribute('aria-pressed', button.dataset.mode === next)
+    if (!flying && (!wasFlying || next !== mode)) setMode(next)
+  }
+  for (const button of nav) button.onclick = () => selectMode(button.dataset.mode)
   $('#home').onclick = finishTransition
   function zoom(factor) {
     if (transition) finishTransition()
@@ -198,7 +233,12 @@ function start(studio) {
       input.oninput()
     }
   }
-  $('#help').onclick = () => $('dialog').showModal()
+  $('#help').onclick = () => {
+    if (flying) {
+      flight.clear()
+      flightHelp.showModal()
+    } else viewerHelp.showModal()
+  }
   $('#full').hidden = !document.fullscreenEnabled
   $('#full').onclick = () =>
     document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
@@ -210,20 +250,27 @@ function start(studio) {
     refreshIcons()
   }
   document.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && !e.repeat && !$('dialog').open && !e.target.closest('select,button')) {
+    if (!flying && e.code === 'Space' && !e.repeat && !viewerHelp.open && !e.target.closest('select,button')) {
       e.preventDefault()
       play(!playing)
     }
   })
   refreshIcons()
   function resize() {
+    if (flying) return flight.resize()
     studio.resize()
     finishTransition()
   }
   window.addEventListener('resize', resize)
   resize()
   function render(now) {
-    if (playing && !$('dialog').open)
+    requestAnimationFrame(render)
+    if (flying) {
+      flight.draw(Math.max(0, Math.min(0.35, (now - lastTime) / 1000)))
+      lastTime = now
+      return
+    }
+    if (playing && !viewerHelp.open)
       updatePhase(
         pose.phase + (Math.max(0, Math.min(0.2, (now - lastTime) / 1000)) * $('#speed').value * tau) / 3,
       )
@@ -240,10 +287,9 @@ function start(studio) {
     }
     if (dirty) {
       dirty = false
-      studio.draw(pose, playing || transition)
+      studio.draw(pose)
       labels(mode)
     }
-    requestAnimationFrame(render)
   }
   requestAnimationFrame(render)
 }

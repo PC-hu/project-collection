@@ -155,7 +155,6 @@ export function createStudio(canvas) {
   const debug = gl.getExtension('WEBGL_debug_renderer_info')
   const software =
     debug && /swiftshader|llvmpipe|software/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
-  renderer.setPixelRatio(Math.min(software ? 1 : 2, devicePixelRatio))
   renderer.toneMapping = T.NeutralToneMapping
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFSoftShadowMap
@@ -173,7 +172,8 @@ export function createStudio(canvas) {
   rim.position.set(2, 4, -6)
   scene.add(key, rim, new T.HemisphereLight(0xe8f2ff, 0xa7b5ca, 0.62))
   const updateFloor = floor(scene)
-  const model = createHelicopter({ serial: decal('K–04', '#162631'), wordmark: decal('KITE  / /', '#142131') })
+  const markings = { serial: decal('K–04', '#162631'), wordmark: decal('KITE  / /', '#142131') }
+  const model = createHelicopter(markings)
   scene.add(model.root)
   const camera = new T.PerspectiveCamera(21, 1, 0.035, 120)
   const controls = new OrbitControls(camera, canvas)
@@ -184,6 +184,7 @@ export function createStudio(canvas) {
   function resize() {
     const w = canvas.clientWidth,
       h = canvas.clientHeight
+    renderer.setPixelRatio(Math.min(2, devicePixelRatio))
     renderer.setSize(w, h, false)
     camera.aspect = w / h
     camera.updateProjectionMatrix()
@@ -203,16 +204,11 @@ export function createStudio(canvas) {
       .add(target)
     controls.update()
   }
-  function draw(pose, moving) {
-    // Software rasterization can be slow during playback. Restore full resolution at rest.
-    if (software) {
-      const ratio = moving ? 0.65 : 1
-      if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
-    }
+  function draw(pose) {
     model.update(pose)
     updateFloor(pose.spread, model.layers)
     controls.update()
     renderer.render(scene, camera)
   }
-  return { camera, controls, model, resize, frame, draw, software }
+  return { camera, controls, model, resize, frame, draw, renderer, environment: scene.environment, markings }
 }

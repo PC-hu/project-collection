@@ -14,10 +14,11 @@
         <h1>旋翼实验室</h1>
         <span>HELICOPTER LAB</span>
       </div>
-      <nav aria-label="观察模式">
+      <nav aria-label="实验室模式">
         <button data-mode="whole" aria-pressed="true"><i data-lucide="box"></i>整机视图</button>
         <button data-mode="rotor" aria-pressed="false"><i data-lucide="scan"></i>旋翼特写</button>
         <button data-mode="explode" aria-pressed="false"><i data-lucide="layers"></i>分解视图</button>
+        <button data-mode="flight" aria-pressed="false"><i data-lucide="gamepad-2"></i>街机飞行</button>
       </nav>
       <div class="tools">
         <button id="help"><i data-lucide="circle-help"></i>操作指南</button>
@@ -25,40 +26,42 @@
       </div>
     </header>
     <main>
-      <section class="stage" aria-label="三维观察区">
+      <section class="stage" aria-label="三维场景">
         <canvas id="scene" aria-label="KITE-04 虚构民用直升机。拖动旋转，滚轮缩放，右键拖动平移。"></canvas>
-        <div id="labels" hidden><svg aria-hidden="true"></svg></div>
-        <div class="title">
-          <div class="eyebrow"><b></b> CIVIL HELICOPTER</div>
-          <h2>KITE-04</h2>
-          <p id="subject">轻型民用直升机 <span> / </span> 四叶主旋翼</p>
-        </div>
-        <div class="view float">
-          <button id="plus" aria-label="放大" title="放大"><i data-lucide="plus"></i></button>
-          <button id="minus" aria-label="缩小" title="缩小"><i data-lucide="minus"></i></button>
-          <button id="home" aria-label="重置视角" title="重置视角"><i data-lucide="focus"></i></button>
-        </div>
-        <div class="hint"><i data-lucide="mouse"></i>拖动旋转<span></span>滚轮缩放</div>
-        <div class="playback float">
-          <button id="play" aria-label="播放演示" title="播放演示（空格）"><i data-lucide="play"></i></button>
-          <div class="timeline">
-            <div><label for="phase">旋翼演示</label><output for="phase">0°</output></div>
-            <input id="phase" aria-label="旋翼方位" type="range" value="0" max="360" step="1" />
+        <div id="viewer-ui">
+          <div id="labels" hidden><svg aria-hidden="true"></svg></div>
+          <div class="title">
+            <div class="eyebrow"><b></b> CIVIL HELICOPTER</div>
+            <h2>KITE-04</h2>
+            <p id="subject">轻型民用直升机 <span> / </span> 四叶主旋翼</p>
           </div>
-          <button id="step" aria-label="单步前进" title="单步前进"><i data-lucide="step-forward"></i></button>
-          <div class="speed">
-            <select id="speed" aria-label="演示速度">
-              <option value="0.1">0.1×</option>
-              <option value="0.25" selected>0.25×</option>
-              <option value="0.5">0.5×</option>
-              <option value="1">1×</option>
-            </select>
-            <i data-lucide="chevron-down"></i>
+          <div class="view float">
+            <button id="plus" aria-label="放大" title="放大"><i data-lucide="plus"></i></button>
+            <button id="minus" aria-label="缩小" title="缩小"><i data-lucide="minus"></i></button>
+            <button id="home" aria-label="重置视角" title="重置视角"><i data-lucide="focus"></i></button>
+          </div>
+          <div class="hint"><i data-lucide="mouse"></i>拖动旋转<span></span>滚轮缩放</div>
+          <div class="playback float">
+            <button id="play" aria-label="播放演示" title="播放演示（空格）"><i data-lucide="play"></i></button>
+            <div class="timeline">
+              <div><label for="phase">旋翼演示</label><output for="phase">0°</output></div>
+              <input id="phase" aria-label="旋翼方位" type="range" value="0" max="360" step="1" />
+            </div>
+            <button id="step" aria-label="单步前进" title="单步前进"><i data-lucide="step-forward"></i></button>
+            <div class="speed">
+              <select id="speed" aria-label="演示速度">
+                <option value="0.1">0.1×</option>
+                <option value="0.25" selected>0.25×</option>
+                <option value="0.5">0.5×</option>
+                <option value="1">1×</option>
+              </select>
+              <i data-lucide="chevron-down"></i>
+            </div>
           </div>
         </div>
         <p id="error" role="alert" hidden></p>
       </section>
-      <aside class="float">
+      <aside class="float" id="viewer-panel">
         <section class="pitch">
           <div class="heading">
             <i data-lucide="sliders-horizontal"></i>
@@ -88,8 +91,76 @@
           <button id="restore"><i data-lucide="eye"></i>全部显示</button>
         </section>
       </aside>
+      <section id="flight-ui" aria-labelledby="flight-title" hidden>
+        <div class="flight-glass" aria-hidden="true"></div>
+        <div class="flight-title">
+          <p class="flight-overline">KITE-04 <span> / </span> 街机飞行</p>
+          <h2 id="flight-title">暮光环谷</h2>
+          <p>依次点亮 4 枚浮标，再返回平台降落。</p>
+        </div>
+
+        <section class="flight-route flight-panel" aria-labelledby="route-title">
+          <div class="flight-route-head">
+            <h3 id="route-title">环谷航线</h3>
+            <span id="flight-count">0 / 4</span>
+          </div>
+          <div class="flight-map" aria-hidden="true">
+            <span class="map-front">起飞方向 ↑</span>
+            <div id="map-route"></div>
+            <span id="map-home"></span>
+            <span id="map-player"></span>
+          </div>
+          <p id="flight-status" role="status">按 ↑ 从平台起飞</p>
+          <p id="flight-distance">浮标 01</p>
+          <div class="flight-score">
+            <div>得分<strong id="flight-score">000</strong></div>
+            <div>用时<strong id="flight-time">0:00</strong></div>
+          </div>
+        </section>
+
+        <section class="flight-instruments flight-panel" aria-label="飞行读数">
+          <div>离地高度<strong><span id="flight-altitude">0</span> <small>格</small></strong></div>
+          <div>移动速度<strong><span id="flight-speed">0</span> <small>格/秒</small></strong></div>
+          <div>光脉冲<strong class="pulse-text" id="flight-pulse">起飞后可用</strong></div>
+        </section>
+
+        <section class="flight-toolbar flight-panel" aria-label="飞行设置">
+          <button id="flight-camera" type="button" aria-label="第一人称视角" aria-pressed="false" title="切换视角（C）">
+            <i data-lucide="camera"></i><span>追尾视角</span><kbd>C</kbd>
+          </button>
+          <label>转向灵敏度
+            <select id="flight-sensitivity" aria-label="转向灵敏度">
+              <option value="0.65">柔和</option>
+              <option value="1" selected>标准</option>
+              <option value="1.45">灵敏</option>
+            </select>
+          </label>
+          <label>渲染比例
+            <select id="flight-quality" aria-label="渲染比例">
+              <option value="0.75">75%</option>
+              <option value="1" selected>100%</option>
+              <option value="1.5">150%</option>
+              <option value="2">200%</option>
+            </select>
+          </label>
+          <button id="flight-pause" type="button" aria-label="暂停飞行" title="暂停或继续（Esc）"><i data-lucide="pause"></i><i data-lucide="play" hidden></i></button>
+          <button id="flight-reset" type="button" aria-label="重置挑战" title="重置挑战（R）"><i data-lucide="rotate-ccw"></i></button>
+        </section>
+
+        <div class="flight-keybar">
+          <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span>
+          <span><kbd>Q</kbd><kbd>E</kbd> 转向</span>
+          <span><kbd>↑</kbd><kbd>↓</kbd> 升降</span>
+          <span><kbd>Space</kbd> 光脉冲</span>
+        </div>
+        <div class="flight-message flight-panel" id="flight-message" hidden>
+          <h3 id="flight-message-title"></h3>
+          <p id="flight-message-detail"></p>
+          <button id="flight-message-action" type="button"></button>
+        </div>
+      </section>
     </main>
-    <dialog aria-labelledby="guide">
+    <dialog id="viewer-help" aria-labelledby="guide">
       <form method="dialog">
         <button aria-label="关闭"><i data-lucide="x"></i></button>
       </form>
@@ -111,6 +182,21 @@
         KITE-04
         是虚构教学模型。百分比为演示幅度，角度为动画方位，运动及比例经夸张处理，不用于工程设计或飞行训练。
       </p>
+    </dialog>
+    <dialog id="flight-help" aria-labelledby="flight-guide-title">
+      <form method="dialog"><button aria-label="关闭"><i data-lucide="x"></i></button></form>
+      <h2 id="flight-guide-title">暮光环谷 · 操作指南</h2>
+      <dl>
+        <dt>起飞和移动</dt>
+        <dd>按住 ↑ 升高，按住 ↓ 降低。WASD 移动，Q 和 E 转向。松开方向键后逐渐悬停。</dd>
+        <dt>点亮浮标</dt>
+        <dd>飞近当前亮起的光圈，按空格释放环形光脉冲。光圈需要在脉冲的 17 格范围内，也请留意高度差。</dd>
+        <dt>完成航线</dt>
+        <dd>点亮 4 枚浮标后，向航线图上的起点飞行，在发光平台内按住 ↓ 落地。</dd>
+        <dt>视角和设置</dt>
+        <dd>C 切换追尾和第一人称，Esc 暂停，R 重开。右下角可调转向灵敏度和渲染比例。</dd>
+      </dl>
+      <p>本模式使用原创虚构场景和简化的街机飞行规则。</p>
     </dialog>
     <script type="module" src="./src/main.js"></script>
   </body>

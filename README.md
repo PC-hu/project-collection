@@ -63,6 +63,7 @@ npm run build
 | 项目 | 运行方式 |
 | --- | --- |
 | [网站门户](Portal/index.html) | Vercel `/portal/`，也可直接用浏览器打开 HTML 文件，无需构建。 |
+| [深圳导航](shenzhen-navigation/README.md) | Vercel `/shenzhen-navigation/`，深圳自定义路网、路线规划与实时 GPS 导航。 |
 | [QuickGloss](QuickGloss/) | Windows 桌面取词助手，本地运行。 |
 | [直传](P2PTransfer/README.md) | Vercel `/p2p-transfer/`，浏览器点对点文件与文字传输。 |
 | [6T SRAM 显微镜](SramLab/README.md) | Vercel `/sram-lab/`，交互式 MOS 开关级读写实验。 |

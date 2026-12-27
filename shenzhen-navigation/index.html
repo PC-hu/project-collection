@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>深圳导航 · 自定义路网</title>
+  <link rel="icon" href="%BASE_URL%mark.svg" />
+</head>
+<body>
+  <div id="map" aria-label="深圳地图"></div>
+  <main id="panel">
+    <header>
+      <img src="%BASE_URL%mark.svg" width="36" height="36" alt="" />
+      <h1>深圳导航</h1>
+      <span id="status" role="status">加载路网中</span>
+      <button id="info" class="icon" aria-label="使用说明"><i data-icon="CircleHelp"></i></button>
+    </header>
+    <button id="fold" class="icon" aria-label="收起面板"><i data-icon="ChevronDown"></i></button>
+    <div id="sheet">
+      <nav>
+        <button data-tab="plan" aria-pressed="true"><i data-icon="Route"></i><span id="planText">路线规划</span></button>
+        <button data-tab="edit" aria-pressed="false"><i data-icon="SquarePen"></i>自定义路网<b id="count" hidden></b></button>
+      </nav>
+      <div id="storage" role="alert" hidden></div>
+      <section id="plan" aria-label="路线规划">
+        <div id="fields">
+          <div class="fieldGroup">
+            <label><span class="origin"></span><input id="from" placeholder="输入起点或在地图选点" aria-label="起点" autocomplete="off"><button class="icon" id="myPlace" title="以当前位置为起点" aria-label="以当前位置为起点"><i data-icon="LocateFixed"></i></button></label>
+            <label><span class="dest"></span><input id="to" placeholder="输入终点或在地图选点" aria-label="终点" autocomplete="off"><button class="icon" id="clear" aria-label="清除终点"><i data-icon="X"></i></button></label>
+          </div>
+          <button class="icon" id="swap" aria-label="交换起终点"><i data-icon="ArrowUpDown"></i></button>
+        </div>
+        <div id="search" hidden>
+          <div class="row"><strong id="searchTitle"></strong><button id="cancelSearch" class="link">取消</button></div>
+          <div id="results"></div>
+        </div>
+        <div id="options">
+          <div class="group modes" aria-label="出行方式">
+            <button data-mode="drive" aria-pressed="true"><i data-icon="CarFront"></i>驾车</button>
+            <button data-mode="bike" aria-pressed="false"><i data-icon="Bike"></i>骑行</button>
+            <button data-mode="walk" aria-pressed="false"><i data-icon="Footprints"></i>步行</button>
+          </div>
+          <div class="strategies" aria-label="路线偏好">
+            <button data-strategy="time" aria-pressed="true"><i data-icon="Timer"></i>时间最快</button>
+            <button data-strategy="distance" aria-pressed="false"><i data-icon="MoveHorizontal"></i>距离最短</button>
+          </div>
+        </div>
+      </section>
+      <section id="editor" hidden aria-label="自定义路网">
+        <div class="group tools">
+          <button data-tool="road" aria-pressed="true"><i data-icon="Ban"></i>拉黑道路</button>
+          <button data-tool="node" aria-pressed="false"><i data-icon="Waypoints"></i>拉黑节点</button>
+          <button data-tool="virtual" aria-pressed="false"><i data-icon="Spline"></i>虚拟道路</button>
+        </div>
+        <p id="hint"></p>
+        <div class="row">
+          <strong>我的修改</strong>
+          <div>
+            <button class="link" id="undo" disabled><i data-icon="Undo2"></i>撤销</button>
+            <button class="link" id="reset" disabled>恢复原始</button>
+          </div>
+        </div>
+        <div id="changes"></div>
+        <div class="row backups">
+          <button id="import"><i data-icon="Upload"></i>导入</button>
+          <input hidden type="file" accept=".json,application/json" id="file">
+          <button id="export"><i data-icon="Download"></i>导出</button>
+        </div>
+      </section>
+      <div id="selection" hidden>
+        <div class="row"><strong id="selectionText"></strong><button class="icon" id="cancelPick" aria-label="取消选点"><i data-icon="X"></i></button></div>
+        <div class="row" id="endpoints">
+          <button data-end="from">设为起点</button><button data-end="to">设为终点</button>
+        </div>
+        <button id="apply" class="primary"></button>
+      </div>
+      <section id="navigation" hidden aria-live="polite">
+        <div id="turn"><div id="direction"></div><div><b id="turnIn"></b><p id="instruction"></p></div></div>
+        <div class="row"><strong id="remaining"></strong><span id="eta"></span></div>
+        <div class="row"><button class="link" id="follow"><i data-icon="LocateFixed"></i>跟随位置</button><button id="stop"><i data-icon="Square"></i>结束导航</button></div>
+      </section>
+      <section id="summary">
+        <p id="message" role="status">正在加载深圳路网…</p>
+        <div class="row" id="numbers" hidden>
+          <div><span id="duration"></span><span id="distance"></span></div>
+          <button id="steps" class="link">路线详情<i data-icon="ChevronRight"></i></button>
+        </div>
+        <label id="original" hidden><input id="compare" type="checkbox" checked><span id="originalText"></span></label>
+        <button id="start" class="primary" disabled><i data-icon="Navigation"></i>开始导航</button>
+      </section>
+      <p id="warning" hidden>用户自定义道路，现实通行性未核实</p>
+    </div>
+  </main>
+  <div class="legend">
+    <button id="layers" aria-expanded="false"><i data-icon="Layers"></i>图例</button>
+    <div id="key" hidden>
+      <span>规划路线</span><span>原始路线</span><span>禁行路段</span><span>禁行节点</span><span>虚拟道路</span>
+    </div>
+  </div>
+  <div id="controls">
+    <button id="overview" aria-label="全览路线" title="全览路线"><i data-icon="Scan"></i></button>
+    <button id="locate" aria-label="定位" title="定位"><i data-icon="LocateFixed"></i></button>
+    <div><button id="zoomIn" aria-label="放大"><i data-icon="Plus"></i></button>
+    <button id="zoomOut" aria-label="缩小"><i data-icon="Minus"></i></button></div>
+  </div>
+  <div id="toast" hidden role="status"></div>
+  <dialog id="dialog">
+    <div class="row"><h2></h2><button class="icon" id="dismiss" aria-label="关闭"><i data-icon="X"></i></button></div>
+    <div id="content"></div>
+  </dialog>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

@@ -14,7 +14,7 @@ export const landmarks = [
 ]
 export const stops = [
   { name: '外滩', en: 'The Bund', x: -155, z: 8, yaw: Math.PI / 2 },
-  { name: '海关大楼', en: 'Customs House', x: -152, z: 38, yaw: -Math.PI / 2, pitch: -0.206 },
+  { name: '海关大楼', en: 'Customs House', x: -155, z: 38, yaw: -Math.PI / 2, pitch: -0.206 },
   { name: '南京东路', en: 'East Nanjing Rd', x: -505, z: -128, yaw: Math.PI / 2 },
   { name: '北岸大桥', en: 'North Bridge', x: -95, z: -384, yaw: Math.PI / 2 },
   { name: '东方明珠', en: 'Oriental Pearl', x: 166, z: -19, yaw: 0.892, pitch: -0.34 },

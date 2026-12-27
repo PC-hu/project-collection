@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { walker, gull, coupe, ferry } from '../assets/index.js'
 import { buildCity } from './city.js'
+import { streetLife } from './life.js'
+import { sunlight } from './lighting.js'
 import { Player } from './player.js'
 import { atmosphere } from './atmosphere.js'
 import { contactTexture, plane } from './surfaces.js'
@@ -13,12 +15,19 @@ export function createGame(canvas) {
   const lighting = atmosphere(scene, renderer)
   const city = buildCity(scene)
   const player = new Player(city.solids)
+  const light = sunlight(scene, renderer, city.blocks)
+  const animate = streetLife(scene)
   const figures = { walk: walker(), fly: gull(), drive: coupe() }
   scene.add(...Object.values(figures))
+  for (const body of Object.values(figures)) body.traverse(object => {
+    if (object.isMesh) object.castShadow = true
+  })
   const contact = plane(scene, 0, 0.099, 0, 1, 1, 0xffffff, contactTexture())
   contact.material.transparent = true
   contact.material.depthWrite = false
   const boats = [ferry(), ferry(), ferry()]
+  for (const boat of boats) boat.layers.enable(1)
+  scene.traverse(obj => { if (obj.isLight) obj.layers.enable(1) })
   scene.add(...boats)
   const eye = new T.Vector3(), offset = new T.Vector3(), normal = new T.Vector3()
   let time = 0, targetDistance = 0, lastMode, quality = 1, lastX = Infinity, lastZ = Infinity
@@ -35,7 +44,7 @@ export function createGame(canvas) {
   function pose(p) {
     for (const [mode, body] of Object.entries(figures)) body.visible = p.mode === mode
     const model = figures[p.mode]
-    model.position.set(p.x, p.y + 0.074, p.z)
+    model.position.set(p.x, p.y + 0.019, p.z)
     model.rotation.set(0, -p.yaw, 0, 'YXZ')
     if (p.mode === 'walk') {
       const cycle = Math.sin(p.stride * 2.442)
@@ -97,10 +106,12 @@ export function createGame(canvas) {
       city.nearby(lastX, lastZ, [103, 193, 264][quality])
     }
     boats.forEach((boat, i) => {
-      const path = ((time * (4 + i) + [422, 348, 591][i]) % 684) - 342
-      boat.position.set([-64, 47, 95][i], -1.54 + Math.sin(time * 0.9 + i) * 0.091, i === 1 ? path : -path)
+      const path = ((time * (4 + i) + [412, 299, 591][i]) % 684) - 342
+      boat.position.set([-69, 47, 95][i], -1.54 + Math.sin(time * 0.9 + i) * 0.091, i === 1 ? path : -path)
       boat.rotation.y = i === 1 ? Math.PI : 0
     })
+    animate(player, dt, time, quality)
+    light(player, time, quality)
     lighting(camera, time, quality)
     renderer.render(scene, camera)
   }

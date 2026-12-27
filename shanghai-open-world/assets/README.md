@@ -12,6 +12,7 @@
 | bund / dome / peaceHotel | 海关钟楼、圆顶历史建筑、和平饭店 |
 | walker / gull | 城市跑者、黑尾鸥 |
 | coupe / ferry | 双门跑车、浦江客轮 |
+| taxi / signal / kiosk | 双色出租车、悬臂信号灯、报刊亭 |
 | bench / lamppost / planeTree / planter / railing | 长椅、三球路灯、梧桐、花箱、四米栏杆 |
 
 ## 从源代码复用

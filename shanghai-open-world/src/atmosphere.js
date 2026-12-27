@@ -21,7 +21,13 @@ function clouds() {
       c.fill()
     }
   }
-  const map = new T.CanvasTexture(canvas)
+  const softened = document.createElement('canvas')
+  softened.width = 4096
+  softened.height = 512
+  const blur = softened.getContext('2d')
+  blur.filter = 'blur(1.65px)'
+  blur.drawImage(canvas, 0, 0)
+  const map = new T.CanvasTexture(softened)
   map.wrapS = T.RepeatWrapping
   return map
 }
@@ -39,10 +45,10 @@ void main() {
   vec3 d = normalize(vDir);
   float a = max(0.,d.y);
   float haze = pow(1.-a, 4.);
-  vec3 col = mix(vec3(0.06,0.34,0.76),vec3(0.94,0.82,0.62), haze);
-  col += vec3(0.,0.11,0.21)*smoothstep(0.,0.28,a);
-  float s = max(0., dot(d, normalize(vec3(1.,0.34,-0.67))));
-  col += vec3(0.32,0.21,0.12)*pow(s,16.) + vec3(0.85,0.62,0.3)*pow(s,316.);
+  vec3 col = mix(vec3(0.026,0.205,0.566),vec3(0.94,0.82,0.62), haze);
+  col += vec3(0.,0.097,0.21)*smoothstep(0.,0.28,a);
+  float s = max(0., dot(d, normalize(vec3(1.,0.287,-0.754))));
+  col += vec3(0.22,0.121,0.052)*pow(s,16.) + vec3(0.68,0.39,0.13)*pow(s,316.);
   vec2 uv = vec2(atan(d.z,d.x)/6.283185+0.5, a*1.43);
   float bank = texture2D(clouds,uv).a * (1.-smoothstep(0.49,0.69,a)) * smoothstep(0.02,0.13,a);
   col = mix(col, vec3(1.,0.964,0.904), bank * 0.82);
@@ -79,7 +85,7 @@ void main() {
   float fresnel = pow(1.-max(eye.y,0.),3.);
   color = mix(color, r * vec3(0.74,0.94,1.), (0.25+0.59*fresnel)*mirror);
   float glint = smoothstep(1.12,1.43,f) * smoothstep(0.31,1.,h);
-  color += (0.12+pow(max(dot(eye.xz,normalize(vec2(-1.,0.69))),0.),12.))*vec3(1.4,1.23,0.8)*glint;
+  color += (0.08+pow(max(dot(eye.xz,normalize(vec2(-1.,0.69))),0.),30.))*vec3(1.11,0.93,0.56)*glint;
   float haze = 1.-exp(-0.000001*dot(cameraPosition-world,cameraPosition-world));
   gl_FragColor = vec4(mix(color,vec3(0.89,0.814,0.71),haze),1.);
   #include <colorspace_fragment>
@@ -87,14 +93,11 @@ void main() {
 
 export function atmosphere(scene, renderer) {
   scene.fog = new T.FogExp2(0xf8e8d5, 0.00103)
-  scene.add(new T.HemisphereLight(0xfff9f2, 0xc1c4d5, 1.91))
-  const sun = new T.DirectionalLight(0xffedd4, 2.06)
-  sun.position.set(-49, 70, -45)
-  scene.add(sun, sun.target)
   const sky = new T.Mesh(new T.SphereGeometry(1, 32, 16), new T.ShaderMaterial({
     uniforms: { clouds: { value: clouds() } }, vertexShader: skyVS, fragmentShader: skyFS,
     side: T.BackSide, depthWrite: false,
   }))
+  sky.layers.enable(1)
   sky.frustumCulled = false
   sky.renderOrder = 50
   scene.add(sky)
@@ -118,6 +121,7 @@ export function atmosphere(scene, renderer) {
     if (!show || time - last < (quality === 2 ? 0.045 : 0.12)) return
     last = time
     reflected.copy(camera)
+    reflected.layers.set(1)
     reflected.position.y = 2 * waterY - camera.position.y
     camera.getWorldDirection(target)
     target.y *= -1
@@ -125,10 +129,8 @@ export function atmosphere(scene, renderer) {
     reflected.lookAt(target.add(reflected.position))
     reflected.updateMatrixWorld()
     uniforms.reflectedVP.value.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse)
-    water.visible = false
     renderer.setRenderTarget(reflection)
     renderer.render(scene, reflected)
     renderer.setRenderTarget(null)
-    water.visible = true
   }
 }

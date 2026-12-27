@@ -40,6 +40,7 @@ export function plane(scene, x, y, z, w, d, color, map, repeat = 7) {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / repeat, uv.getY(i) * d / repeat)
   const mesh = new T.Mesh(geom, new T.MeshLambertMaterial({ map: map || null, color }))
   mesh.rotation.x = -Math.PI / 2
+  mesh.receiveShadow = true
   mesh.position.set(x, y, z)
   scene.add(mesh)
   return mesh

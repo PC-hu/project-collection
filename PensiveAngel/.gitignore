@@ -1,0 +1,10 @@
+node_modules/
+dist/
+
+model/inputs/
+__pycache__/
+.ruff_cache/
+model/.venv/
+model/tools/
+model/sculpt.glb
+model/tmp*/

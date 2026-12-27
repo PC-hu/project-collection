@@ -8,6 +8,7 @@ const apps = [
   { directory: 'SramLab', slug: 'sram-lab', output: 'dist' },
   { directory: 'universe-scale-lab', slug: 'universe-scale-lab', output: 'dist' },
   { directory: 'PelicanRide', slug: 'pelican-ride', output: 'dist' },
+  { directory: 'PensiveAngel', slug: 'pensive-angel', output: 'dist' },
   { directory: 'OrbitalArchive', slug: 'orbital-archive', output: 'dist' },
   { directory: 'AegisFlagship', slug: 'aegis-flagship', output: 'dist' },
   { directory: 'HelicopterLab', slug: 'helicopter-lab', output: 'dist' },

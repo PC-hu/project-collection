@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#191816" />
+    <title>沉思天使 · 三维雕塑</title>
+    <link rel="icon" href="%BASE_URL%feather.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main aria-label="沉思天使三维展厅">
+      <canvas id="stage" tabindex="0" aria-label="沉思天使三维雕塑。拖动旋转，滚轮缩放，右键平移。按方向键旋转，按空格自动旋转，按 R 复位。"></canvas>
+      <header>
+        <div class="title">
+          <img src="%BASE_URL%feather.svg" alt="" />
+          <div>
+            <h1>沉思天使</h1>
+            <p lang="en">The Pensive Angel</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="round" id="help" aria-label="作品信息与操作说明" title="作品信息与操作说明"><i data-lucide="info"></i></button>
+          <button class="round" id="fullscreen" aria-label="全屏" title="全屏"><i data-lucide="maximize"></i></button>
+          <a class="button" href="%BASE_URL%angel.glb" download="Pensive-Angel.glb" title="下载 GLB 模型" aria-label="下载 GLB 模型">
+            <i data-lucide="download"></i><span>下载模型</span>
+          </a>
+        </div>
+      </header>
+      <div class="tools viewer" role="group" aria-label="镜头工具">
+        <div class="zoom">
+          <button id="plus" aria-label="放大" title="放大"><i data-lucide="plus"></i></button>
+          <button id="minus" aria-label="缩小" title="缩小"><i data-lucide="minus"></i></button>
+        </div>
+        <button id="reset" class="round" aria-label="重置视角" title="重置视角 (R)"><i data-lucide="rotate-ccw"></i></button>
+      </div>
+      <footer class="viewer">
+        <div class="finish" role="group" aria-label="雕塑材质">
+          <button data-finish="paint" title="原色" aria-label="原色" aria-pressed="true"></button>
+          <button data-finish="plaster" title="石膏" aria-label="石膏" aria-pressed="false"></button>
+          <button data-finish="bronze" title="青铜" aria-label="青铜" aria-pressed="false"></button>
+          <span id="finish-name">原色</span>
+        </div>
+        <nav aria-label="观察视角">
+          <button data-view="whole" aria-pressed="true"><i data-lucide="box"></i>全貌</button>
+          <button data-view="face"><i data-lucide="scan-face"></i>面容</button>
+          <button data-view="mask"><i data-lucide="venetian-mask"></i>面具</button>
+          <button data-view="wings"><i data-lucide="feather"></i>羽翼</button>
+          <button data-view="plinth"><i data-lucide="landmark"></i>石座</button>
+        </nav>
+        <button id="spin" aria-label="自动旋转" class="button" aria-pressed="false" title="自动旋转 (空格)"><i data-lucide="rotate-3d"></i><span>自动旋转</span></button>
+      </footer>
+      <div role="status" id="loading">
+        <img src="%BASE_URL%feather.svg" alt="" />
+        <span>正在加载雕塑</span>
+        <progress max="100" value="0"></progress>
+      </div>
+      <p id="notice" role="status" hidden>精细模型加载失败，当前为轻量预览。<button onclick="location.reload()">重试</button></p>
+      <noscript>请开启 JavaScript 或下载 GLB 模型查看。</noscript>
+    </main>
+    <dialog aria-labelledby="about-title">
+      <button class="round" id="close" aria-label="关闭"><i data-lucide="x"></i></button>
+      <h2 id="about-title">沉思天使</h2>
+      <p>银发天使坐在残破的石座上，手指搭住一张银色面具。转到石座左前方，还能看到另一张布满裂纹的脸。</p>
+      <p>依据三张现场照片进行艺术重建。背面与遮挡处为推定造型，模型比例仅供观赏。</p>
+      <dl>
+        <div><dt>旋转</dt><dd>拖动或使用方向键</dd></div>
+        <div><dt>缩放</dt><dd>滚轮或双指捏合</dd></div>
+        <div><dt>平移</dt><dd>按住右键或双指拖动</dd></div>
+        <div><dt>重置视角</dt><dd>按 R 键或点击复位按钮</dd></div>
+      </dl>
+      <small>下载提供原色 GLB 模型，需使用支持 Meshopt 压缩的查看器。人体基础网格来自 MakeHuman（CC0）。</small>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -70,6 +70,7 @@ npm run build
 | [尺度漫游](universe-scale-lab/README.md) | Vercel `/universe-scale-lab/`，从微观连续缩放到可观测宇宙。 |
 | [鹈鹕骑自行车](PelicanRide/README.md) | Vercel `/pelican-ride/`，可离线播放的 SVG 动画。 |
 | [芯片内部结构](ChipAssembly/README.md) | Vercel `/chip-assembly/`，交互式三维芯片装配与离线下载。 |
+| [沉思天使](PensiveAngel/README.md) | Vercel `/pensive-angel/`，据照片重建的坐姿天使雕塑，支持细节特写、材质切换与 GLB 下载。 |
 | [环航者](OrbitalArchive/README.md) | Vercel `/orbital-archive/`，参考图重建的多环飞船、交互观察与 GLB 下载。 |
 | [天穹级旗舰](AegisFlagship/README.md) | Vercel `/aegis-flagship/`，层叠环形舰岛与长矛楔形舰体的三维查看器。 |
 | [旋翼实验室](HelicopterLab/README.md) | Vercel `/helicopter-lab/`，拆解虚构民用直升机，慢放观察旋翼、倾斜盘与桨距杆的变距联动。 |

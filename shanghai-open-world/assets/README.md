@@ -9,6 +9,7 @@
 | 文件名（省略 .glb） | 模型 |
 | --- | --- |
 | pearl / tower / jinmao / world | 东方明珠、上海中心、金茂大厦、环球金融中心 |
+| bund / dome / peaceHotel | 海关钟楼、圆顶历史建筑、和平饭店 |
 | walker / gull | 城市跑者、黑尾鸥 |
 | coupe / ferry | 双门跑车、浦江客轮 |
 | bench / lamppost / planeTree / planter / railing | 长椅、三球路灯、梧桐、花箱、四米栏杆 |

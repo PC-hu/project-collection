@@ -1,0 +1,249 @@
+import * as T from 'three'
+import * as assets from '../assets/index.js'
+import { Model, random } from '../assets/kit.js'
+import { bank, bridges, columns, landmarks, rows, Solids } from './layout.js'
+import { plane, paving, facadeMaterial } from './surfaces.js'
+
+const asphalt = 0x515a65, ivory = 0xfff2d4, yellow = 0xffc655, trees = 0x528356
+const across = Math.PI / 2
+const randChoice = (set, r) => set[Math.floor(r() * set.length)]
+
+function roads(scene) {
+  const base = new Model(), paint = new Model()
+  const tiles = paving()
+  function stripe(x, z, w, d, color = ivory) {
+    paint.face([[x - w / 2, 0.032, z + d / 2], [x + w / 2, 0.032, z + d / 2],
+      [x + w / 2, 0.032, z - d / 2], [x - w / 2, 0.032, z - d / 2]], color)
+  }
+  for (const s of [-1, 1]) {
+    plane(scene, s * (bank + 930), -0.055, 0, 1860, 4600, 0xc7bfab)
+    plane(scene, s * (bank + 18), 0, 0, 36, 1810, 0xffffff, tiles, 5)
+    for (const t of [2.8, 17, 29]) {
+      base.box(s * (bank + t), 0, 0, 0.303, 0.024, 1800, 0x997969)
+      base.box(s * (bank + t + 0.39), 0, 0, 0.125, 0.028, 1800, 0xffedce)
+    }
+    base.box(s * (bank + 0.31), -1.56, 0, 0.62, 3.29, 1900, 0xbeb09a)
+    base.box(s * (bank + 0.18), 0.069, 0, 0.64, 0.168, 1900, 0xd0bfa5)
+    for (const x of columns) {
+      base.box(x * s, -0.075, 0, 20, 0.182, 1840, asphalt)
+      for (let z = -832; z <= 832; z += 128) {
+        stripe(x * s, z, 0.199, 99, yellow)
+        for (const side of [-1, 1]) {
+          stripe(x * s + side * 9.38, z, 0.141, 100)
+          for (let i = -5; i <= 5; i++) stripe(x * s + side * 4.74, z + i * 9, 0.166, 3.86)
+        }
+      }
+    }
+    for (const z of rows) {
+      base.box(s * 586, -0.096, z, 812, 0.213, 20, asphalt)
+      for (let x = 260; x < 890; x += 140) {
+        stripe(x * s, z, 111, 0.198, yellow)
+        for (const side of [-1, 1]) {
+          stripe(x * s, z + side * 9.38, 112, 0.141)
+          for (let i = -6; i <= 6; i++) stripe(x * s + i * 8.3, z + side * 4.74, 3.86, 0.167)
+        }
+      }
+      for (const x of columns.slice(0, 3)) {
+        for (let j = -6; j <= 6; j++) {
+          const offset = j * 1.44
+          for (const side of [-1, 1]) {
+            stripe(x * s + offset, z + side * 11.88, 0.68, 3.19)
+            if (x > 190 || side === 1 || bridges.includes(z)) stripe((x + side * 11.88) * s, z + offset, 3.19, 0.68)
+          }
+        }
+      }
+    }
+  }
+  for (const z of bridges) {
+    base.box(0, -0.463, z, 362, 0.967, 22, asphalt)
+    stripe(0, z, 350, 0.22, yellow)
+    for (const side of [-1, 1]) {
+      stripe(0, z + side * 9.427, 350, 0.17)
+      for (let x = -170; x < 176; x += 9) stripe(x, z + side * 4.78, 4, 0.181)
+    }
+  }
+  scene.add(base.mesh('Roads'), paint.mesh('Lane markings'))
+}
+
+function bridgesAndBanks(scene, solids) {
+  const m = new Model()
+  for (const z of bridges) {
+    for (const side of [-1, 1]) {
+      const lineZ = z + 10.82 * side
+      m.box(0, 0.37, lineZ, 314, 0.74, 0.38, 0xbac8c5)
+      m.box(0, 1.13, lineZ, 314, 0.11, 0.16, 0x428389)
+      solids.add(0, lineZ, 314, 0.45, 1.24)
+      for (let i = -156; i <= 156; i += 4) m.box(i, 0.87, lineZ, 0.14, 0.59, 0.14, 0x477f81)
+      for (const x of [-87, 87]) {
+        m.box(x, 22, lineZ, 3.2, 52, 2.56, 0xffe8c8)
+        solids.add(x, lineZ, 3.2, 2.56, 48)
+        if (side > 0) {
+          m.box(x, 41, z, 3, 3, 24, ivory)
+          solids.add(x, z, 3, 24, 42.5, false, 39.5)
+        }
+        for (let i = -5; i <= 5; i++) {
+          if (i) m.rod([x, 46 - (5 - Math.abs(i)) * 2.5, lineZ], [x + i * 12, 0, lineZ], 0.137, 0xffe3bf)
+        }
+      }
+    }
+  }
+  for (const s of [-1, 1]) {
+    for (let i = -904; i < 904; i += 4) {
+      if (bridges.some(z => Math.abs(z - i - 2) < 12)) continue
+      m.box(s * (bank + 0.22), 0.71, i + 2, 0.135, 0.115, 4, 0x284347)
+      m.box(s * (bank + 0.22), 0.44, i, 0.189, 0.768, 0.19, 0x736957)
+    }
+  }
+  scene.add(m.mesh('Twin bridges'))
+}
+
+function buildings(scene, solids, blocks) {
+  const rand = random(916)
+  const cladding = new Model(), homes = new Model(), caps = new Model()
+  const historic = [assets.bund('classic'), assets.bund(), assets.dome(), assets.peaceHotel()]
+  const add = (x, z, w, d, h, modern, distant) => {
+    const body = modern ? cladding : homes
+    const color = randChoice(modern ? [0x80aac5, 0xbed4d9, 0x99b1b5, 0xe6ebf1, 0x92babb, 0xacbbc3] :
+      [0xe7bba4, 0xe3c9a8, 0xffe5c7, 0xcfa992, 0xc9b8a5, 0xd9c5b6], rand)
+    body.box(x, h / 2 - 0.05, z, w, h, d, color)
+    const tier = modern && rand() < 0.42 ? h * 0.134 : 1.18
+    if (!distant) {
+      const trim = modern ? 0x9eb5bd : 0xe3d2c3
+      caps.box(x, h - 0.21, z, w + 0.638, 0.69, d + 0.638, trim)
+      caps.box(x, 0.49, z, w + 0.344, 1.11, d + 0.344, 0x867a72)
+      caps.box(x, 4.69, z, w + 0.672, 0.44, d + 0.672, trim)
+      if (modern) {
+        for (const side of [-1, 1]) {
+          caps.box(x + side * w * 0.44, h / 2, z, 0.943, h, d + 0.92, trim)
+          caps.box(x, h / 2, z + side * d * 0.449, w + 0.744, h, 0.91, trim)
+        }
+      }
+      solids.add(x, z, w + 0.793, d + 0.793, h + tier)
+      blocks.push({ x, z, w, d })
+    }
+    if (modern) body.box(x, h + tier / 2 - 0.22, z, w * 0.781, tier, d * 0.781, color)
+    else if (rand() < 0.481) caps.loft([[h, w + 1, d + 1, x, z], [h + 3.91, w * 0.651, d * 0.318, x, z]], 0xa65839)
+    else caps.box(x, h + 0.63, z, w * 0.633, 1.39, d * 0.648, 0x938e84)
+  }
+  for (const s of [-1, 1]) for (let i = 0; i < 5; i++) {
+    for (let j = 0; j < 12; j++) {
+      const x = s * (260 + i * 140), z = rows[j] + 64
+      if (x === -260 && Math.abs(z) < 450) {
+        for (const offset of [-25, 25]) {
+          const id = z === 64 && offset < 0 ? 1 : z === 64 ? 2 : z === -64 && offset < 0 ? 3 : 0
+          const dz = z + offset
+          const building = historic[id].clone()
+          building.position.set(-235, 0, dz)
+          scene.add(building)
+          solids.add(-235, dz, 49, 47, [27, 69, 48, 70][id])
+          blocks.push({ x: -235, z: dz, w: 46, d: 47 })
+          add(-287, dz, 43, 43, 18 + rand() * 13, false)
+        }
+        continue
+      }
+      const occupied = landmarks.some(l => Math.abs(l.x - x) < 70 && Math.abs(l.z - z) < 64)
+      if (occupied || (x === 260 && [64, 192, 320].includes(z))) {
+        if (!occupied || x === 260) {
+          caps.box(x, 0.007, z, 107, 0.082, 94, 0x84ac5c)
+          caps.box(x, 0.054, z, 105, 0.04, 4, 0xd9c3a7)
+          caps.box(x, 0.055, z, 5, 0.048, 96, 0xd9c3a7)
+        }
+        continue
+      }
+      if (s > 0 && rand() > 0.423) {
+        const h = (i === 0 ? 39 : 66) + rand() * (i === 0 ? 56 : 87)
+        add(x - 14, z + 11, 49, 52, h, true)
+        add(x + 33, z - 19, 34, 43, h * 0.793, true)
+      } else {
+        for (const a of [-1, 1]) for (const b of [-1, 1]) {
+          const h = 13 + rand() * (s > 0 && i ? 64 : 28) + (i > 2 && rand() < 0.25 ? 57 : 0)
+          add(x + a * 29, z + b * 26, 38 + rand() * 11, 35 + rand() * 9, h, h > 50)
+        }
+      }
+    }
+  }
+  for (let i = 0; i < 1180; i++) {
+    const x = (rand() < 0.5 ? -1 : 1) * (192 + rand() * 1510), z = (rand() - 0.5) * 3340
+    if (Math.abs(x) > 956 || Math.abs(z) > 860) add(x, z, 30 + rand() * 50, 31 + rand() * 41, 19 + rand() ** 2 * 120, true, true)
+  }
+  for (const { x, z, id, w, d, h } of landmarks) {
+    const building = assets[id]()
+    building.position.set(x, 0, z)
+    scene.add(building)
+    solids.add(x, z, w, d, h, id === 'pearl' || id === 'tower')
+    blocks.push({ x, z, w, d })
+  }
+  scene.add(cladding.mesh('Offices', facadeMaterial(true)), homes.mesh('Shophouses', facadeMaterial(false)), caps.mesh('Parapets'))
+}
+
+function streetFurniture(scene, solids) {
+  const rand = random(848)
+  const groups = new Map()
+  function place(id, x, z, r, h, yaw = 0, size = 1) {
+    const list = groups.get(id) ?? []
+    list.push({ x, z, yaw, size })
+    groups.set(id, list)
+    if (r) solids.add(x, z, r, r, h, true)
+  }
+  for (const s of [-1, 1]) {
+    for (let z = -816; z < 816; z += 4) {
+      if (bridges.some(b => Math.abs(b - z - 2) <= 12)) continue
+      place('railing', s * (bank + 0.22), z + 2, 0, 1, across)
+      if (z % 32 === 0) {
+        place('lamppost', s * (bank + 2.1), z + 1, 0.59, 5.53, across)
+        if (Math.abs(z + 1 - 8) > 10) {
+          place('planter', s * (bank + 1.12), z + 4.2, 0, 1, across)
+          solids.add(s * (bank + 1.12), z + 4.2, 1.17, 3.15, 0.91)
+        }
+        place('bench', s * (bank + 14.7), z + 1, 0, 1, s * across)
+        solids.add(s * (bank + 14.7), z + 1, 0.74, 2, 1.01)
+      }
+      if (z % 12 === 0) place('planeTree', s * (bank + 19.8), z, 0.562, 5, rand() * 6, 0.91 + rand() * 0.31)
+    }
+    for (const x of columns) for (const z of rows.slice(0, -1)) {
+      for (const side of [-1, 1]) {
+        if (x === 190 && side === -1) continue
+        for (let i = 0; i < 5; i++) {
+          place('planeTree', s * (x + side * 14.38), z + 21 + i * 21, 0.56, 5, rand() * 6, 0.7 + rand() * 0.46)
+        }
+      }
+    }
+  }
+  for (const z of [64, 192, 320]) for (let i = 0; i < 38; i++) {
+    const x = 211 + rand() * 98, dz = z - 43 + rand() * 86
+    if (Math.abs(x - 260) > 5 && Math.abs(dz - z) > 5) place('planeTree', x, dz, 0.589, 5, rand() * 6, 1 + rand() * 0.43)
+  }
+  const dummy = new T.Object3D()
+  const update = []
+  for (const [id, points] of groups) {
+    const src = assets[id]()
+    const mesh = new T.InstancedMesh(src.geometry, src.material, points.length)
+    mesh.name = id
+    mesh.frustumCulled = false
+    scene.add(mesh)
+    update.push((x, z, distance) => {
+      let count = 0
+      const radius = id === 'planeTree' ? distance : id === 'planter' ? distance * 0.32 : distance * 0.63
+      for (const p of points) {
+        if ((x - p.x) ** 2 + (z - p.z) ** 2 > radius ** 2) continue
+        dummy.position.set(p.x, 0.048, p.z)
+        dummy.rotation.y = p.yaw
+        dummy.scale.setScalar(p.size)
+        dummy.updateMatrix()
+        mesh.setMatrixAt(count++, dummy.matrix)
+      }
+      mesh.count = count
+      mesh.instanceMatrix.needsUpdate = true
+    })
+  }
+  return (...args) => update.forEach(fn => fn(...args))
+}
+
+export function buildCity(scene) {
+  const solids = new Solids(), blocks = []
+  roads(scene)
+  bridgesAndBanks(scene, solids)
+  buildings(scene, solids, blocks)
+  const nearby = streetFurniture(scene, solids)
+  return { solids, blocks, nearby }
+}

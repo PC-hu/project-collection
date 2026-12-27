@@ -1,0 +1,200 @@
+import { createIcons, Map, Maximize, Settings2, Footprints, Bird, CarFront, Zap, ChevronsDown,
+  ChevronsUp, Eye, EyeOff, MapPin, X, RotateCcw, Download, Smartphone } from 'lucide'
+import { createGame } from './game.js'
+import { clamp, stops } from './layout.js'
+import { setupMap } from './map.js'
+
+const $ = selector => document.querySelector(selector)
+createIcons({ icons: { Map, Maximize, Settings2, Footprints, Bird, CarFront, Zap, ChevronsDown,
+  ChevronsUp, Eye, EyeOff, MapPin, X, RotateCcw, Download, Smartphone } })
+function boot() {
+  const canvas = $('#scene')
+  const game = createGame(canvas)
+  const p = game.player
+  const settings = $('#settings'), atlas = $('#atlas')
+  const keys = new Set(), holds = new Set()
+  let look = null, stickId = null, horizontal = 0, vertical = 0
+  let noticeTimer, hintTimer
+  function notice(text) {
+    $('#notice').textContent = text
+    $('#notice').classList.add('show')
+    clearTimeout(noticeTimer)
+    noticeTimer = setTimeout(() => $('#notice').classList.remove('show'), 2300)
+  }
+  const map = setupMap(game.blocks, p, notice, travel)
+  function release() {
+    keys.clear()
+    holds.clear()
+    look = stickId = null
+    horizontal = vertical = 0
+    $('#stick div').style.transform = ''
+    document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed'))
+  }
+  function hint() {
+    const walk = p.mode === 'walk', drive = p.mode === 'drive'
+    const text = walk ? '移动' : drive ? '驾驶' : '飞行'
+    $('#upText').textContent = walk ? '跳跃' : drive ? '刹车' : '上升'
+    $('#hint').innerHTML = '<kbd>WASD</kbd>' + text + '<i></i><kbd>Shift</kbd>' + (walk ? '奔跑' : '加速')
+      + '<i></i><kbd>空格</kbd>' + $('#upText').textContent + (p.mode === 'fly' ? '<kbd>Q</kbd>下降' : '<i></i>拖动环顾')
+    clearTimeout(hintTimer)
+    $('#hint').classList.remove('dim')
+    hintTimer = setTimeout(() => $('#hint').classList.add('dim'), 13000)
+  }
+  const modes = [...document.querySelectorAll('#modes button')]
+  function select(mode) {
+    p.change(mode)
+    document.body.dataset.mode = mode
+    for (const b of modes) b.setAttribute('aria-pressed', b.dataset.mode === mode)
+    hint()
+  }
+  modes.forEach(button => {
+    button.onclick = () => {
+      select(button.dataset.mode)
+      button.blur()
+    }
+  })
+  function travel(stop) {
+    settings.close()
+    atlas.close()
+    p.travel(stop)
+    select('walk')
+    notice('已抵达　' + stop.name)
+  }
+  function toggle(panel) {
+    if (panel.open) return panel.close()
+    release()
+    if (panel === atlas) map.drawMap()
+    panel.showModal()
+  }
+  function hud(show) {
+    settings.close()
+    $('#hud').hidden = !show
+    $('#showHud').hidden = show
+  }
+  $('#settingsBtn').onclick = () => toggle(settings)
+  $('#mapBtn').onclick = $('#radar').onclick = () => toggle(atlas)
+  $('#reset').onclick = () => travel(stops[0])
+  $('#hideHud').onclick = () => hud(false)
+  $('#showHud').onclick = () => hud(true)
+  document.querySelectorAll('[data-close]').forEach(b => { b.onclick = () => b.closest('dialog').close() })
+  $('#expand').onclick = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch { notice('此浏览器不支持全屏') }
+    $('#expand').blur()
+  }
+  const qualityButtons = [...document.querySelectorAll('#quality button')]
+  function quality(level) {
+    game.resize(level)
+    qualityButtons.forEach((b, i) => b.setAttribute('aria-pressed', i === level))
+    try { localStorage.setItem('sh-roam:quality', level) } catch {}
+  }
+  qualityButtons.forEach((b, i) => { b.onclick = () => quality(i) })
+  let level = matchMedia('(pointer:coarse)').matches ? 0 : 1
+  try {
+    const saved = localStorage.getItem('sh-roam:quality')
+    if (['0', '1', '2'].includes(saved)) level = Number(saved)
+  } catch {}
+  quality(level)
+  select('walk')
+  addEventListener('resize', () => game.resize())
+  addEventListener('blur', release)
+  addEventListener('keydown', e => {
+    if (e.metaKey || e.altKey || e.ctrlKey && e.code !== 'ControlLeft' && e.code !== 'ControlRight') return
+    if (e.code === 'KeyM' && !e.repeat && !settings.open) return toggle(atlas)
+    if (settings.open || atlas.open) return
+    if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlLeft', 'ControlRight'].includes(e.code)) e.preventDefault()
+    if (e.repeat) return
+    if (e.code === 'Escape') {
+      e.preventDefault()
+      toggle(settings)
+    }
+    if (e.code === 'KeyH') hud($('#hud').hidden)
+    if (e.code === 'KeyR') travel(stops[0])
+    const idx = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code)
+    if (idx >= 0) select(modes[idx].dataset.mode)
+    keys.add(e.code)
+  })
+  addEventListener('keyup', e => keys.delete(e.code))
+  canvas.onpointerdown = e => {
+    if (look) return
+    canvas.setPointerCapture(e.pointerId)
+    look = { x: e.clientX, y: e.clientY, id: e.pointerId }
+  }
+  canvas.onpointermove = e => {
+    if (look?.id !== e.pointerId) return
+    const speed = e.pointerType === 'touch' ? 0.0067 : 0.0047
+    p.look((e.clientX - look.x) * speed, (e.clientY - look.y) * speed * 0.74)
+    look.x = e.clientX
+    look.y = e.clientY
+  }
+  canvas.onlostpointercapture = e => { if (look?.id === e.pointerId) look = null }
+  canvas.oncontextmenu = e => e.preventDefault()
+  canvas.onwheel = e => {
+    e.preventDefault()
+    p.zoom = clamp(p.zoom * Math.exp(e.deltaY * 0.0007), 0.58, 1.89)
+  }
+  const stick = $('#stick')
+  stick.onpointerdown = e => {
+    if (stickId !== null) return
+    stickId = e.pointerId
+    stick.setPointerCapture(stickId)
+    stick.onpointermove(e)
+  }
+  stick.onpointermove = e => {
+    if (e.pointerId !== stickId) return
+    const b = stick.getBoundingClientRect()
+    const x = e.clientX - b.left - b.width / 2, y = e.clientY - b.top - b.height / 2
+    const radius = b.width * 0.348
+    const len = Math.max(radius, Math.hypot(x, y))
+    horizontal = x / len
+    vertical = -y / len
+    $('#stick div').style.transform = 'translate(' + horizontal * radius + 'px,' + -vertical * radius + 'px)'
+  }
+  stick.onlostpointercapture = e => {
+    if (e.pointerId !== stickId) return
+    horizontal = vertical = 0
+    stickId = null
+    $('#stick div').style.transform = ''
+  }
+  document.querySelectorAll('[data-hold]').forEach(b => {
+    b.onpointerdown = e => {
+      b.setPointerCapture(e.pointerId)
+      b.classList.add('pressed')
+      holds.add(b.dataset.hold)
+    }
+    b.onlostpointercapture = () => {
+      holds.delete(b.dataset.hold)
+      b.classList.remove('pressed')
+    }
+  })
+  const held = (a, b) => Number(keys.has(a) || keys.has(b))
+  let last = performance.now(), mapFrame = 0
+  function frame(now) {
+    const dt = clamp((now - last) / 1000, 0, 0.1)
+    last = now
+    if (!settings.open && !atlas.open && !document.hidden && getComputedStyle($('#rotate')).display === 'none') {
+      game.render(dt, {
+        forward: clamp(vertical + held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown'), -1, 1),
+        right: clamp(horizontal + held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), -1, 1),
+        up: keys.has('Space') || holds.has('up'),
+        down: keys.has('KeyQ') || !!held('ControlLeft', 'ControlRight') || holds.has('down'),
+        boost: !!held('ShiftLeft', 'ShiftRight') || holds.has('boost'),
+      })
+      if (now >= mapFrame) {
+        map.update()
+        mapFrame = now + 48
+      }
+    }
+    requestAnimationFrame(frame)
+  }
+  frame(last)
+  $('#loading').remove()
+}
+try {
+  boot()
+} catch (error) {
+  console.error(error)
+  $('#loading p').textContent = '三维场景加载失败，请使用支持 WebGL 2 的浏览器并启用硬件加速。'
+}

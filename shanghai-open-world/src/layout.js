@@ -43,15 +43,17 @@ export function district(x, z) {
 }
 
 export function street(x, z, yaw) {
+  const east = Math.sign(Math.sin(yaw) || 1)
+  const north = Math.cos(yaw) >= 0
   if (Math.abs(x) < columns[0] && onBridge(z)) {
-    return { x, z: nearest(bridges, z), yaw: Math.sign(Math.sin(yaw) || 1) * Math.PI / 2 }
+    return { x, z: nearest(bridges, z) + east * 2.36, yaw: east * Math.PI / 2 }
   }
   const cx = Math.sign(x || 1) * nearest(columns, Math.abs(x))
   const cz = nearest(rows, z)
   if (Math.abs(x) >= columns[0] && Math.abs(z - cz) < Math.abs(x - cx)) {
-    return { x, z: cz, yaw: Math.sign(Math.sin(yaw) || 1) * Math.PI / 2 }
+    return { x, z: cz + east * 2.36, yaw: east * Math.PI / 2 }
   }
-  return { x: cx, z, yaw: Math.cos(yaw) >= 0 ? 0 : Math.PI }
+  return { x: cx + (north ? 2.36 : -2.36), z, yaw: north ? 0 : Math.PI }
 }
 
 // Uniform grid for collision candidates. A collider is a box or a vertical cylinder.

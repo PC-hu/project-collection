@@ -75,12 +75,13 @@ export class Player {
         this.z = nz
       } else if (drive) {
         this.speed *= -0.12
-        break
+        return i > 0
       } else {
         if (!blocked(nx, this.y, this.z)) this.x = nx
         if (!blocked(this.x, this.y, nz)) this.z = nz
       }
     }
+    return true
   }
   step(dt, { forward = 0, right = 0, boost = false, up = false, down = false } = {}) {
     this.freeLook = Math.max(0, this.freeLook - dt)
@@ -90,9 +91,11 @@ export class Player {
       this.speed = toward(this.speed, up ? 0 : target, dt * (up ? 44 : reverse ? 28 : forward ? 14 : 8))
       this.steer = toward(this.steer, right, 6 * dt)
       const turn = this.steer * clamp(this.speed / 5, -1, 1) * (2.25 - Math.min(1.08, Math.abs(this.speed) * 0.03))
+      const oldYaw = this.yaw
       this.yaw += turn * dt
       if (!this.freeLook && Math.abs(this.speed) > 0.5) this.view += angleDiff(this.yaw, this.view) * (1 - Math.exp(-6 * dt))
-      this.move(Math.sin(this.yaw) * this.speed * dt, 0, -Math.cos(this.yaw) * this.speed * dt)
+      const moved = this.move(Math.sin(this.yaw) * this.speed * dt, 0, -Math.cos(this.yaw) * this.speed * dt)
+      if (!moved) this.yaw = oldYaw
     } else {
       const fly = this.mode === 'fly'
       const magnitude = Math.min(1, Math.hypot(right, forward))

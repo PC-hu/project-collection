@@ -13,8 +13,8 @@ function boot() {
   const p = game.player
   const settings = $('#settings'), atlas = $('#atlas')
   const keys = new Set(), holds = new Set()
-  let look = null, stickId = null, horizontal = 0, vertical = 0
-  let noticeTimer, hintTimer
+  let look = null, pinch = null, stickId = null, horizontal = 0, vertical = 0
+  let noticeTimer, hintTimer, jump = false
   function notice(text) {
     $('#notice').textContent = text
     $('#notice').classList.add('show')
@@ -25,7 +25,8 @@ function boot() {
   function release() {
     keys.clear()
     holds.clear()
-    look = stickId = null
+    look = pinch = stickId = null
+    jump = false
     horizontal = vertical = 0
     $('#stick div').style.transform = ''
     document.querySelectorAll('.pressed').forEach(b => b.classList.remove('pressed'))
@@ -113,6 +114,7 @@ function boot() {
     if (settings.open || atlas.open) return
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlLeft', 'ControlRight'].includes(e.code)) e.preventDefault()
     if (e.repeat) return
+    if (e.code === 'Space' && p.mode === 'walk') jump = true
     if (e.code === 'Escape') {
       e.preventDefault()
       toggle(settings)
@@ -124,19 +126,37 @@ function boot() {
     keys.add(e.code)
   })
   addEventListener('keyup', e => keys.delete(e.code))
+  const separation = (a, b) => Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))
   canvas.onpointerdown = e => {
-    if (look) return
+    if (look) {
+      if (!pinch && e.pointerType === 'touch') {
+        canvas.setPointerCapture(e.pointerId)
+        pinch = { x: e.clientX, y: e.clientY, id: e.pointerId }
+      }
+      return
+    }
     canvas.setPointerCapture(e.pointerId)
     look = { x: e.clientX, y: e.clientY, id: e.pointerId }
   }
   canvas.onpointermove = e => {
+    if (pinch && (look.id === e.pointerId || pinch.id === e.pointerId)) {
+      const previous = separation(look, pinch)
+      const point = look.id === e.pointerId ? look : pinch
+      point.x = e.clientX
+      point.y = e.clientY
+      p.zoom = clamp(p.zoom * previous / separation(look, pinch), 0.58, 1.89)
+      return
+    }
     if (look?.id !== e.pointerId) return
     const speed = e.pointerType === 'touch' ? 0.0067 : 0.0047
     p.look((e.clientX - look.x) * speed, (e.clientY - look.y) * speed * 0.74)
     look.x = e.clientX
     look.y = e.clientY
   }
-  canvas.onlostpointercapture = e => { if (look?.id === e.pointerId) look = null }
+  canvas.onlostpointercapture = e => {
+    if (look?.id === e.pointerId) look = pinch
+    if (pinch?.id === e.pointerId || look === pinch) pinch = null
+  }
   canvas.oncontextmenu = e => e.preventDefault()
   canvas.onwheel = e => {
     e.preventDefault()
@@ -170,6 +190,7 @@ function boot() {
       b.setPointerCapture(e.pointerId)
       b.classList.add('pressed')
       holds.add(b.dataset.hold)
+      if (b.dataset.hold === 'up' && p.mode === 'walk') jump = true
     }
     b.onlostpointercapture = () => {
       holds.delete(b.dataset.hold)
@@ -178,17 +199,25 @@ function boot() {
   })
   const held = (a, b) => Number(keys.has(a) || keys.has(b))
   let last = performance.now(), mapFrame = 0
+  const portrait = matchMedia('(orientation:portrait) and (max-width:980px)')
+  document.addEventListener('visibilitychange', () => {
+    last = performance.now()
+    release()
+  })
+  portrait.addEventListener('change', release)
   function frame(now) {
-    const dt = clamp((now - last) / 1000, 0, 0.1)
+    const elapsed = Math.max(0, (now - last) / 1000)
+    const dt = Math.min(elapsed, 0.1)
     last = now
-    if (!settings.open && !atlas.open && !document.hidden && getComputedStyle($('#rotate')).display === 'none') {
+    if (!settings.open && !atlas.open && !document.hidden && !portrait.matches) {
       game.render(dt, {
         forward: clamp(vertical + held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown'), -1, 1),
         right: clamp(horizontal + held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft'), -1, 1),
-        up: keys.has('Space') || holds.has('up'),
+        up: jump || keys.has('Space') || holds.has('up'),
         down: keys.has('KeyQ') || !!held('ControlLeft', 'ControlRight') || holds.has('down'),
         boost: !!held('ShiftLeft', 'ShiftRight') || holds.has('boost'),
-      })
+      }, elapsed)
+      jump = false
       if (now >= mapFrame) {
         map.update()
         mapFrame = now + 48

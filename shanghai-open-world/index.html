@@ -1,83 +1,125 @@
 <!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#152733">
-  <title>沪上漫游 · Shanghai Roam</title>
-  <link rel="icon" type="image/svg+xml" href="./mark.svg">
-  <link rel="stylesheet" href="./src/style.css">
-</head>
-<body data-mode="walk">
-  <canvas id="scene" aria-label="上海两岸三维开放世界，可拖动视角"></canvas>
-  <main id="hud">
-    <div class="brand">
-      <img src="./mark.svg" alt="" width="46" height="46">
-      <div><h1>沪上漫游</h1><span>SHANGHAI ROAM</span></div>
-    </div>
-    <div class="compass"><canvas id="bearing" width="640" height="100"></canvas></div>
-    <div class="tools">
-      <button id="mapBtn" class="round" title="城市地图 M" aria-label="城市地图"><i data-lucide="map"></i></button>
-      <button id="expand" class="round" title="全屏" aria-label="全屏"><i data-lucide="maximize"></i></button>
-      <button id="settingsBtn" class="round" title="暂停与设置 Esc" aria-label="暂停与设置"><i data-lucide="settings-2"></i></button>
-    </div>
-    <div class="local">
-      <button id="radar" aria-label="打开城市地图"><canvas id="mini" width="384" height="384"></canvas>
-        <span><i data-lucide="map-pin"></i><b id="place">外滩</b></span>
-      </button>
-      <div id="reading"></div>
-    </div>
-    <div id="hint"></div>
-    <div id="modes" aria-label="切换形态">
-      <button data-mode="walk" aria-label="步行"><kbd>1</kbd><i data-lucide="footprints"></i><span>步行</span></button>
-      <button data-mode="drive" aria-label="驾车"><kbd>2</kbd><i data-lucide="car-front"></i><span>驾车</span></button>
-      <button data-mode="fly" aria-label="飞鸟"><kbd>3</kbd><i data-lucide="bird"></i><span>飞鸟</span></button>
-    </div>
-    <div id="touch">
-      <div id="stick" aria-label="移动摇杆"><div></div></div>
-      <div class="actions">
-        <button class="round" data-hold="down"><i data-lucide="chevrons-down"></i><span>下降</span></button>
-        <button class="round" data-hold="boost"><i data-lucide="zap"></i><span>加速</span></button>
-        <button class="round" data-hold="up"><i data-lucide="chevrons-up"></i><span id="upText">跳跃</span></button>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#152733" />
+    <title>沪上漫游 · Shanghai Roam</title>
+    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body data-mode="walk">
+    <canvas id="scene" aria-label="上海两岸三维开放世界，可拖动视角"></canvas>
+    <main id="hud">
+      <div class="brand">
+        <img src="./mark.svg" alt="" width="46" height="46" />
+        <div>
+          <h1>沪上漫游</h1>
+          <span>SHANGHAI ROAM</span>
+        </div>
       </div>
-    </div>
-    <div id="trial" hidden>
-      <span id="direction">↑</span><b id="trialStats"></b>
-      <button id="cancelTrial" aria-label="退出挑战"><i data-lucide="x"></i></button>
-    </div>
-    <div id="notice" role="status"></div>
-  </main>
-  <button id="showHud" class="round" aria-label="显示界面" hidden><i data-lucide="eye"></i></button>
-  <dialog id="atlas">
-    <header><div><small>EXPLORE SHANGHAI</small><h2>城市地图</h2></div><button data-close aria-label="关闭地图"><i data-lucide="x"></i></button></header>
-    <div class="atlas-body">
-      <canvas id="overview" width="1000" height="890" aria-label="点击图标前往目的地"></canvas>
-      <section><p>漫游足迹 <strong id="score"></strong></p><div id="destinations"></div>
-        <button id="beginTrial"><i data-lucide="bird"></i><span>飞越浦江挑战<small id="record">计时穿越 9 道光环</small></span></button>
+      <div class="compass"><canvas id="bearing" width="640" height="100"></canvas></div>
+      <div class="tools">
+        <button id="mapBtn" class="round" title="城市地图 M" aria-label="城市地图">
+          <i data-lucide="map"></i>
+        </button>
+        <button id="expand" class="round" title="全屏" aria-label="全屏"><i data-lucide="maximize"></i></button>
+        <button id="settingsBtn" class="round" title="暂停与设置 Esc" aria-label="暂停与设置">
+          <i data-lucide="settings-2"></i>
+        </button>
+      </div>
+      <div class="local">
+        <button id="radar" aria-label="打开城市地图">
+          <canvas id="mini" width="384" height="384"></canvas>
+          <span><i data-lucide="map-pin"></i><b id="place">外滩</b></span>
+        </button>
+        <div id="reading"></div>
+      </div>
+      <div id="hint"></div>
+      <div id="modes" aria-label="切换形态">
+        <button data-mode="walk" aria-label="步行">
+          <kbd>1</kbd><i data-lucide="footprints"></i><span>步行</span>
+        </button>
+        <button data-mode="drive" aria-label="驾车">
+          <kbd>2</kbd><i data-lucide="car-front"></i><span>驾车</span>
+        </button>
+        <button data-mode="fly" aria-label="飞鸟"><kbd>3</kbd><i data-lucide="bird"></i><span>飞鸟</span></button>
+      </div>
+      <div id="touch">
+        <div id="stick" aria-label="移动摇杆"><div></div></div>
+        <div class="actions">
+          <button class="round" data-hold="down"><i data-lucide="chevrons-down"></i><span>下降</span></button>
+          <button class="round" data-hold="boost"><i data-lucide="zap"></i><span>加速</span></button>
+          <button class="round" data-hold="up">
+            <i data-lucide="chevrons-up"></i><span id="upText">跳跃</span>
+          </button>
+        </div>
+      </div>
+      <div id="trial" hidden>
+        <span id="direction">↑</span><b id="trialStats"></b>
+        <button id="cancelTrial" aria-label="退出挑战"><i data-lucide="x"></i></button>
+      </div>
+      <div id="notice" role="status"></div>
+    </main>
+    <button id="showHud" class="round" aria-label="显示界面" hidden><i data-lucide="eye"></i></button>
+    <dialog id="atlas">
+      <header>
+        <div>
+          <small>EXPLORE SHANGHAI</small>
+          <h2>城市地图</h2>
+        </div>
+        <button data-close aria-label="关闭地图"><i data-lucide="x"></i></button>
+      </header>
+      <div class="atlas-body">
+        <canvas id="overview" width="1000" height="890" aria-label="点击图标前往目的地"></canvas>
+        <section>
+          <p>漫游足迹 <strong id="score"></strong></p>
+          <div id="destinations"></div>
+          <button id="beginTrial">
+            <i data-lucide="bird"></i><span>飞越浦江挑战<small id="record">计时穿越 9 道光环</small></span>
+          </button>
+        </section>
+      </div>
+    </dialog>
+    <dialog id="settings">
+      <header>
+        <div>
+          <small>SHANGHAI ROAM</small>
+          <h2>漫游暂停</h2>
+        </div>
+        <button data-close aria-label="关闭设置"><i data-lucide="x"></i></button>
+      </header>
+      <section class="setting-row">
+        <b>画质</b>
+        <div id="quality"><button>流畅</button><button>均衡</button><button>高清</button></div>
       </section>
+      <section id="guide">
+        <p><b>移动与转向</b><span>W A S D　或方向键</span></p>
+        <p><b>环顾与缩放</b><span>拖动鼠标　滚轮变焦</span></p>
+        <p><b>加速</b><span>Shift</span></p>
+        <p><b>跳跃 / 刹车 / 上升</b><span>空格</span></p>
+        <p><b>飞鸟下降</b><span>Q 或 Ctrl</span></p>
+        <p><b>地图 / 隐藏界面</b><span>M / H</span></p>
+      </section>
+      <section id="touchGuide">
+        左侧摇杆移动或转向，拖动画面环顾，双指缩放。切到飞鸟后，按上升或下降调整高度。
+      </section>
+      <div class="options">
+        <button id="reset"><i data-lucide="rotate-ccw"></i>回到外滩</button>
+        <button id="hideHud"><i data-lucide="eye-off"></i>隐藏界面</button>
+        <a href="%BASE_URL%shanghai-assets.zip" download><i data-lucide="download"></i>模型包</a>
+      </div>
+      <button class="resume" data-close>继续漫游</button>
+    </dialog>
+    <div id="loading">
+      <img src="./mark.svg" width="68" alt="" />
+      <h2>沪上漫游</h2>
+      <p>正在搭建上海的街道…</p>
     </div>
-  </dialog>
-  <dialog id="settings">
-    <header><div><small>SHANGHAI ROAM</small><h2>漫游暂停</h2></div><button data-close aria-label="关闭设置"><i data-lucide="x"></i></button></header>
-    <section class="setting-row"><b>画质</b><div id="quality"><button>流畅</button><button>均衡</button><button>高清</button></div></section>
-    <section id="guide">
-      <p><b>移动与转向</b><span>W A S D　或方向键</span></p>
-      <p><b>环顾与缩放</b><span>拖动鼠标　滚轮变焦</span></p>
-      <p><b>加速</b><span>Shift</span></p>
-      <p><b>跳跃 / 刹车 / 上升</b><span>空格</span></p>
-      <p><b>飞鸟下降</b><span>Q 或 Ctrl</span></p>
-      <p><b>地图 / 隐藏界面</b><span>M / H</span></p>
-    </section>
-    <section id="touchGuide">左侧摇杆移动或转向，拖动画面环顾。切到飞鸟后，按上升或下降调整高度。</section>
-    <div class="options">
-      <button id="reset"><i data-lucide="rotate-ccw"></i>回到外滩</button>
-      <button id="hideHud"><i data-lucide="eye-off"></i>隐藏界面</button>
-      <a href="%BASE_URL%shanghai-assets.zip" download><i data-lucide="download"></i>模型包</a>
-    </div>
-    <button class="resume" data-close>继续漫游</button>
-  </dialog>
-  <div id="loading"><img src="./mark.svg" width="68" alt=""><h2>沪上漫游</h2><p>正在搭建上海的街道…</p></div>
-  <div id="rotate"><i data-lucide="smartphone"></i><b>请将手机转至横屏</b></div>
-  <script type="module" src="./src/main.js"></script>
-</body>
+    <div id="rotate"><i data-lucide="smartphone"></i><b>请将手机转至横屏</b></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
 </html>

@@ -129,8 +129,12 @@ export function atmosphere(scene, renderer) {
     reflected.lookAt(target.add(reflected.position))
     reflected.updateMatrixWorld()
     uniforms.reflectedVP.value.multiplyMatrices(reflected.projectionMatrix, reflected.matrixWorldInverse)
+    // The reflection camera skips street furniture. Keep the shadow pass for the main view.
+    const updateShadows = renderer.shadowMap.needsUpdate
+    renderer.shadowMap.needsUpdate = false
     renderer.setRenderTarget(reflection)
     renderer.render(scene, reflected)
     renderer.setRenderTarget(null)
+    renderer.shadowMap.needsUpdate = updateShadows
   }
 }

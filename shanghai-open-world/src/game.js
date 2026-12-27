@@ -7,7 +7,7 @@ import { sunlight } from './lighting.js'
 import { Player } from './player.js'
 import { atmosphere } from './atmosphere.js'
 import { contactTexture, plane } from './surfaces.js'
-import { inRiver, angleDiff, clamp } from './layout.js'
+import { inRiver, angleDiff, clamp, limit } from './layout.js'
 
 export function createGame(canvas, notify) {
   const renderer = new T.WebGLRenderer({ antialias: true, canvas, powerPreference: 'high-performance' })
@@ -96,11 +96,15 @@ export function createGame(canvas, notify) {
     camera.rotation.set(tilt, -p.view, 0, 'YXZ')
     if (targetDistance < (drive ? 2.6 : 0.92)) figures[p.mode].visible = false
   }
-  function render(dt, input) {
+  let atEdge = false
+  function render(dt, input, elapsed) {
     time += dt
     const steps = Math.max(1, Math.ceil(dt * 60))
     for (let i = 0; i < steps; i++) player.step(dt / steps, input)
-    trial.update(player, dt, notify)
+    const edge = Math.abs(player.x) > limit.x - 1 || Math.abs(player.z) > limit.z - 1
+    if (edge && !atEdge) notify('已到达城区边缘，可转向或打开地图')
+    atEdge = edge
+    trial.update(player, elapsed, notify)
     pose(player)
     follow(player, dt)
     if (Math.hypot(player.x - lastX, player.z - lastZ) > 9) {

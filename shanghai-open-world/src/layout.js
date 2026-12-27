@@ -1,0 +1,88 @@
+// One world unit is one game metre. East is +X, south is +Z.
+// Water, roads, map, movement and bridge decks all use the same centre lines.
+export const bank = 146
+export const bridges = [-384, 384]
+export const bridgeHalf = 11
+export const limit = { x: 902, z: 780 }
+export const columns = [190, 330, 470, 610, 750, 890]
+export const rows = Array.from({ length: 13 }, (_, i) => (i - 6) * 128)
+export const landmarks = [
+  { id: 'pearl', x: 254, z: -90, w: 60, d: 60, h: 216 },
+  { id: 'jinmao', x: 392, z: 36, w: 43, d: 43, h: 212 },
+  { id: 'world', x: 533, z: 94, w: 54, d: 32, h: 256 },
+  { id: 'tower', x: 404, z: 179, w: 64, d: 64, h: 296 },
+]
+export const stops = [
+  { name: '外滩', en: 'The Bund', x: -155, z: 8, yaw: Math.PI / 2 },
+  { name: '海关大楼', en: 'Customs House', x: -204, z: 61, yaw: -Math.PI / 2 },
+  { name: '南京东路', en: 'East Nanjing Rd', x: -505, z: -128, yaw: Math.PI / 2 },
+  { name: '北岸大桥', en: 'North Bridge', x: -95, z: -384, yaw: Math.PI / 2 },
+  { name: '东方明珠', en: 'Oriental Pearl', x: 213, z: -46, yaw: 0.77 },
+  { name: '陆家嘴', en: 'Lujiazui', x: 330, z: 120, yaw: 0.94 },
+  { name: '上海中心', en: 'Shanghai Tower', x: 404, z: 245, yaw: 0 },
+  { name: '滨江公园', en: 'Riverside Park', x: 232, z: 314, yaw: -1.38 },
+]
+export const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
+export const toward = (v, target, delta) => v + clamp(target - v, -delta, delta)
+export const angleDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b))
+export const onBridge = (z, margin = 0) => bridges.some(b => Math.abs(z - b) <= bridgeHalf - margin)
+export const inRiver = (x, z, margin = 0) => Math.abs(x) < bank + margin && !onBridge(z, margin)
+export const nearest = (set, n) => set.reduce((a, b) => Math.abs(a - n) <= Math.abs(b - n) ? a : b)
+
+export function district(x, z) {
+  if (Math.abs(x) < bank) {
+    if (onBridge(z)) return z < 0 ? stops[3] : { name: '南岸大桥', en: 'South Bridge' }
+    return { name: '黄浦江', en: 'Huangpu River' }
+  }
+  if (x < -295) return Math.abs(z + 128) < 86 ? stops[2] : { name: '黄浦街区', en: 'Huangpu' }
+  if (x < 0) return x < -180 && Math.abs(z - 61) < 50 ? stops[1] : stops[0]
+  if (x < 330 && z > 256 && z < 384) return stops[7]
+  if (x < 330 && z < 0 && z > -160) return stops[4]
+  if (Math.abs(x - 404) < 67 && z > 128 && z < 256) return stops[6]
+  return stops[5]
+}
+
+export function street(x, z, yaw) {
+  if (Math.abs(x) < columns[0] && onBridge(z)) {
+    return { x, z: nearest(bridges, z), yaw: Math.sign(Math.sin(yaw) || 1) * Math.PI / 2 }
+  }
+  const cx = Math.sign(x || 1) * nearest(columns, Math.abs(x))
+  const cz = nearest(rows, z)
+  if (Math.abs(x) >= columns[0] && Math.abs(z - cz) < Math.abs(x - cx)) {
+    return { x, z: cz, yaw: Math.sign(Math.sin(yaw) || 1) * Math.PI / 2 }
+  }
+  return { x: cx, z, yaw: Math.cos(yaw) >= 0 ? 0 : Math.PI }
+}
+
+// Uniform grid for collision candidates. A collider is a box or a vertical cylinder.
+export class Solids {
+  cells = new Map()
+  add(x, z, w, d, h, round = false, bottom = 0) {
+    const item = { x, z, w: w / 2, d: d / 2, h, round, bottom }
+    for (let i = Math.floor((x - w / 2) / 32); i <= Math.floor((x + w / 2) / 32); i++) {
+      for (let j = Math.floor((z - d / 2) / 32); j <= Math.floor((z + d / 2) / 32); j++) {
+        const key = i * 1000 + j
+        if (!this.cells.has(key)) this.cells.set(key, [])
+        this.cells.get(key).push(item)
+      }
+    }
+  }
+  blocked(x, y, z, radius, height) {
+    for (let i = Math.floor((x - radius) / 32); i <= Math.floor((x + radius) / 32); i++) {
+      for (let j = Math.floor((z - radius) / 32); j <= Math.floor((z + radius) / 32); j++) {
+        const items = this.cells.get(i * 1000 + j)
+        if (!items) continue
+        for (const b of items) {
+          if (y >= b.h || y + height <= b.bottom) continue
+          const dx = Math.abs(x - b.x)
+          const dz = Math.abs(z - b.z)
+          if (dx > b.w + radius || dz > b.d + radius) continue
+          if (b.round) {
+            if (dx * dx + dz * dz < (b.w + radius) ** 2) return true
+          } else if (Math.max(0, dx - b.w) ** 2 + Math.max(0, dz - b.d) ** 2 < radius ** 2) return true
+        }
+      }
+    }
+    return false
+  }
+}

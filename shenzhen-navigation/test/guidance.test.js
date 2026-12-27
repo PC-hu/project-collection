@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { X, Y } from '../src/engine/geo.js'
-import { createGuidance, createFixFilter } from '../src/guidance.js'
+import { createGuidance, createFixFilter, gpsHeading } from '../src/guidance.js'
 
 const point = (x, y) => [114.05 + x / X, 22.55 + y / Y]
 function fix(x, y, seconds, accuracy = 5) {
@@ -27,6 +27,28 @@ const route = path(
 function near(actual, expected) {
   assert.ok(Math.abs(actual - expected) < 0.01, `${actual} ≠ ${expected}`)
 }
+
+test('GPS course keeps the last good heading at low speed, through noise and signal loss', () => {
+  assert.equal(gpsHeading({ heading: 42, speed: 0 }), undefined)
+  assert.equal(gpsHeading({ heading: 0, speed: 2 }), 0)
+  assert.equal(gpsHeading({ heading: 90, speed: 0.4 }, 0), 0)
+  assert.equal(gpsHeading({ heading: 90, speed: 1.4 }, 0), 90)
+  for (const heading of [null, undefined, NaN, Infinity, -1, 360]) {
+    assert.equal(gpsHeading({ heading, speed: 12 }, 45), 45)
+  }
+  assert.equal(gpsHeading({ heading: 1, speed: 5 }, 359), 359)
+  assert.equal(gpsHeading({ heading: 355, speed: 5 }, 1), 355)
+})
+
+test('route heading follows the local segment through a bend and ignores a tiny initial snap', () => {
+  const snap = { ...edge('', 2, 1, [0, -2], [0, 0]), type: 'connector' }
+  const curve = edge('弯路', 300, 60, [0, 0], [100, 0], [100, 100], [0, 100])
+  const { update } = createGuidance(path(snap, curve), 'drive')
+  near(update(fix(0, -2, 0)).heading, 90)
+  near(update(fix(100, 0, 3)).heading, 0)
+  near(update(fix(50, 100, 6)).heading, 270)
+  assert.equal(update(fix(50, 200, 8)).heading, undefined)
+})
 
 test('snaps fixes to the polyline, advances turns and interpolates per-edge times', () => {
   const { steps, update } = createGuidance(route, 'walk')
@@ -141,5 +163,7 @@ test('a roundabout generates a single entry and exit, ignoring internal arcs', (
 test('when a replan starts exactly at the destination it can finish with no edges', () => {
   const same = { coordinates: [point(10, 10), point(10, 10)], edges: [], duration: 0, distance: 0 }
   const { update } = createGuidance(same, 'walk')
-  assert.ok(update(fix(10, 10, 0)).arrived)
+  const info = update(fix(10, 10, 0))
+  assert.ok(info.arrived)
+  assert.equal(info.heading, undefined)
 })

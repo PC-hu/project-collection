@@ -78,6 +78,10 @@
       <section id="navigation" hidden aria-live="polite">
         <div id="turn"><div id="direction"></div><div><b id="turnIn"></b><p id="instruction"></p></div></div>
         <div class="row"><strong id="remaining"></strong><span id="eta"></span></div>
+        <div class="group" role="group" aria-label="地图朝向">
+          <button data-orientation="heading"><i data-icon="NavigationVertical"></i>行进方向朝上</button>
+          <button data-orientation="north"><i data-icon="Compass"></i>北向朝上</button>
+        </div>
         <div class="row"><button class="link" id="follow"><i data-icon="LocateFixed"></i>跟随位置</button><button id="stop"><i data-icon="Square"></i>结束导航</button></div>
       </section>
       <section id="summary">

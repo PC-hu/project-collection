@@ -1,8 +1,8 @@
 import { createMap } from './map.js'
 import { ask } from './client.js'
 import { local, readEdits } from './store.js'
-import { createGuidance } from './guidance.js'
-import { distance, project } from './engine/geo.js'
+import { createGuidance, gpsHeading } from './guidance.js'
+import { distance, inDataBounds, project } from './engine/geo.js'
 import { current, locationPoint, watch } from './position.js'
 import { $, button, coords, dialog, element, icon, meters, minutes, select, toast } from './ui.js'
 import './style.css'
@@ -271,6 +271,7 @@ async function pick(point) {
   fold(false)
   try {
     if (editing && tool === 'virtual') {
+      if (!inDataBounds(point)) return toast('请在深圳路网范围内选择虚拟道路端点')
       state.selected = null
       panels()
       draw()
@@ -396,13 +397,43 @@ $('#file').onchange = async event => {
   } catch (error) { toast(error instanceof SyntaxError ? '请选择有效的 JSON 备份' : error.message) }
 }
 
+function mapBearing() {
+  return session.orientation === 'heading' ? session.heading ?? 0 : 0
+}
+
+function centerOnPosition() {
+  if (session?.follow && session.position) view.focus(session.position, 17, mapBearing())
+}
+
+// Keep the raw fix for rerouting, but resume following at the marker's snapped position.
+function showPosition(info) {
+  session.position = info?.point ?? session.point
+  session.heading = session.gpsHeading ?? info?.heading ?? session.heading
+  view.locate(session.position, session.heading)
+  centerOnPosition()
+}
+
 function follow(active) {
   if (!session) return
   session.follow = active
   $('#follow').textContent = active ? '正在跟随' : '回到当前位置'
   $('#follow').prepend(icon('LocateFixed'))
-  if (active && session.point) view.focus(session.point, 17)
+  centerOnPosition()
 }
+
+for (const btn of document.querySelectorAll('[data-orientation]')) {
+  btn.onclick = () => {
+    select('orientation', session.orientation = btn.dataset.orientation)
+    if (session.follow) centerOnPosition()
+    else view.map.rotateTo(mapBearing())
+  }
+}
+
+new ResizeObserver(() => {
+  document.documentElement.style.setProperty('--panel-height', $('#panel').offsetHeight + 'px')
+  centerOnPosition()
+}).observe($('#panel'))
+view.map.on('resize', centerOnPosition)
 
 function navigateText(message, title = '实时导航', direction = 'start') {
   $('#direction').replaceChildren(icon(direction))
@@ -414,39 +445,38 @@ function navigateText(message, title = '实时导航', direction = 'start') {
 
 function progress(fix) {
   const info = guidance.update(fix, true)
-  view.locate(info.point)
-  if (session.follow) view.focus(info.point, 17)
   if (info.reroute) {
     toast('已偏离路线，正在重新规划')
     plan()
-    return
-  }
-  if (info.arrived) {
+  } else if (info.arrived) {
     session.stop()
     navigateText(state.to.name, '已到达目的地', 'arrive')
     toast('已到达目的地')
-    return
+  } else {
+    navigateText(info.offRoute ? '正在确认当前位置' : info.next.text,
+      info.offRoute ? '可能偏离路线' : meters(info.metersToTurn) + '后', info.next.type)
+    $('#remaining').textContent = meters(info.remainingDistance) + ' · ' + minutes(info.remainingSeconds)
+    const eta = new Date(Date.now() + info.remainingSeconds * 1000)
+    $('#eta').textContent = '预计 ' + eta.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) + ' 到达'
   }
-  navigateText(info.offRoute ? '正在确认当前位置' : info.next.text,
-    info.offRoute ? '可能偏离路线' : meters(info.metersToTurn) + '后', info.next.type)
-  $('#remaining').textContent = meters(info.remainingDistance) + ' · ' + minutes(info.remainingSeconds)
-  const eta = new Date(Date.now() + info.remainingSeconds * 1000)
-  $('#eta').textContent = '预计 ' + eta.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) + ' 到达'
+  showPosition(info)
 }
 
 function onFix(fix) {
   session.fix = fix
   session.point = locationPoint(fix)
+  session.gpsHeading = gpsHeading(fix.coords, session.gpsHeading)
   if (guidance) return progress(fix)
-  view.locate(session.point)
-  if (session.follow) view.focus(session.point, 17)
+  showPosition()
   // After an unreachable result, retry when the walker/vehicle moves to a different road.
   if (!session.plannedFrom || distance(session.plannedFrom, session.point) > 35) plan()
 }
 
 function stop() {
   session.stop()
+  if (session.position) view.locate(session.position)
   session = null
+  view.map.resetNorth()
   switchTab('plan')
   plan(true)
 }
@@ -459,7 +489,8 @@ $('#start').onclick = () => {
       else navigateText(message, '等待定位')
       toast(message)
     })
-    session = { stop: release }
+    session = { stop: release, orientation: 'heading' }
+    select('orientation', session.orientation)
     guidance = null
     follow(true)
     panels()
@@ -477,7 +508,7 @@ async function locate(key) {
     toast('正在定位…')
     const fix = await current()
     const point = locationPoint(fix)
-    if (point[0] < 113.65 || point[0] > 115.34 || point[1] < 22.24 || point[1] > 23.07) {
+    if (!inDataBounds(point)) {
       toast('当前位置在深圳路网范围之外')
       return
     }
@@ -492,8 +523,8 @@ $('#overview').onclick = () => {
   follow(false)
   overview()
 }
-$('#zoomIn').onclick = () => view.map.zoomIn()
-$('#zoomOut').onclick = () => view.map.zoomOut()
+$('#zoomIn').onclick = originalEvent => view.map.zoomIn({}, { originalEvent })
+$('#zoomOut').onclick = originalEvent => view.map.zoomOut({}, { originalEvent })
 
 async function boot() {
   const url = new URL(import.meta.env.BASE_URL + 'data/graph.bin.gz?v=' + __GRAPH__, location.href)

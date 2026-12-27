@@ -1,3 +1,5 @@
+import { inDataBounds } from './engine/geo.js'
+
 let opening
 function database() {
   return opening ??= new Promise((resolve, reject) => {
@@ -22,8 +24,7 @@ export async function local(key, value) {
 }
 
 function isPoint(point) {
-  return Array.isArray(point) && point.length === 2 && point.every(Number.isFinite)
-    && point[0] >= 113.65 && point[0] <= 115.34 && point[1] >= 22.24 && point[1] <= 23.07
+  return Array.isArray(point) && point.length === 2 && point.every(Number.isFinite) && inDataBounds(point)
 }
 
 // Store only base graph references and the two user-selected coordinates.

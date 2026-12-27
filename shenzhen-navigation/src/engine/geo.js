@@ -1,3 +1,11 @@
+// Shared by the local tiles and data checks. The camera may move outside this box.
+export const DATA_BOUNDS = [113.65, 22.24, 115.34, 23.07]
+
+export function inDataBounds([lon, lat]) {
+  const [west, south, east, north] = DATA_BOUNDS
+  return lon >= west && lon <= east && lat >= south && lat <= north
+}
+
 // A local metric projection keeps the A* lower bound consistent with the
 // polyline lengths, including the short segments created by the overlay.
 export const Y = 6371008.8 * Math.PI / 180

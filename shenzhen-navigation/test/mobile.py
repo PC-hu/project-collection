@@ -10,6 +10,15 @@ from playwright.sync_api import expect, sync_playwright
 from gps import QuietHandler, gps
 
 
+def check_follow(page):
+    page.wait_for_function("""() => {
+      const p = document.querySelector('.gps')?.getBoundingClientRect()
+      const panel = document.querySelector('#panel').getBoundingClientRect()
+      return p && Math.abs(p.x + p.width / 2 - innerWidth / 2) < 4 &&
+        Math.abs(p.y + p.height / 2 - (panel.top / 2 + 44)) < 12
+    }""")
+
+
 def check(browser, base):
     context = browser.new_context(
         is_mobile=True, has_touch=True, viewport={'width': 390, 'height': 844},
@@ -47,16 +56,21 @@ def check(browser, base):
 
     page.locator('#start').tap()
     expect(page.locator('#remaining')).to_contain_text('分钟', timeout=20000)
+    expect(page.locator('.gps.oriented')).to_be_visible()
+    check_follow(page)
+    page.locator('#fold').tap()
+    check_follow(page)
+    page.locator('#fold').tap()
+    check_follow(page)
+    page.get_by_role('button', name='北向朝上').tap()
+    expect(page.locator('[data-orientation="north"]')).to_have_attribute('aria-pressed', 'true')
+    check_follow(page)
     page.locator('#stop').tap()
     expect(page.locator('#start')).to_be_enabled(timeout=20000)
     page.locator('[data-tab="edit"]').tap()
     page.locator('[data-tool="node"]').tap()
     page.locator('#locate').tap()
-    page.wait_for_function("""() => {
-      const p = document.querySelector('.gps')?.getBoundingClientRect()
-      return p && Math.abs(p.x + p.width / 2 - innerWidth / 2) < 4 &&
-        Math.abs(p.y + p.height / 2 - document.querySelector('#panel').getBoundingClientRect().top / 2) < 60
-    }""")
+    check_follow(page)
     p = page.locator('.gps').bounding_box()
     page.touchscreen.tap(p['x'] + 11, p['y'] + 11)
     expect(page.locator('#apply')).to_have_text('确认拉黑节点', timeout=12000)

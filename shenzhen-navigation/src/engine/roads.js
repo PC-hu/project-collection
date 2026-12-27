@@ -66,7 +66,7 @@ export class Roads {
         : ['track', 'path', 'footway', 'pedestrian'].includes(kind) ? 10 : 15
       fastest = Math.max(fastest, speed[id])
     }
-    const virtualSpeed = { walk: 5, bike: 15, drive: 25 }[mode]
+    const virtualSpeed = { walk: 5, bike: 15, drive: 120 }[mode]
     const profile = {
       mask, speed, virtualSpeed, fastest: Math.max(fastest, virtualSpeed),
       rules: new TurnRules(this.g, mask),

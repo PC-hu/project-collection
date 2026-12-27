@@ -94,12 +94,16 @@ test('a virtual shortcut actually bridges two separate roads in both directions 
   const x = [114.001, 22.5001], y = [114.003, 22.5009]
   const link = virtual(x, y)
   const edits = [link]
-  for (const mode of ['walk', 'bike', 'drive']) {
+  for (const [mode, virtualSpeed] of Object.entries({ walk: 5, bike: 15, drive: 120 })) {
     for (const [from, to] of [[a, e], [e, a]]) {
       const args = { from, to, mode }
       assert.equal(router.route(args), null)
       const joined = router.route({ ...args, edits })
       assert.deepEqual(joined.edges.map(s => s.type), ['road', 'connector', 'virtual', 'connector', 'road'])
+      approx(joined.edges[2].duration, distance(x, y) * 3.6 / virtualSpeed)
+      for (const connector of [joined.edges[1], joined.edges[3]]) {
+        approx(connector.duration, connector.distance * 3.6 / 5)
+      }
       const length = distance(a, ab) + distance(ab, x) + distance(x, y) + distance(y, de) + distance(de, e)
       approx(joined.distance, length)
       approx(joined.duration, joined.edges.reduce((sum, s) => sum + s.duration, 0))
@@ -135,12 +139,24 @@ test('multiple cuts preserve a bend, directions and ordinary costs; crossed road
   assert.deepEqual(ids(crossing.route({ from: a, to: f, edits })), [0, -1, 1])
 })
 
-test('virtual roads compete by cost; duplicate off-network endpoints do not generate a round trip', () => {
-  const highway = (u, v) => Object.assign([u, v], { speed: 100 })
-  const router = network([a, c, d], [highway(0, 2), highway(2, 1)])
-  const args = { from: a, to: c, mode: 'drive', edits: [virtual(a, c)] }
-  assert.deepEqual(ids(router.route(args)), [-1])
-  assert.deepEqual(ids(router.route({ ...args, strategy: 'time' })), [0, 1])
+test('a longer detour using a virtual road wins only for fastest driving', () => {
+  const highway = (u, v) => Object.assign([u, v], { speed: 80 })
+  const router = network([a, c, d], [highway(0, 1), highway(0, 2)])
+  const args = { from: a, to: c, mode: 'drive', edits: [virtual(d, c)] }
+  const shortest = router.route(args)
+  const fastest = router.route({ ...args, strategy: 'time' })
+  assert.deepEqual(ids(shortest), [0])
+  assert.deepEqual(ids(fastest), [1, -1])
+  assert.ok(fastest.duration < shortest.duration && fastest.distance > shortest.distance)
+  approx(shortest.duration, distance(a, c) * 3.6 / 80)
+  approx(fastest.duration, distance(a, d) * 3.6 / 80 + distance(d, c) * 3.6 / 120)
+  for (const mode of ['walk', 'bike']) {
+    assert.deepEqual(ids(router.route({ ...args, mode, strategy: 'time' })), [0])
+  }
+})
+
+test('duplicate off-network endpoints do not generate a round trip', () => {
+  const router = network([a, c, d], [[0, 2], [2, 1]])
   assert.equal(router.route({ from: b, to: b }).distance, 0)
 })
 

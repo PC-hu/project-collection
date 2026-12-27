@@ -30,9 +30,8 @@ def replan(page, selector):
     return result(page, n)
 
 
-def project(page, request):
-    # Recover the Mercator transform from the two rendered marker tips.
-    # The app is north-up with zero pitch. No test-only map API is necessary.
+def marker_tips(page):
+    page.evaluate('probe.tips = null')
     page.wait_for_function("""() => {
       const tips = ['from', 'to'].map(key => {
         const b = document.querySelector('.pin.' + key)?.getBoundingClientRect()
@@ -45,7 +44,34 @@ def project(page, request):
       }
       return performance.now() - probe.stableSince > 150
     }""")
-    start, end = page.evaluate('probe.tips')
+    return page.evaluate('probe.tips')
+
+
+def check_free_pan(page):
+    # At zoom 8 the default endpoints are about 16 px apart. Go below the
+    # lowest tile zoom, then drag past the old western edge of the map.
+    initial = marker_tips(page)
+    page.emulate_media(reduced_motion='reduce')
+    for _ in range(8):
+        page.locator('#zoomOut').click()
+    zoomed = marker_tips(page)
+    assert math.dist(*zoomed) < 12, zoomed
+    page.mouse.move(600, 400)
+    page.mouse.down()
+    page.mouse.move(950, 400, steps=8)
+    page.mouse.up()
+    assert marker_tips(page)[0][0] > zoomed[0][0] + 300
+    page.locator('#overview').click()
+    for a, b in zip(initial, marker_tips(page)):
+        assert math.dist(a, b) < 3, (a, b)
+    page.emulate_media(reduced_motion='no-preference')
+    print('OK · 缩小至最低瓦片层级以下，跨界拖动并全览恢复')
+
+
+def project(page, request):
+    # Recover the Mercator transform from the two rendered marker tips.
+    # The app is north-up with zero pitch. No test-only map API is necessary.
+    start, end = marker_tips(page)
 
     def mercator(p):
         return math.radians(p[0]), -math.asinh(math.tan(math.radians(p[1])))
@@ -63,6 +89,7 @@ def project(page, request):
 def edit_road(page):
     before = result(page)
     expect(page.locator('#numbers')).to_be_visible()
+    check_free_pan(page)
     page.locator('[data-tab="edit"]').click()
     page.locator('[data-tool="road"]').click()
     screen = project(page, before['request'])

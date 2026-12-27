@@ -1,10 +1,10 @@
 import { Map, Marker, LngLatBounds, ScaleControl, setWorkerUrl } from 'maplibre-gl'
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { DATA_BOUNDS } from './engine/geo.js'
 
 setWorkerUrl(mapWorkerUrl)
 
-const bounds = [113.65, 22.24, 115.34, 23.07]
 const zoom = (...stops) => ['interpolate', ['linear'], ['zoom'], ...stops]
 const kind = ['get', 'k']
 const round = { 'line-cap': 'round', 'line-join': 'round' }
@@ -62,7 +62,7 @@ function style() {
     version: 8,
     sources: {
       city: {
-        type: 'vector', minzoom: 8, maxzoom: 14, bounds,
+        type: 'vector', minzoom: 8, maxzoom: 14, bounds: DATA_BOUNDS,
         tiles: [new URL(import.meta.env.BASE_URL + 'tiles/', location.href).href + '{z}/{x}/{y}.pbf?v=' + __MAP_VERSION__],
         attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
       },
@@ -111,10 +111,11 @@ function style() {
 export function createMap() {
   const map = new Map({
     container: 'map', style: style(), center: [113.955, 22.524], zoom: 12.5,
-    maxBounds: bounds, maxZoom: 19, dragRotate: false, pitchWithRotate: false,
+    maxZoom: 19, dragRotate: false, pitchWithRotate: false,
     attributionControl: { compact: false }, renderWorldCopies: false,
   })
   map.touchZoomRotate.disableRotation()
+  map.keyboard.disableRotation()
   map.addControl(new ScaleControl({ maxWidth: 90 }), 'bottom-left')
   const markers = {}
   function marker(key, place) {
@@ -127,8 +128,10 @@ export function createMap() {
       label.textContent = place.name
       el.append(label)
     }
-    markers[key] = new Marker({ element: el, anchor: key === 'gps' ? 'center' : 'bottom' })
-      .setLngLat(place.point).addTo(map)
+    markers[key] = new Marker({
+      element: el, anchor: key === 'gps' ? 'center' : 'bottom',
+      rotationAlignment: key === 'gps' ? 'map' : 'viewport',
+    }).setLngLat(place.point).addTo(map)
   }
 
   function draw({ route, original, changes, selected, first, compare }) {
@@ -168,13 +171,16 @@ export function createMap() {
     map.fitBounds(box, { padding: padding(), maxZoom: 17.5, linear: true, duration })
   }
 
-  function focus(center, zoom = 16, duration = 380) {
+  function focus(center, zoom = 16, bearing = 0) {
     const p = padding()
-    map.easeTo({ center, zoom, duration, offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2] })
+    // MapLibre eases through the shortest angle and keeps the offset in screen pixels.
+    map.easeTo({ center, zoom, bearing, duration: 380, offset: [(p.left - p.right) / 2, (p.top - p.bottom) / 2] })
   }
-  function locate(coords) {
+  function locate(coords, heading) {
     if (markers.gps) markers.gps.setLngLat(coords)
     else marker('gps', { point: coords })
+    markers.gps.getElement().classList.toggle('oriented', Number.isFinite(heading))
+    markers.gps.setRotation(heading)
   }
   return { map, marker, draw, showNodes, overview, focus, locate }
 }

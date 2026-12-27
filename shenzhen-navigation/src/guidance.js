@@ -40,6 +40,19 @@ export function createFixFilter(mode) {
   }
 }
 
+function angleDelta(from, to) {
+  return (to - from + 540) % 360 - 180
+}
+
+// Geolocation reports speed in m/s. Discard low-speed noise and small changes
+// around a steady course, including when the heading crosses north.
+export function gpsHeading({ heading, speed }, previous) {
+  if (!Number.isFinite(heading) || heading < 0 || heading >= 360) return previous
+  if (speed != null && (!Number.isFinite(speed) || speed < 1)) return previous
+  if (previous != null && Math.abs(angleDelta(previous, heading)) < 3) return previous
+  return heading
+}
+
 // Use the geometry near the junction, not the chord across an entire curved road.
 function bearing(points, end = false) {
   const first = end ? points.at(-1) : points[0]
@@ -74,7 +87,7 @@ function maneuver(prev, edge, last) {
     return { type: 'straight', text: last ? '前往目的地' : '沿接驳线前行' }
   }
 
-  const delta = (out - bearing(prev.coordinates, true) + 540) % 360 - 180
+  const delta = angleDelta(bearing(prev.coordinates, true), out)
   const angle = Math.abs(delta)
   const side = delta < 0 ? 'left' : 'right'
   const type = angle >= 150 ? 'uturn' : angle >= 55 ? side
@@ -150,6 +163,13 @@ function match(segments, point, progress, window) {
   return best
 }
 
+// Look a few metres ahead to skip tiny GPS-to-road snaps and exit a junction
+// on the outgoing segment. Progress is monotonic even when fixes drift back.
+function routeHeading(segments, progress) {
+  const segment = segments.find(s => s.at + s.meters > progress + 5) ?? segments.at(-1)
+  if (segment) return (Math.atan2(segment.dx, segment.dy) * 180 / Math.PI + 360) % 360
+}
+
 /** One tracker per routed path. Pass filtered=true if the session already called createFixFilter. */
 export function createGuidance(route, mode) {
   const { steps, segments, end } = prepare(route)
@@ -180,6 +200,7 @@ export function createGuidance(route, mode) {
       || steps.at(-1)
     return {
       point: offRoute ? raw : current.point, next, offRoute, arrived,
+      heading: offRoute ? undefined : routeHeading(segments, progress),
       reroute: deviations === 3,
       metersToTurn: arrived ? 0 : Math.max(0, next.at - progress),
       remainingDistance: arrived ? 0 : Math.max(0, route.distance - progress),

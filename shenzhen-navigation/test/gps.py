@@ -66,6 +66,48 @@ def check_follow(page):
     }""")
 
 
+def check_orientation(page, start):
+    # Playwright's geolocation helper omits speed and heading. Use Chromium's
+    # full override at a fixed start, so only the camera angle can change.
+    cdp = page.context.new_cdp_session(page)
+
+    def course(heading, speed):
+        count = page.evaluate('probe.fixes')
+        cdp.send('Emulation.setGeolocationOverride', dict(gps(start), heading=heading, speed=speed))
+        page.wait_for_function("count => probe.fixes > count", arg=count)
+
+    def bearing(degrees):
+        # Measure the destination relative to the GPS dot on the rendered map.
+        page.wait_for_function("""degrees => {
+          const {from, to} = probe.routes.at(-1).request
+          const geo = Math.atan2((to[0] - from[0]) * Math.cos(from[1] * Math.PI / 180), to[1] - from[1])
+          const p = document.querySelector('.gps').getBoundingClientRect()
+          const t = document.querySelector('.pin.to').getBoundingClientRect()
+          const screen = Math.atan2(t.left + t.width/2 - p.left - p.width/2, p.top + p.height/2 - t.bottom)
+          return Math.cos(geo - screen - degrees * Math.PI / 180) > .99999
+        }""", arg=degrees)
+        check_follow(page)
+
+    heading = page.get_by_role('button', name='行进方向朝上')
+    north = page.get_by_role('button', name='北向朝上')
+    expect(heading).to_have_attribute('aria-pressed', 'true')
+    course(90, 8)
+    bearing(90)
+    north.click()
+    expect(north).to_have_attribute('aria-pressed', 'true')
+    bearing(0)
+    course(270, 0.2)
+    heading.click()
+    bearing(90)
+    page.locator('#zoomOut').click()
+    expect(page.locator('#follow')).to_have_text('回到当前位置')
+    course(315, 8)
+    page.locator('#follow').click()
+    bearing(315)
+    cdp.detach()
+    print('OK · GPS 地图旋转、北向切换、低速保持、手动缩放后恢复跟随')
+
+
 def edit_during_navigation(page, route, middle):
     # Select a road on the upcoming part of this route, not the current GPS match.
     edges = route['edges']
@@ -111,6 +153,7 @@ def navigate(page, base):
     page.wait_for_function("probe.watches.size === 1 && probe.fixes && probe.routes.at(-1)?.route")
     check_follow(page)
     expect(page.locator('#eta')).to_have_text(re.compile(r'\d+:\d+'))
+    check_orientation(page, start)
     direction = page.locator('#instruction').inner_text()
     before = page.locator('#remaining').inner_text()
     assert direction and before
@@ -164,6 +207,7 @@ def navigate(page, base):
     count = page.evaluate('probe.routes.length')
     page.locator('#start').click()
     page.wait_for_function('count => probe.watches.size === 1 && probe.routes.length > count && probe.routes.at(-1)?.route', arg=count)
+    expect(page.locator('[data-orientation="heading"]')).to_have_attribute('aria-pressed', 'true')
     move(page, [target[0] - .00001, target[1]])
     if page.evaluate('probe.watches.size'):
         move(page, target)

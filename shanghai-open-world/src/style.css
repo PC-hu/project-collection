@@ -1,5 +1,6 @@
 :root{font-family:Inter,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#fff;--accent:#ff692f;--glass:rgba(14,32,45,.78);--space:clamp(18px,2.4vw,40px);--x:max(var(--space),env(safe-area-inset-left));--r:max(var(--space),env(safe-area-inset-right));--b:max(var(--space),env(safe-area-inset-bottom));--shadow:0 3px 17px #07152233}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;width:100%}
 body{margin:0;overflow:hidden;touch-action:none;background:#172c3c}
 button,a{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;font:inherit;color:inherit;border:0;background:none;padding:0;text-decoration:none;touch-action:manipulation}
 button:focus-visible,a:focus-visible{outline:3px solid #ffad6b;outline-offset:3px}
@@ -104,3 +105,17 @@ small{font:700 10px/1.6 Arial,sans-serif;color:#ff945e;letter-spacing:2.1px}
   #destinations span{font-size:10px}
 }
 @media(orientation:portrait) and (max-width:980px){#rotate{display:flex}}
+#beginTrial{margin-top:14px;display:flex;justify-content:center;width:100%;background:#ff692f;color:white;padding:9px;border-radius:12px;font-size:14px;font-weight:800;gap:12px}
+#record{display:block;letter-spacing:1px;color:#fff4e6;margin-top:2px;font-size:11px}
+#trial{position:absolute;top:calc(var(--space) + 48px);left:50%;transform:translateX(-50%);background:var(--glass);border:1px solid #fff5;box-shadow:var(--shadow);font-size:14px;line-height:1;display:flex;align-items:center;border-radius:24px;padding-left:14px;gap:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#trial button{width:42px;height:42px}
+#direction{font:bold 23px Arial;color:#ff9a51}
+#trial:not([hidden])+#notice{top:calc(var(--space) + 104px)}
+@media(pointer:coarse),(max-height:540px){
+  #trial{font-size:11px;top:40px;gap:5px;padding-left:10px}
+  #trial button{width:34px;height:34px}
+  #trial:not([hidden])+#notice{top:83px;font-size:11px}
+  #beginTrial{margin-top:7px;padding:5px}
+  #beginTrial span{display:flex;align-items:center;gap:10px}
+  #record{font-size:10px}
+}

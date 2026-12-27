@@ -86,3 +86,41 @@ export class Solids {
     return false
   }
 }
+
+// Fit the stepped profiles in vertical bands. The financial centre has two piers
+// on either side of the opening, leaving a real flight path below its lintel.
+export function landmarkCollision(solids, { id, x, z }) {
+  const cylinder = (bottom, top, diameter) => solids.add(x, z, diameter, diameter, top, true, bottom)
+  if (id === 'world') {
+    solids.add(x, z, 43, 56, 214)
+    for (let i = 0; i < 7; i++) {
+      const gap = 10 + i * 1.4, depth = 28 - gap
+      for (const s of [-1, 1]) solids.add(x, z + (gap + depth / 2) * s, 26, depth, 219 + i * 5, false, 214 + i * 5)
+    }
+    solids.add(x, z, 21, 55, 256, false, 248)
+  } else if (id === 'tower') {
+    cylinder(0, 6, 78)
+    for (let i = 0; i < 10; i++) cylinder(i * 29.6, (i + 1) * 29.6, 73 - i * 2.76)
+  } else if (id === 'jinmao') {
+    let height = 0
+    for (const [i, h] of [40, 24, 19, 17, 15, 13, 11, 9, 8, 7, 6, 5, 4, 4].entries()) {
+      cylinder(height, height + h + 1.1, 54.3 - i * 3)
+      height += h
+    }
+    cylinder(height, height + 14, 12)
+    cylinder(height + 14, height + 29, 2.2)
+  } else if (id === 'pearl') {
+    cylinder(0, 4, 60)
+    cylinder(4, 155, 18.8)
+    cylinder(155, 178, 7.2)
+    cylinder(178, 215, 3.9)
+    for (const [y, r] of [[47, 21], [137, 16.5], [171, 6.8]]) {
+      cylinder(y - r, y + r, 1.64 * r)
+      cylinder(y - r * 0.61, y + r * 0.61, 2.121 * r)
+    }
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 9; j++) {
+      const t = i * Math.PI * 2 / 3, r = 27 - j * 2.44
+      solids.add(x + Math.sin(t) * r, z + Math.cos(t) * r, 9, 9, 6 + j * 5, true, j * 5)
+    }
+  }
+}

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { walker, gull, coupe, ferry } from '../assets/index.js'
 import { buildCity } from './city.js'
+import { flightTrial } from './flight.js'
 import { streetLife } from './life.js'
 import { sunlight } from './lighting.js'
 import { Player } from './player.js'
@@ -8,12 +9,13 @@ import { atmosphere } from './atmosphere.js'
 import { contactTexture, plane } from './surfaces.js'
 import { inRiver, angleDiff, clamp } from './layout.js'
 
-export function createGame(canvas) {
+export function createGame(canvas, notify) {
   const renderer = new T.WebGLRenderer({ antialias: true, canvas, powerPreference: 'high-performance' })
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(58, 1, 0.08, 3400)
   const lighting = atmosphere(scene, renderer)
   const city = buildCity(scene)
+  const trial = flightTrial(scene)
   const player = new Player(city.solids)
   const light = sunlight(scene, renderer, city.blocks)
   const animate = streetLife(scene)
@@ -98,6 +100,7 @@ export function createGame(canvas) {
     time += dt
     const steps = Math.max(1, Math.ceil(dt * 60))
     for (let i = 0; i < steps; i++) player.step(dt / steps, input)
+    trial.update(player, dt, notify)
     pose(player)
     follow(player, dt)
     if (Math.hypot(player.x - lastX, player.z - lastZ) > 9) {
@@ -115,5 +118,5 @@ export function createGame(canvas) {
     lighting(camera, time, quality)
     renderer.render(scene, camera)
   }
-  return { player, render, resize, blocks: city.blocks }
+  return { player, trial, render, resize, blocks: city.blocks }
 }

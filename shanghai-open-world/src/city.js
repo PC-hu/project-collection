@@ -1,7 +1,7 @@
 import * as T from 'three'
 import * as assets from '../assets/index.js'
 import { Model, random } from '../assets/kit.js'
-import { bank, bridges, columns, landmarks, rows, Solids } from './layout.js'
+import { bank, bridges, columns, landmarkCollision, landmarks, rows, Solids } from './layout.js'
 import { shops } from './shops.js'
 import { plane, paving, facadeMaterial } from './surfaces.js'
 
@@ -177,7 +177,7 @@ function buildings(scene, solids, blocks) {
     building.position.set(x, 0, z)
     building.layers.enable(1)
     scene.add(building)
-    solids.add(x, z, w, d, h, id === 'pearl' || id === 'tower')
+    landmarkCollision(solids, { id, x, z })
     blocks.push({ x, z, w, d, h })
   }
   const distantTrees = new Model()

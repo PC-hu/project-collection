@@ -9,7 +9,7 @@ createIcons({ icons: { Map, Maximize, Settings2, Footprints, Bird, CarFront, Zap
   ChevronsUp, Eye, EyeOff, MapPin, X, RotateCcw, Download, Smartphone } })
 function boot() {
   const canvas = $('#scene')
-  const game = createGame(canvas)
+  const game = createGame(canvas, notice)
   const p = game.player
   const settings = $('#settings'), atlas = $('#atlas')
   const keys = new Set(), holds = new Set()
@@ -56,6 +56,7 @@ function boot() {
   function travel(stop) {
     settings.close()
     atlas.close()
+    game.trial.cancel()
     p.travel(stop)
     select('walk')
     notice('已抵达　' + stop.name)
@@ -73,6 +74,12 @@ function boot() {
   }
   $('#settingsBtn').onclick = () => toggle(settings)
   $('#mapBtn').onclick = $('#radar').onclick = () => toggle(atlas)
+  $('#beginTrial').onclick = () => {
+    atlas.close()
+    game.trial.begin(p)
+    select('fly')
+    notice('跟随箭头调整高度，依次飞穿光环')
+  }
   $('#reset').onclick = () => travel(stops[0])
   $('#hideHud').onclick = () => hud(false)
   $('#showHud').onclick = () => hud(true)

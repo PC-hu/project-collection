@@ -41,6 +41,10 @@
         <button class="round" data-hold="up"><i data-lucide="chevrons-up"></i><span id="upText">跳跃</span></button>
       </div>
     </div>
+    <div id="trial" hidden>
+      <span id="direction">↑</span><b id="trialStats"></b>
+      <button id="cancelTrial" aria-label="退出挑战"><i data-lucide="x"></i></button>
+    </div>
     <div id="notice" role="status"></div>
   </main>
   <button id="showHud" class="round" aria-label="显示界面" hidden><i data-lucide="eye"></i></button>
@@ -48,7 +52,9 @@
     <header><div><small>EXPLORE SHANGHAI</small><h2>城市地图</h2></div><button data-close aria-label="关闭地图"><i data-lucide="x"></i></button></header>
     <div class="atlas-body">
       <canvas id="overview" width="1000" height="890" aria-label="点击图标前往目的地"></canvas>
-      <section><p>漫游足迹 <strong id="score"></strong></p><div id="destinations"></div></section>
+      <section><p>漫游足迹 <strong id="score"></strong></p><div id="destinations"></div>
+        <button id="beginTrial"><i data-lucide="bird"></i><span>飞越浦江挑战<small id="record">计时穿越 9 道光环</small></span></button>
+      </section>
     </div>
   </dialog>
   <dialog id="settings">

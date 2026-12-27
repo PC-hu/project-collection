@@ -3,6 +3,7 @@ import { accessSync, cpSync, mkdirSync, rmSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 const apps = [
+  { directory: 'shanghai-open-world', slug: 'shanghai-open-world', output: 'dist' },
   { directory: 'shenzhen-navigation', slug: 'shenzhen-navigation', output: 'dist' },
   { directory: 'P2PTransfer', slug: 'p2p-transfer', output: 'dist' },
   { directory: 'SramLab', slug: 'sram-lab', output: 'dist' },

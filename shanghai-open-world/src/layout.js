@@ -14,13 +14,13 @@ export const landmarks = [
 ]
 export const stops = [
   { name: '外滩', en: 'The Bund', x: -155, z: 8, yaw: Math.PI / 2 },
-  { name: '海关大楼', en: 'Customs House', x: -206, z: 39, yaw: -Math.PI / 2 },
+  { name: '海关大楼', en: 'Customs House', x: -152, z: 38, yaw: -Math.PI / 2, pitch: -0.206 },
   { name: '南京东路', en: 'East Nanjing Rd', x: -505, z: -128, yaw: Math.PI / 2 },
   { name: '北岸大桥', en: 'North Bridge', x: -95, z: -384, yaw: Math.PI / 2 },
-  { name: '东方明珠', en: 'Oriental Pearl', x: 213, z: -46, yaw: 0.77 },
-  { name: '陆家嘴', en: 'Lujiazui', x: 330, z: 120, yaw: 0.94 },
-  { name: '上海中心', en: 'Shanghai Tower', x: 404, z: 245, yaw: 0 },
-  { name: '滨江公园', en: 'Riverside Park', x: 232, z: 314, yaw: -1.38 },
+  { name: '东方明珠', en: 'Oriental Pearl', x: 166, z: -19, yaw: 0.892, pitch: -0.34 },
+  { name: '陆家嘴', en: 'Lujiazui', x: 306, z: 103, yaw: 1.48, pitch: -0.28 },
+  { name: '上海中心', en: 'Shanghai Tower', x: 404, z: 311, yaw: 0, pitch: -0.33 },
+  { name: '滨江公园', en: 'Riverside Park', x: 238, z: 320, yaw: -1.57 },
 ]
 export const clamp = (v, min, max) => Math.min(max, Math.max(min, v))
 export const toward = (v, target, delta) => v + clamp(target - v, -delta, delta)
@@ -35,10 +35,10 @@ export function district(x, z) {
     return { name: '黄浦江', en: 'Huangpu River' }
   }
   if (x < -295) return Math.abs(z + 128) < 86 ? stops[2] : { name: '黄浦街区', en: 'Huangpu' }
-  if (x < 0) return x < -180 && Math.abs(z - 61) < 50 ? stops[1] : stops[0]
+  if (x < 0) return x < -180 && Math.abs(z - 39) < 39 ? stops[1] : stops[0]
   if (x < 330 && z > 256 && z < 384) return stops[7]
   if (x < 330 && z < 0 && z > -160) return stops[4]
-  if (Math.abs(x - 404) < 67 && z > 128 && z < 256) return stops[6]
+  if (Math.abs(x - 404) < 67 && z > 128 && z < 326) return stops[6]
   return stops[5]
 }
 

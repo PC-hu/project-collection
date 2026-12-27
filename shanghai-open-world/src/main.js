@@ -101,7 +101,7 @@ function boot() {
   addEventListener('resize', () => game.resize())
   addEventListener('blur', release)
   addEventListener('keydown', e => {
-    if (e.metaKey || e.altKey || e.ctrlKey && e.code !== 'ControlLeft' && e.code !== 'ControlRight') return
+    if (e.metaKey || e.altKey || e.ctrlKey && !['ControlLeft', 'ControlRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) return
     if (e.code === 'KeyM' && !e.repeat && !settings.open) return toggle(atlas)
     if (settings.open || atlas.open) return
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlLeft', 'ControlRight'].includes(e.code)) e.preventDefault()

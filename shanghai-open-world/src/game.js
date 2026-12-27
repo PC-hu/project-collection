@@ -9,7 +9,7 @@ import { inRiver, angleDiff, clamp } from './layout.js'
 export function createGame(canvas) {
   const renderer = new T.WebGLRenderer({ antialias: true, canvas, powerPreference: 'high-performance' })
   const scene = new T.Scene()
-  const camera = new T.PerspectiveCamera(54, 1, 0.08, 3400)
+  const camera = new T.PerspectiveCamera(58, 1, 0.08, 3400)
   const lighting = atmosphere(scene, renderer)
   const city = buildCity(scene)
   const player = new Player(city.solids)
@@ -20,7 +20,7 @@ export function createGame(canvas) {
   contact.material.depthWrite = false
   const boats = [ferry(), ferry(), ferry()]
   scene.add(...boats)
-  const eye = new T.Vector3(), offset = new T.Vector3()
+  const eye = new T.Vector3(), offset = new T.Vector3(), normal = new T.Vector3()
   let time = 0, targetDistance = 0, lastMode, quality = 1, lastX = Infinity, lastZ = Infinity
   function resize(level = quality) {
     quality = level
@@ -64,10 +64,11 @@ export function createGame(canvas) {
   }
   function follow(p, dt) {
     const fly = p.mode === 'fly', drive = p.mode === 'drive'
-    const far = (fly ? 5.14 : drive ? 8.21 : 6.72) * p.zoom
-    const pitch = p.pitch + (fly ? 0.192 : drive ? 0.209 : 0.212)
-    const normal = new T.Vector3(-Math.sin(p.view) * Math.cos(pitch), Math.sin(pitch), Math.cos(p.view) * Math.cos(pitch))
-    eye.set(p.x, p.y + (fly ? 0.434 : drive ? 1.01 : 1.19), p.z)
+    const far = (fly ? 5.5 : drive ? 8.92 : 7.05) * p.zoom
+    const pitch = p.pitch + (fly ? 0.168 : drive ? 0.153 : 0.16)
+    normal.set(-Math.sin(p.view) * Math.cos(pitch), Math.sin(pitch), Math.cos(p.view) * Math.cos(pitch))
+    eye.set(p.x, p.y + (fly ? 0.434 : drive ? 0.89 : 1.18), p.z)
+    normal.y = Math.max(normal.y, (0.46 - eye.y) / far)
     let dist = far
     for (let i = 0.269; i < far; i += 0.247) {
       offset.copy(eye).addScaledVector(normal, i)
@@ -80,7 +81,8 @@ export function createGame(canvas) {
     else targetDistance = T.MathUtils.damp(targetDistance, dist, 9, dt)
     lastMode = p.mode
     camera.position.copy(eye).addScaledVector(normal, targetDistance)
-    camera.rotation.set(-p.pitch + (fly ? 0 : 0.036), -p.view, 0, 'YXZ')
+    const tilt = -p.pitch + (fly ? 0 : 0.043)
+    camera.rotation.set(tilt, -p.view, 0, 'YXZ')
     if (targetDistance < (drive ? 2.6 : 0.92)) figures[p.mode].visible = false
   }
   function render(dt, input) {

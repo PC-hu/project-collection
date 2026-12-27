@@ -16,7 +16,8 @@ export class Player {
   }
   travel(stop) {
     this.mode = 'walk'
-    this.speed = this.vy = this.steer = this.y = this.pitch = this.freeLook = 0
+    this.speed = this.vy = this.steer = this.y = this.freeLook = 0
+    this.pitch = stop.pitch ?? 0
     this.zoom = 1
     this.x = stop.x
     this.z = stop.z
@@ -103,7 +104,7 @@ export class Player {
       }
       if (fly) this.vy = toward(this.vy, (Number(up) - Number(down)) * (boost ? 37 : 18), 74 * dt)
       else {
-        if (up && this.y === 0) this.vy = 7
+        if (up && (this.y === 0 || this.solids.blocked(this.x, this.y - 0.011, this.z, 0.42, 0.011))) this.vy = 7
         this.vy = Math.max(-18, this.vy - 20 * dt)
       }
       this.move(Math.sin(this.yaw) * this.speed * dt, this.vy * dt, -Math.cos(this.yaw) * this.speed * dt)

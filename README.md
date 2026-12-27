@@ -63,6 +63,7 @@ npm run build
 | 项目 | 运行方式 |
 | --- | --- |
 | [网站门户](Portal/index.html) | Vercel `/portal/`，也可直接用浏览器打开 HTML 文件，无需构建。 |
+| [沪上漫游](shanghai-open-world/README.md) | Vercel `/shanghai-open-world/`，步行、驾车或化身飞鸟探索上海两岸，支持横屏触控和 GLB 模型下载。 |
 | [深圳导航](shenzhen-navigation/README.md) | Vercel `/shenzhen-navigation/`，深圳自定义路网、路线规划与实时 GPS 导航。 |
 | [QuickGloss](QuickGloss/) | Windows 桌面取词助手，本地运行。 |
 | [直传](P2PTransfer/README.md) | Vercel `/p2p-transfer/`，浏览器点对点文件与文字传输。 |

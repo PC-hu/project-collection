@@ -1,0 +1,31 @@
+import { MeshStandardMaterial } from 'three'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { zipSync } from 'three/addons/libs/fflate.module.js'
+import * as assets from './assets/index.js'
+
+// GLTFExporter reads its own binary Blob via the browser FileReader API.
+globalThis.FileReader ??= class {
+  async readAsArrayBuffer(blob) {
+    this.result = await blob.arrayBuffer()
+    this.onloadend()
+  }
+}
+const build = process.argv.includes('--build')
+const dir = build ? 'dist' : 'exports'
+await mkdir(dir, { recursive: true })
+const archive = { 'README.md': await readFile('assets/README.md') }
+const exporter = new GLTFExporter()
+const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 })
+for (const [id, factory] of Object.entries(assets)) {
+  const object = factory()
+  object.traverse(part => { if (part.isMesh) part.material = material })
+  const buffer = await exporter.parseAsync(object, { binary: true })
+  const loaded = await new GLTFLoader().parseAsync(buffer, '')
+  if (!loaded.scene.children.length) throw new Error('Empty model: ' + id)
+  archive[id + '.glb'] = new Uint8Array(buffer)
+  if (!build) await writeFile(dir + '/' + id + '.glb', archive[id + '.glb'])
+}
+await writeFile(dir + '/shanghai-assets.zip', zipSync(archive, { level: 5 }))
+console.log('Exported and reloaded', Object.keys(assets).length, 'GLBs in', dir)

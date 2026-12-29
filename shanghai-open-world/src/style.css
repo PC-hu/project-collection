@@ -757,3 +757,75 @@ small {
     transform: none;
   }
 }
+
+/* Preserve the full 3:2 composition when switching between monitor and phone. */
+.framed {
+  background: #101719;
+}
+.framed #scene {
+  margin: auto;
+  width: min(100vw, 150dvh);
+  height: min(100dvh, 66.666667vw);
+  cursor: pointer;
+}
+#photoTools {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  bottom: var(--b);
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(17, 28, 35, 0.84);
+  box-shadow: var(--shadow);
+  border: 1px solid #ffffff36;
+  border-radius: 16px;
+  padding: 10px 11px 10px 20px;
+  backdrop-filter: blur(12px);
+  white-space: nowrap;
+  font-size: 14px;
+}
+#photoTools strong {
+  letter-spacing: 2px;
+}
+#photoTools span {
+  display: block;
+  font: 11px/1.2 system-ui, sans-serif;
+  color: #cbdbdf;
+  margin-top: 4px;
+}
+#photoTools button,
+#photoTools a {
+  min-height: 40px;
+  min-width: 40px;
+  border-radius: 10px;
+}
+#photoTools svg {
+  width: 16px;
+}
+#photoExit {
+  background: #fff;
+  color: #132836;
+  padding: 0 12px;
+  font-weight: 700;
+}
+#photoTools a:hover {
+  text-decoration: underline;
+}
+#photoHide:hover {
+  background: #ffffff20;
+}
+@media (max-height: 540px), (max-width: 740px) {
+  #photoTools {
+    gap: 8px;
+    font-size: 12px;
+    padding: 5px 8px 5px 12px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  #photoTools span {
+    font-size: 10px;
+  }
+  .compass {
+    max-width: 29vw;
+  }
+}

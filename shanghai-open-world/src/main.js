@@ -1,12 +1,12 @@
 import { createIcons, Map, Maximize, Settings2, Footprints, Bird, CarFront, Zap, ChevronsDown,
-  ChevronsUp, Eye, EyeOff, MapPin, X, RotateCcw, Download, Smartphone } from 'lucide'
+  ChevronsUp, Eye, EyeOff, Camera, ExternalLink, MapPin, X, RotateCcw, Download, Smartphone } from 'lucide'
 import { createGame } from './game.js'
 import { clamp, stops } from './layout.js'
 import { setupMap } from './map.js'
 
 const $ = selector => document.querySelector(selector)
 createIcons({ icons: { Map, Maximize, Settings2, Footprints, Bird, CarFront, Zap, ChevronsDown,
-  ChevronsUp, Eye, EyeOff, MapPin, X, RotateCcw, Download, Smartphone } })
+  ChevronsUp, Eye, EyeOff, Camera, ExternalLink, MapPin, X, RotateCcw, Download, Smartphone } })
 function boot() {
   const canvas = $('#scene')
   const game = createGame(canvas, notice)
@@ -73,6 +73,24 @@ function boot() {
     $('#hud').hidden = !show
     $('#showHud').hidden = show
   }
+  const photoTools = $('#photoTools')
+  let framed = false
+  function setPhoto(active) {
+    release()
+    framed = active
+    game.setPhoto(active)
+    document.body.classList.toggle('framed', active)
+    photoTools.hidden = !active
+    hud(!active)
+    $('#showHud').hidden = true
+    const url = new URL(location.href)
+    if (active) url.searchParams.set('view', 'bund')
+    else url.searchParams.delete('view')
+    history.replaceState(history.state, '', url)
+  }
+  $('#photoBtn').onclick = () => setPhoto(true)
+  $('#photoExit').onclick = () => setPhoto(false)
+  $('#photoHide').onclick = () => { photoTools.hidden = true }
   $('#settingsBtn').onclick = () => toggle(settings)
   $('#mapBtn').onclick = $('#radar').onclick = () => toggle(atlas)
   $('#beginTrial').onclick = () => {
@@ -106,10 +124,17 @@ function boot() {
   } catch {}
   quality(level)
   select('walk')
+  if (new URLSearchParams(location.search).get('view') === 'bund') setPhoto(true)
   addEventListener('resize', () => game.resize())
   addEventListener('blur', release)
   addEventListener('keydown', e => {
     if (e.metaKey || e.altKey || e.ctrlKey && !['ControlLeft', 'ControlRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) return
+    if (framed) {
+      if (!e.repeat && (e.code === 'KeyP' || e.code === 'Escape')) setPhoto(false)
+      if (!e.repeat && e.code === 'KeyH') photoTools.hidden = !photoTools.hidden
+      return
+    }
+    if (e.code === 'KeyP' && !e.repeat && !settings.open && !atlas.open) return setPhoto(true)
     if (e.code === 'KeyM' && !e.repeat && !settings.open) return toggle(atlas)
     if (settings.open || atlas.open) return
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ControlLeft', 'ControlRight'].includes(e.code)) e.preventDefault()
@@ -128,6 +153,10 @@ function boot() {
   addEventListener('keyup', e => keys.delete(e.code))
   const separation = (a, b) => Math.max(1, Math.hypot(a.x - b.x, a.y - b.y))
   canvas.onpointerdown = e => {
+    if (framed) {
+      photoTools.hidden = !photoTools.hidden
+      return
+    }
     if (look) {
       if (!pinch && e.pointerType === 'touch') {
         canvas.setPointerCapture(e.pointerId)
@@ -160,6 +189,7 @@ function boot() {
   canvas.oncontextmenu = e => e.preventDefault()
   canvas.onwheel = e => {
     e.preventDefault()
+    if (framed) return
     p.zoom = clamp(p.zoom * Math.exp(e.deltaY * 0.0007), 0.58, 1.89)
   }
   const stick = $('#stick')
@@ -218,7 +248,7 @@ function boot() {
         boost: !!held('ShiftLeft', 'ShiftRight') || holds.has('boost'),
       }, elapsed)
       jump = false
-      if (now >= mapFrame) {
+      if (!framed && now >= mapFrame) {
         map.update()
         mapFrame = now + 48
       }

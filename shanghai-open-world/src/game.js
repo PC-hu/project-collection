@@ -4,6 +4,7 @@ import { buildCity } from './city.js'
 import { flightTrial } from './flight.js'
 import { streetLife } from './life.js'
 import { sunlight } from './lighting.js'
+import { bundView } from './bund/view.js'
 import { Player } from './player.js'
 import { atmosphere } from './atmosphere.js'
 import { contactTexture, plane } from './surfaces.js'
@@ -33,12 +34,21 @@ export function createGame(canvas, notify) {
   scene.add(...boats)
   const eye = new T.Vector3(), offset = new T.Vector3(), normal = new T.Vector3()
   let time = 0, targetDistance = 0, lastMode, quality = 1, lastX = Infinity, lastZ = Infinity
+  let photo, framed = false
+  function setPhoto(active) {
+    if (active) photo ??= bundView(renderer)
+    framed = active
+    resize()
+  }
   function resize(level = quality) {
     quality = level
     lastX = Infinity
     const ratio = [0.72, 1.15, 1.8][level]
-    renderer.setPixelRatio(Math.min(devicePixelRatio, ratio, Math.sqrt([960000, 2080000, 4150000][level] / (innerWidth * innerHeight))))
-    renderer.setSize(innerWidth, innerHeight, false)
+    const w = framed ? Math.min(innerWidth, innerHeight * 1.5) : innerWidth
+    const h = framed ? w / 1.5 : innerHeight
+    renderer.setPixelRatio(Math.min(devicePixelRatio, ratio, Math.sqrt([960000, 2080000, 4150000][level] / (w * h))))
+    renderer.setSize(w, h, false)
+    if (framed) return photo.resize(level)
     camera.aspect = innerWidth / innerHeight
     camera.updateProjectionMatrix()
   }
@@ -98,6 +108,7 @@ export function createGame(canvas, notify) {
   }
   let atEdge = false
   function render(dt, input, elapsed) {
+    if (framed) return photo.draw(dt)
     time += dt
     const steps = Math.max(1, Math.ceil(dt * 60))
     for (let i = 0; i < steps; i++) player.step(dt / steps, input)
@@ -122,5 +133,5 @@ export function createGame(canvas, notify) {
     lighting(camera, time, quality)
     renderer.render(scene, camera)
   }
-  return { player, trial, render, resize, blocks: city.blocks }
+  return { player, trial, render, resize, setPhoto, blocks: city.blocks }
 }

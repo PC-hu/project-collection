@@ -23,6 +23,9 @@
       </div>
       <div class="compass"><canvas id="bearing" width="640" height="100"></canvas></div>
       <div class="tools">
+        <button id="photoBtn" class="round" title="外滩定景 P" aria-label="外滩定景">
+          <i data-lucide="camera"></i>
+        </button>
         <button id="mapBtn" class="round" title="城市地图 M" aria-label="城市地图">
           <i data-lucide="map"></i>
         </button>
@@ -64,6 +67,15 @@
       </div>
       <div id="notice" role="status"></div>
     </main>
+    <section id="photoTools" aria-label="外滩定景" hidden>
+      <div>
+        <strong>外滩望陆家嘴</strong>
+        <span>2019.11.12　14:20　·　27 mm</span>
+      </div>
+      <a href="https://commons.wikimedia.org/wiki/File:20191112_Lujiazui_skyline-14.jpg" target="_blank" rel="noopener noreferrer">实景原图<i data-lucide="external-link"></i></a>
+      <button id="photoHide" title="隐藏界面 H，轻点画面恢复" aria-label="隐藏定景界面"><i data-lucide="eye-off"></i></button>
+      <button id="photoExit"><i data-lucide="x"></i>返回漫游</button>
+    </section>
     <button id="showHud" class="round" aria-label="显示界面" hidden><i data-lucide="eye"></i></button>
     <dialog id="atlas">
       <header>

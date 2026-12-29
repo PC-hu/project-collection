@@ -112,17 +112,17 @@ export function landmarkCollision(solids, { id, x, z }) {
     cylinder(height, height + 14, 12)
     cylinder(height + 14, height + 29, 2.2)
   } else if (id === 'pearl') {
-    cylinder(0, 4, 60)
-    cylinder(4, 155, 18.8)
-    cylinder(155, 178, 7.2)
-    cylinder(178, 215, 3.9)
-    for (const [y, r] of [[47, 21], [137, 16.5], [171, 6.8]]) {
+    cylinder(0, 4, 56)
+    cylinder(4, 131, 13)
+    cylinder(131, 178, 5.7)
+    cylinder(178, 216, 2)
+    for (const [y, r] of [[43.85, 11.85], [127.55, 10.8], [159.25, 3.82]]) {
       cylinder(y - r, y + r, 1.64 * r)
       cylinder(y - r * 0.61, y + r * 0.61, 2.121 * r)
     }
     for (let i = 0; i < 3; i++) for (let j = 0; j < 9; j++) {
-      const t = i * Math.PI * 2 / 3, r = 27 - j * 2.44
-      solids.add(x + Math.sin(t) * r, z + Math.cos(t) * r, 9, 9, 6 + j * 5, true, j * 5)
+      const t = i * Math.PI * 2 / 3, r = 24 - j * 2.3
+      solids.add(x + Math.sin(t) * r, z + Math.cos(t) * r, 6.9, 6.9, 6 + j * 5, true, j * 5)
     }
   }
 }

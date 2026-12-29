@@ -1,25 +1,39 @@
+import { MeshStandardMaterial } from 'three'
 import { Model, random } from './kit.js'
 
-const iron = 0x214343, gold = 0xe6ad50, stone = 0xf0dec0, wood = 0xa05431
+const iron = 0x393a3a, steel = 0x727274, stone = 0xa49d93, wood = 0x885539
+const powderCoat = new MeshStandardMaterial({ name: 'Enamel', vertexColors: true, metalness: 0.34, roughness: 0.43 })
+const granite = new MeshStandardMaterial({ name: 'Granite', vertexColors: true, metalness: 0, roughness: 0.86 })
+const diffuser = new MeshStandardMaterial({ name: 'Frosted lens', vertexColors: true, roughness: 0.23, emissive: 0x524b42 })
+const steelFinish = new MeshStandardMaterial({ name: 'Brushed steel', vertexColors: true, metalness: 0.61, roughness: 0.31 })
+
+// A tapered four-sided stone plinth supports one faceted lantern at the quay.
 export function lamppost() {
   const m = new Model()
-  m.cyl(0, 0.095, 0, 0.34, 0.32, 0.19, iron, 8)
-  m.cyl(0, 0.59, 0, 0.233, 0.159, 0.94, iron, 8)
-  m.cyl(0, 2.88, 0, 0.132, 0.079, 4.22, iron, 10)
-  for (const y of [0.24, 1.04, 1.17, 3.86, 4.59]) m.cyl(0, y, 0, y < 2 ? 0.206 : 0.139, y < 2 ? 0.198 : 0.142, 0.082, gold, 10)
-  for (const s of [-1, 1]) {
-    m.rod([0, 3.9, 0], [s * 0.71, 4.48, 0], 0.055, iron)
-    m.rod([s * 0.71, 4.48, 0], [s * 0.71, 4.74, 0], 0.052, iron)
+  m.surface(granite)
+  m.loft([[0, 1.13, 0.76], [1.18, 1.01, 0.63]], stone)
+  m.box(0, 0.74, 0, 1.065, 0.019, 0.689, 0x726e6c)
+  m.box(0, 1.19, 0, 1.056, 0.047, 0.664, 0xbfb9b3)
+  m.surface(powderCoat)
+  for (const a of [-1, 1]) for (const b of [-1, 1]) {
+    m.cyl(a * 0.16, 1.233, b * 0.115, 0.017, 0.017, 0.029, steel, 6)
   }
-  m.box(0, 4.43, 0, 1.58, 0.1, 0.134, iron)
-  for (const s of [-1, 0, 1]) {
-    const x = s * 0.71, y = s ? 4.73 : 5.07
-    m.cyl(x, y - 0.07, 0, 0.127, 0.18, 0.21, iron, 8)
-    m.cyl(x, y + 0.02, 0, 0.198, 0.2, 0.063, gold, 8)
-    m.oval(x, y + 0.297, 0, 0.293, 0.35, 0.293, 0xfff6c4, 10)
-    m.cyl(x, y + 0.586, 0, 0.227, 0.048, 0.141, iron, 8)
-    m.cyl(x, y + 0.715, 0, 0.054, 0.022, 0.143, gold, 8)
+  m.box(0, 1.224, 0, 0.409, 0.031, 0.321, iron)
+  m.cyl(0, 1.245, 0, 0.152, 0.137, 0.078, steel, 12)
+  m.cyl(0, 2.48, 0, 0.094, 0.066, 2.42, iron, 12)
+  m.cyl(0, 3.71, 0, 0.068, 0.135, 0.18, 0x28272b, 12)
+  for (let i = 0; i < 6; i++) {
+    const a = Math.PI * i / 3, x = Math.cos(a), z = Math.sin(a)
+    m.rod([0.121 * x, 3.79, 0.121 * z], [0.256 * x, 4.46, 0.256 * z], 0.015, iron)
   }
+  for (const [h, r] of [[3.8, 0.133], [4.42, 0.26], [4.46, 0.294]]) {
+    m.cyl(0, h, 0, r, r, 0.036, iron, 16)
+  }
+  m.cyl(0, 4.53, 0, 0.294, 0.211, 0.135, steel, 20)
+  m.cyl(0, 4.634, 0, 0.211, 0.055, 0.073, steel, 20)
+  m.cyl(0, 4.686, 0, 0.061, 0.045, 0.038, iron)
+  m.surface(diffuser)
+  m.cyl(0, 4.125, 0, 0.118, 0.245, 0.648, 0xe8e7dd, 12)
   return m.mesh('Promenade lantern')
 }
 
@@ -54,24 +68,36 @@ export function planeTree(seed = 3) {
 
 export function planter() {
   const m = new Model(), rand = random(726)
-  m.loft([[0, 2.82, 0.784], [0.46, 3, 1], [0.544, 3.06, 1.04]], [0xa98f7f, stone])
-  m.box(0, 0.609, 0, 2.914, 0.238, 0.916, 0x336443)
+  m.loft([[0, 2.82, 0.784], [0.46, 3, 1], [0.544, 3.06, 1.04]], [0x494749, 0x666162])
+  m.box(0, 0.609, 0, 2.914, 0.238, 0.916, 0x24432d)
   for (let i = 0; i < 64; i++) {
     const x = (rand() - 0.5) * 2.9, z = (rand() - 0.5) * 0.92
-    m.oval(x, 0.708 + rand() * 0.139, z, 0.145, 0.143, 0.133, [0xff532a, 0xffb833, 0xdb213b, 0x769e3b][i % 4])
+    m.oval(x, 0.708 + rand() * 0.139, z, 0.145, 0.143, 0.133, [0xb81f38, 0xf76a85, 0xb22739, 0x617334][i % 4])
   }
   return m.mesh('Marigolds')
 }
 
 export function railing() {
   const m = new Model()
-  for (const y of [0.206, 0.797, 0.972]) m.box(0, y, 0, 4, 0.054, 0.073, iron)
-  m.box(0, 1.021, 0, 4, 0.087, 0.138, wood)
-  for (let i = -7; i <= 7; i++) m.box(i * 0.233, 0.574, 0, 0.036, 0.795, 0.042, iron)
-  for (const s of [-1, 1]) {
-    m.box(1.88 * s, 0.539, 0, 0.24, 1.077, 0.37, stone)
-    m.box(1.88 * s, 1.087, 0, 0.24, 0.097, 0.471, 0xead3ac)
-    m.box(1.88 * s, 0.113, 0, 0.24, 0.223, 0.494, 0xb9a684)
+  // The lower edge sits in the granite curb. Each support rakes outboard.
+  for (let j = -2; j < 2; j++) {
+    const x = j + 0.5
+    m.box(x, 0.188, -0.108, 0.126, 0.071, 0.175, steel)
+    for (const s of [-1, 1]) {
+      const u = x + s * 0.028
+      m.rod([u, 0.195, -0.115], [u, 1.05, 0.202], 0.032, iron, 4)
+    }
+    for (const y of [0.288, 0.92]) {
+      const z = -0.115 + (y - 0.195) * 0.37
+      m.rod([x - 0.055, y, z], [x + 0.055, y, z], 0.021, 0xb4b2ae)
+    }
   }
-  return m.mesh('Quay railing')
+  for (let j = 0; j < 6; j++) {
+    const y = 0.29 + j * 0.133
+    const z = -0.115 + (y - 0.195) * 0.37
+    m.rod([-2, y, z], [2, y, z], 0.011, steel, 6)
+  }
+  m.box(0, 1.047, 0.202, 4, 0.043, 0.097, iron)
+  m.rod([-2, 1.108, 0.202], [2, 1.108, 0.202], 0.061, 0x6e6b67, 14)
+  return m.mesh('Quay railing', steelFinish)
 }

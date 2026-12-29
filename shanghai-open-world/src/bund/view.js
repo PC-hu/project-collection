@@ -2,16 +2,15 @@ import * as T from 'three'
 import { bundCamera, frame } from './lens.js'
 import { businessDistrict, roofLettering } from './buildings.js'
 import { riverbank } from './shore.js'
-import { cloudyProbe } from './materials.js'
 import { weather } from './weather.js'
 
 // The picture has a different scale from the playable street grid. Reuse the
 // actual four landmark meshes, but keep the flight gates and game coordinates.
-export function bundView(renderer) {
+export function bundView(renderer, environment) {
   const scene = new T.Scene(), camera = bundCamera()
   const plate = new T.WebGLRenderTarget(1, 1, { colorSpace: T.SRGBColorSpace })
   const { sky, composite, time } = weather(plate.texture, 1 - frame.horizon / frame.height)
-  scene.environment = cloudyProbe()
+  scene.environment = environment
   scene.environmentIntensity = 0.48
   scene.fog = new T.FogExp2(0xbcbec3, 0.000214)
   const sun = new T.DirectionalLight(0xfff3e9, 1.75)
@@ -43,10 +42,7 @@ export function bundView(renderer) {
       dirty = false
     }
     time.value += dt
-    const mapping = renderer.toneMapping
-    renderer.toneMapping = T.NeutralToneMapping
     renderer.render(composite, camera)
-    renderer.toneMapping = mapping
   }
   return { resize, draw }
 }

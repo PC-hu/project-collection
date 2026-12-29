@@ -23,15 +23,15 @@ export function sunlight(scene, renderer, blocks) {
   c.clearRect(-146, -1024, 292, 2048)
   const map = new T.CanvasTexture(canvas)
   const projected = new T.Mesh(new T.PlaneGeometry(2048, 2048), new T.MeshBasicMaterial({
-    map, transparent: true, depthWrite: false, opacity: 0.29, polygonOffset: true, polygonOffsetFactor: -1,
+    map, transparent: true, depthWrite: false, opacity: 0.17, polygonOffset: true, polygonOffsetFactor: -1,
   }))
   projected.rotation.x = -Math.PI / 2
   projected.position.y = 0.092
   scene.add(projected)
-  const sun = new T.DirectionalLight(0xffe3bf, 2.21)
-  const fill = new T.DirectionalLight(0xfff1d9, 1.18)
+  const sun = new T.DirectionalLight(0xfff3e9, 1.37)
+  const fill = new T.DirectionalLight(0xe2e9f6, 0.88)
   fill.position.set(-1, 0.24, 0.1)
-  scene.add(new T.HemisphereLight(0xd2e7ff, 0xffdbc5, 1.72), sun, sun.target, fill)
+  scene.add(new T.HemisphereLight(0xe7edff, 0xaba69e, 1.96), sun, sun.target, fill)
   Object.assign(sun.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35, near: 5, far: 165 })
   sun.shadow.camera.updateProjectionMatrix()
   sun.shadow.mapSize.set(1024, 1024)

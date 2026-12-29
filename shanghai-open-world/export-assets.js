@@ -20,7 +20,11 @@ const exporter = new GLTFExporter()
 const material = new MeshStandardMaterial({ vertexColors: true, roughness: 0.78 })
 for (const [id, factory] of Object.entries(assets)) {
   const object = factory()
-  object.traverse(part => { if (part.isMesh) part.material = material })
+  object.traverse(part => {
+    if (!part.isMesh) return
+    const physical = m => m.isMeshStandardMaterial ? m : material
+    part.material = Array.isArray(part.material) ? part.material.map(physical) : physical(part.material)
+  })
   const buffer = await exporter.parseAsync(object, { binary: true })
   const loaded = await new GLTFLoader().parseAsync(buffer, '')
   if (!loaded.scene.children.length) throw new Error('Empty model: ' + id)

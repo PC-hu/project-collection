@@ -29,3 +29,20 @@ test('the new silhouettes still fit the game height bands', () => {
     assert.ok(!solids.blocked(r + 3, y, 0, 0.65, 0.6))
   }
 })
+
+test('lantern stone, metal and diffuser have separate GLB-ready surfaces', async () => {
+  const { lamppost, railing } = await import('../assets/street.js')
+  const { geometry, material } = lamppost()
+  assert.equal(material.length, 3)
+  let count = 0
+  for (const group of geometry.groups) {
+    assert.equal(group.start, count)
+    assert.ok(material[group.materialIndex].isMeshStandardMaterial)
+    count += group.count
+  }
+  assert.equal(count, geometry.index.count)
+  assert.ok(material[0].roughness > material[1].roughness)
+  const rail = new Box3().setFromObject(railing()).getSize(new Vector3())
+  assert.equal(rail.x, 4)
+  assert.ok(rail.z > 0.31 && rail.y > 1)
+})

@@ -2,6 +2,7 @@ import * as T from 'three'
 import * as assets from '../assets/index.js'
 import { Model, random } from '../assets/kit.js'
 import { bank, bridges, columns, landmarkCollision, landmarks, rows, Solids } from './layout.js'
+import { finish } from './bund/materials.js'
 import { shops } from './shops.js'
 import { plane, paving, facadeMaterial } from './surfaces.js'
 
@@ -18,13 +19,9 @@ function roads(scene) {
   }
   for (const s of [-1, 1]) {
     plane(scene, s * (bank + 930), -0.055, 0, 1860, 4600, 0xc7bfab)
-    plane(scene, s * (bank + 18), 0, 0, 36, 1810, 0xffffff, tiles, 5)
-    for (const t of [2.8, 17, 29]) {
-      base.box(s * (bank + t), 0, 0, 0.303, 0.024, 1800, 0x997969)
-      base.box(s * (bank + t + 0.39), 0, 0, 0.125, 0.028, 1800, 0xffedce)
-    }
-    base.box(s * (bank + 0.31), -1.56, 0, 0.62, 3.29, 1900, 0xbeb09a)
-    base.box(s * (bank + 0.18), 0.069, 0, 0.64, 0.168, 1900, 0xd0bfa5)
+    plane(scene, s * (bank + 18), 0, 0, 36, 1810, 0xffffff, tiles, 7.2, true)
+    base.box(s * (bank + 0.31), -1.56, 0, 0.62, 3.29, 1900, 0x8d8175)
+    base.box(s * (bank + 0.18), 0.109, 0, 0.64, 0.222, 1900, 0x98928b)
     for (const x of columns) {
 
       for (let z = -832; z <= 832; z += 128) {
@@ -95,8 +92,9 @@ function bridgesAndBanks(scene, solids) {
   for (const s of [-1, 1]) {
     for (let i = -904; i < 904; i += 4) {
       if (bridges.some(z => Math.abs(z - i - 2) < 12)) continue
-      m.box(s * (bank + 0.22), 0.71, i + 2, 0.135, 0.115, 4, 0x284347)
-      m.box(s * (bank + 0.22), 0.44, i, 0.189, 0.768, 0.19, 0x736957)
+      // Lightweight core only. Avoid a second set of opaque bars in the close-up silhouette.
+      m.box(s * (bank + 0.018), 1.156, i + 2, 0.064, 0.06, 4, 0x4b4746)
+      solids.add(s * (bank + 0.18), i + 2, 0.49, 4, 1.22)
     }
   }
   scene.add(m.mesh('Twin bridges'))
@@ -108,12 +106,12 @@ function buildings(scene, solids, blocks) {
   const historic = [assets.bund('classic'), assets.bund(), assets.dome(), assets.peaceHotel()]
   const add = (x, z, w, d, h, modern, distant) => {
     const body = modern ? cladding : homes
-    const color = randChoice(modern ? [0x80aac5, 0xbed4d9, 0x99b1b5, 0xe6ebf1, 0x92babb, 0xacbbc3] :
+    const color = randChoice(modern ? [0x627689, 0x90979d, 0x818686, 0xa9978a, 0x657d79, 0x9ba1a6] :
       [0xe7bba4, 0xe3c9a8, 0xffe5c7, 0xcfa992, 0xc9b8a5, 0xd9c5b6], rand)
     body.box(x, h / 2 - 0.05, z, w, h, d, color)
     const tier = modern && rand() < 0.42 ? h * 0.134 : 1.18
     if (!distant) {
-      const trim = modern ? 0x9eb5bd : 0xe3d2c3
+      const trim = modern ? 0x798186 : 0xbaa997
       caps.box(x, h - 0.21, z, w + 0.638, 0.69, d + 0.638, trim)
       caps.box(x, 0.49, z, w + 0.344, 1.11, d + 0.344, 0x867a72)
       caps.box(x, 4.69, z, w + 0.672, 0.44, d + 0.672, trim)
@@ -172,8 +170,10 @@ function buildings(scene, solids, blocks) {
     const x = (rand() < 0.5 ? -1 : 1) * (192 + rand() * 1510), z = (rand() - 0.5) * 3340
     if (Math.abs(x) > 956 || Math.abs(z) > 860) add(x, z, 30 + rand() * 50, 31 + rand() * 41, 19 + rand() ** 2 * 120, true, true)
   }
+  const facade = finish(0.35, 0.27), concrete = finish(0.57, 0.1)
   for (const { x, z, id, w, d, h } of landmarks) {
     const building = assets[id]()
+    building.material = id === 'pearl' ? concrete : facade
     building.position.set(x, 0, z)
     building.layers.enable(1)
     scene.add(building)
@@ -183,7 +183,7 @@ function buildings(scene, solids, blocks) {
   const distantTrees = new Model()
   for (let i = -330; i <= 330; i += 11) {
     const size = 2 + rand() * 1.45
-    distantTrees.oval(209, 5.51, i, size, size, size, rand() < 0.53 ? 0x4e8546 : 0x71994c)
+    distantTrees.oval(209, 5.51, i, size, size, size, rand() < 0.53 ? 0x3e532d : 0x455b2a)
     distantTrees.cyl(209, 2.45, i, 0.25, 0.19, 5, 0x6f5038, 5)
     solids.add(209, i, 0.5, 0.5, 5.51, true)
   }
@@ -205,12 +205,13 @@ function streetFurniture(scene, solids) {
   for (const s of [-1, 1]) {
     for (let z = -816; z < 816; z += 4) {
       if (bridges.some(b => Math.abs(b - z - 2) <= 12)) continue
-      place('railing', s * (bank + 0.22), z + 2, 0, 1, across)
+      place('railing', s * (bank + 0.22), z + 2, 0, 1, -s * across)
       if (z % 32 === 0) {
-        place('lamppost', s * (bank + 2.1), z + 1, 0.59, 5.53, across)
+        place('lamppost', s * (bank + 0.33), z, 0.29, 4.76, across)
+        solids.add(s * (bank + 0.33), z, 0.76, 1.13, 1.28)
         if (Math.abs(z + 1 - 8) > 10 || s > 0) {
-          place('planter', s * (bank + 1.12), z + 4.2, 0, 1, across)
-          solids.add(s * (bank + 1.12), z + 4.2, 1.17, 3.15, 0.91)
+          place('planter', s * (bank + 14.7), z + 4.2, 0, 1, across)
+          solids.add(s * (bank + 14.7), z + 4.2, 1.17, 3.15, 0.91)
         }
         place('bench', s * (bank + 14.7), z + 1, 0, 1, s * across)
         solids.add(s * (bank + 14.7), z + 1, 0.74, 2, 1.01)
@@ -235,7 +236,7 @@ function streetFurniture(scene, solids) {
       }
     }
   }
-  for (const z of [15.46, 18.76, -1.68]) {
+  for (const z of [17.46, 20.76, -4.68]) {
     place('planter', -147.09, z, 0, 1, across, 1.04)
     solids.add(-147.09, z, 1.19, 3.12, 0.93)
   }

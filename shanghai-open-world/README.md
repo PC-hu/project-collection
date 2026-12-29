@@ -45,4 +45,4 @@
 在子目录运行 `npm test`、`npm run build`。生产构建输出 dist/，并生成可直接下载的模型包。要测试门户和生产前缀，在仓库根目录运行 `npm run install:apps` 和 `npm run build`，静态托管根 dist/，从 `/portal/` 点击「沪上漫游」。发布路径为 `/shanghai-open-world/`，遵循根构建传入的 APP_BASE_PATH。
 
 
-根构建完成后可在本目录执行 `python3 test/browser.py`。该脚本使用 Python Playwright 和 Chromium，从真实门户点击游戏，测试键鼠、横屏触控模拟、首道光环、设置持久化、刷新和 GLB 压缩包下载。默认浏览器为 /usr/bin/chromium，可通过 CHROMIUM 指定。全仓库入口回归在根目录运行 `python3 scripts/check-portal.py`。
+根构建完成后可在本目录执行 `python3 test/browser.py`。该脚本使用 Python Playwright 和 Chromium，从真实门户点击游戏，测试键鼠、横屏触控模拟、定景进出和画幅、首道光环、设置持久化、刷新和 GLB 压缩包下载。默认浏览器为 /usr/bin/chromium，可通过 CHROMIUM 指定。全仓库入口回归在根目录运行 `python3 scripts/check-portal.py`。

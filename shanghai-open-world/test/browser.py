@@ -37,6 +37,25 @@ def test(browser, base, mobile):
     assert page.locator('#place').inner_text() == '外滩'
     assert not errors, errors
     if mobile:
+        page.locator('#photoBtn').tap()
+    else:
+        page.keyboard.press('p')
+    page.wait_for_url(base + slug + '?view=bund')
+    page.locator('#photoExit').wait_for()
+    assert page.locator('#hud').is_hidden()
+    assert abs(page.locator('#scene').evaluate('(c) => c.width / c.height') - 1.5) < 0.01
+    if mobile:
+        page.locator('#photoHide').tap()
+        assert page.locator('#photoTools').is_hidden()
+        page.locator('#scene').tap()
+        page.locator('#photoExit').tap()
+    else:
+        page.keyboard.press('h')
+        assert page.locator('#photoTools').is_hidden()
+        page.keyboard.press('Escape')
+    assert page.url == base + slug and page.locator('#hud').is_visible()
+    assert not errors, errors
+    if mobile:
         assert page.locator('#stick').is_visible()
         page.locator('button[data-mode="drive"]').tap()
         assert page.locator('body').get_attribute('data-mode') == 'drive'

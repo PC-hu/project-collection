@@ -13,7 +13,7 @@
 | walker / gull | 城市跑者、黑尾鸥 |
 | coupe / ferry | 双门跑车、浦江客轮 |
 | taxi / signal / kiosk | 双色出租车、悬臂信号灯、报刊亭 |
-| bench / lamppost / planeTree / planter / railing | 长椅、三球路灯、梧桐、花箱、四米栏杆 |
+| bench / lamppost / planeTree / planter / railing | 长椅、外滩石座锥形灯、梧桐、花箱、四米斜撑钢索栏杆 |
 
 ## 从源代码复用
 
@@ -28,5 +28,7 @@ const tree = planeTree(9)
 tree.position.x = 8
 scene.add(car, bird, tree)
 ```
+
+栏杆长边沿 X 轴，向局部 +Z 方向外挑。路灯的石材、烤漆金属和磨砂灯罩分别使用不同的金属度、粗糙度和自发光参数。游戏实例与 GLB 使用相同材质分组。`Model.surface(material)` 可在写入一组面之前指定材质，从首个面开始分组。
 
 默认材质由多个模型共享。要改变单个物体的材质，请先克隆材质。多次放置静态模型可以使用 Three.js InstancedMesh 或 assets/kit.js 的 Model.place 批量合并。场景中的灯光、模拟逻辑和碰撞盒由游戏独立管理。

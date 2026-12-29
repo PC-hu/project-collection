@@ -36,7 +36,7 @@ export function createGame(canvas, notify) {
   let time = 0, targetDistance = 0, lastMode, quality = 1, lastX = Infinity, lastZ = Infinity
   let photo, framed = false
   function setPhoto(active) {
-    if (active) photo ??= bundView(renderer)
+    if (active) photo ??= bundView(renderer, scene.environment)
     framed = active
     resize()
   }

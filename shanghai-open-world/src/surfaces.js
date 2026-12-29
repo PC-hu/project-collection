@@ -12,33 +12,41 @@ function texture(size, paint) {
   return map
 }
 
-export function paving(asphalt = false) {
-  return texture(512, (c, n) => {
-    const rand = random(asphalt ? 7 : 4)
-    c.fillStyle = asphalt ? '#535965' : '#9d9083'
+// A repeating 7.2 m field of flame-finished granite. The transverse inlay
+// and individual stone joints also drive the bump map on the promenade.
+export function paving() {
+  return texture(1024, (c, n) => {
+    const rand = random(414)
+    const grout = '#746e67'
+    c.fillStyle = grout
     c.fillRect(0, 0, n, n)
-    if (!asphalt) {
-      for (let j = 0; j < 8; j++) for (let i = -1; i < 4; i++) {
-        c.fillStyle = ['#d4c9b6', '#e1d5be', '#d8cbb7', '#cbbfae', '#d8cdbf'][Math.floor(rand() * 5)]
-        const x = i * 128 + (j % 2) * 64
-        c.fillRect(x + 1, j * 64 + 1, 126, 62)
-        c.fillStyle = '#f2e5ce'
-        c.fillRect(x + 1, j * 64 + 1, 126, 1)
-        c.fillRect(x + 1, j * 64 + 1, 1, 62)
-      }
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 6; i++) {
+      const x = n * i / 6, y = n * j / 8
+      c.fillStyle = (j % 4 === 0
+        ? ['#97928e', '#968f87', '#928c83', '#999089']
+        : ['#beb5ac', '#bbb1a6', '#c4b8ad', '#baafa6'])[Math.floor(rand() * 4)]
+      c.fillRect(x + 1, y + 1, n / 6 - 1.4, n / 8 - 1.4)
+      c.fillStyle = 'rgba(255,242,225,.37)'
+      c.fillRect(x + 1, y + 1, n / 6 - 2, 0.82)
+      c.fillRect(x + 1, y + 1, 0.82, n / 8 - 2)
     }
-    for (let i = 0; i < 37500; i++) {
-      c.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,.085)' : 'rgba(30,17,28,.07)'
-      c.fillRect(rand() * n, rand() * n, 1.8, 1.8)
+    const pixels = c.getImageData(0, 0, n, n)
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const grain = (rand() + rand() - 1) * 22 + (rand() > 0.984 ? -35 : 0)
+      for (let j = i; j < i + 3; j++) pixels.data[j] += grain
     }
+    c.putImageData(pixels, 0, 0)
   })
 }
 
-export function plane(scene, x, y, z, w, d, color, map, repeat = 7) {
+export function plane(scene, x, y, z, w, d, color, map, repeat = 7, granite = false) {
   const geom = new T.PlaneGeometry(w, d)
   const uv = geom.attributes.uv
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / repeat, uv.getY(i) * d / repeat)
-  const mesh = new T.Mesh(geom, new T.MeshLambertMaterial({ map: map || null, color }))
+  const mat = granite
+    ? new T.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.009, roughness: 0.79, metalness: 0.035 })
+    : new T.MeshLambertMaterial({ map: map || null, color })
+  const mesh = new T.Mesh(geom, mat)
   mesh.rotation.x = -Math.PI / 2
   mesh.receiveShadow = true
   mesh.position.set(x, y, z)
@@ -55,11 +63,11 @@ export function facadeMaterial(glass) {
     for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) {
       const x = 64 * i, y = 64 * j
       if (glass) {
-        c.fillStyle = ['#acd7ea', '#98c2db', '#9ac6d6', '#a8d3ec', '#7fa4bc', '#badbea'][Math.floor(rand() * 6)]
+        c.fillStyle = ['#c2cad1', '#afbfc8', '#b5c2c6', '#c3cad0', '#94a0ac', '#dae2e7'][Math.floor(rand() * 6)]
         c.fillRect(x, y, 64, 64)
-        c.fillStyle = '#6791a9'
+        c.fillStyle = '#586270'
         c.fillRect(x, y + 51, 64, 11)
-        c.fillStyle = '#dfebfa'
+        c.fillStyle = '#bcc3cd'
         c.fillRect(x, y, 3, 64)
         c.fillRect(x, y, 64, 3)
       } else {

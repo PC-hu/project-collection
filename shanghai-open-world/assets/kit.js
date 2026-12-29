@@ -28,6 +28,13 @@ export class Model {
   normals = []
   colors = []
   indices = []
+  sections = []
+  // Start a new physical finish without splitting an instanced asset into
+  // different transforms. Each contiguous range becomes one glTF primitive.
+  surface(material) {
+    this.sections.push({ start: this.indices.length, material })
+    return this
+  }
   append(geom, x, y, z, w, h, d, color, rotation) {
     const { position, normal, color: source } = geom.attributes
     const base = this.positions.length / 3
@@ -102,6 +109,14 @@ export class Model {
     g.setAttribute('normal', new BufferAttribute(new Float32Array(this.normals), 3))
     g.setAttribute('color', new BufferAttribute(new Float32Array(this.colors), 3))
     g.setIndex(this.indices)
+    if (this.sections.length) {
+      material = []
+      for (const [i, section] of this.sections.entries()) {
+        if (!material.includes(section.material)) material.push(section.material)
+        const end = this.sections[i + 1]?.start ?? this.indices.length
+        g.addGroup(section.start, end - section.start, material.indexOf(section.material))
+      }
+    }
     const m = new Mesh(g, material)
     m.name = name
     return m

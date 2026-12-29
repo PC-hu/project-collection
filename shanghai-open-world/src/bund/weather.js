@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { random } from '../../assets/kit.js'
+import { turbulence, riverSlopes } from '../huangpu.js'
 
 const vertexShader = `
 varying vec2 vUv;
@@ -7,21 +7,6 @@ void main() {
   vUv = uv;
   gl_Position = vec4(position.xy,1.,1.);
 }`
-
-// Correlated, band-limited wave slopes. Sampled in river space and mip-filtered
-// so wavelets converge towards the opposite bank, even on low pixel budgets.
-export function turbulence() {
-  const rand = random(1612)
-  const noise = new Uint8Array(512 * 512)
-  for (let i = 0; i < noise.length; i++) noise[i] = rand() * 256
-  const tex = new T.DataTexture(noise, 512, 512, T.RedFormat)
-  tex.wrapS = tex.wrapT = T.RepeatWrapping
-  tex.generateMipmaps = true
-  tex.minFilter = T.LinearMipMapLinearFilter
-  tex.magFilter = T.LinearFilter
-  tex.needsUpdate = true
-  return tex
-}
 
 const sky = `
 uniform sampler2D noiseMap;
@@ -57,12 +42,11 @@ void main() {
 const river = `
 #include <common>
 #include <dithering_pars_fragment>
-uniform sampler2D noiseMap;
+${riverSlopes}
 uniform sampler2D city;
 uniform float horizon;
 uniform float seconds;
 varying vec2 vUv;
-float noise(vec2 p) {return texture2D(noiseMap,p / 512.,-1.45).r - 0.5;}
 void main() {
   vec4 shore = texture2D(city,vUv);
   vec3 c = shore.rgb;
@@ -71,13 +55,7 @@ void main() {
     float drop = max(horizon - vUv.y,0.002);
     float d = 9.2*1.125/drop;
     vec2 p = vec2((vUv.x-0.5)*1.333,1.)*d;
-    vec2 q = mat2(0.99,-0.145,0.145,0.99)*p;
-    float swell = noise(q*vec2(0.29,0.76)+vec2(-t,t));
-    q.y += swell*0.55;
-    float crest = noise(q*vec2(1.23,2.2) - vec2(t,-t));
-    float ripple = noise(q*vec2(2.92,4.2)+vec2(t,t));
-    float wind = noise(q*vec2(6.1,9.8) - vec2(t*2.,-t));
-    float n = swell * 0.27 + crest * 0.53 + ripple * 0.65 + wind * 0.6;
+    float n = slope(p,t);
     float chop = noise(vUv*vec2(625.,885.) + t);
     float flecks = noise((vUv + vec2(0.12*vUv.y,0.)) * vec2(978.,1330.) + t);
     n += chop*0.31 + flecks*0.17;

@@ -13,7 +13,7 @@ export function pearl() {
   const m = new Model()
   const concrete = 0x89827e, steel = 0x57555b, lip = 0xb3a8a0, black = 0x292b33
   m.cyl(0, 1.35, 0, 28, 26, 2.7, concrete, 48)
-  // The six little capsules hang *between* the three shafts.
+  // Three shafts joined by the suspended capsules and their access decks.
   for (let i = 0; i < 3; i++) {
     const a = i * tau / 3, x = Math.sin(a), z = Math.cos(a)
     m.cyl(x * 4.4, 66, z * 4.4, 2.18, 1.92, 132, concrete, 20)
@@ -27,6 +27,13 @@ export function pearl() {
     m.oval(0, y - 0.8, 0, 3.83, 3, 3.83, steel, 20)
     for (const [dy, r, h, c] of [[-1, 3.9, 0.32, black], [0, 3.78, 1.7, 0x9a4051], [0.94, 3.87, 0.42, lip]]) {
       m.cyl(0, y + dy, 0, r, r, h, c, 24)
+    }
+    for (let k = 0; k < 3; k++) {
+      const a = (k - 0.5) * tau / 3
+      for (const [dy, w, h, color] of [[-0.88, 5.38, 0.3, black], [-0.27, 6.34, 0.95, steel],
+        [0.38, 6.46, 0.45, 0x943946], [0.86, 6.5, 0.43, 0x847a73]]) {
+        m.box(Math.sin(a) * 4.1, y + dy, Math.cos(a) * 4.1, w, h, 1.46, color, a)
+      }
     }
   }
   m.cyl(0, 153, 0, 2.54, 1.36, 50, concrete, 20)
@@ -42,14 +49,15 @@ export function pearl() {
     }
     for (let i = 0; i < 32; i++) {
       const a = Math.PI * (i / 32 - 0.5), b = a + Math.PI / 32
-      const paint = i < 10 ? 0x867f7f : i < 12 ? black : i < 17 ? 0x8f5c6b :
-        i < 20 ? 0xc5788a : i === 20 ? 0x8b6d60 : level < 50 ? 0xbdb3a4 : 0x9e696a
+      const paint = i < 10 ? 0x918787 : i < 12 ? (level < 50 ? 0x7e7175 : 0x524e53) :
+        i < 14 ? 0x874e63 : i < 18 ? 0xb7677e : i < 20 ? 0xa25b70 : i === 20 ? 0x7f6158 :
+        level < 50 ? 0xafa89d : 0x9f7374
       m.cyl(0, level + r * (Math.sin(a) + Math.sin(b)) / 2, 0,
         Math.max(0.01, r * Math.cos(a)), Math.max(0.01, r * Math.cos(b)), r * (Math.sin(b) - Math.sin(a)), paint, 48)
     }
-    for (const v of [-0.584, -0.432, -0.31, -0.065, 0.058, 0.284, 0.48, 0.563]) {
+    for (const v of [-0.584, -0.432, -0.31, -0.065, 0.058, 0.284, 0.48, 0.563, 0.724]) {
       const radius = (r + (v < -0.42 ? 0.69 : 0.18)) * Math.cos(v)
-      m.cyl(0, level + r * Math.sin(v), 0, radius, radius, r * 0.028, v < -0.4 ? lip : 0xb49591, 48)
+      m.cyl(0, level + r * Math.sin(v), 0, radius, radius, r * 0.028, v < -0.4 ? lip : 0x916e75, 48)
     }
     // Diamond trusses on the ruby glass and portholes in the aluminium cap.
     for (let j = 0; j < 32; j++) {
@@ -57,6 +65,11 @@ export function pearl() {
       for (const v of [-0.304, 0.063]) {
         m.rod(point(a, v, 0.16), point(b, v + 0.218, 0.16), 0.048, 0xe9b0a0, 4)
         m.rod(point(b, v, 0.16), point(a, v + 0.218, 0.16), 0.048, 0xe9b0a0, 4)
+      }
+      for (const v of [-0.37, 0.36]) {
+        const rise = v < 0 ? 0.176 : 0.072
+        m.face([point(a, v, 0.086), point(b, v, 0.086), point((a + b) / 2, v + rise, 0.086)], 0x733044)
+        if (v < 0) m.rod(point(a, v, 0.121), point(a, v + 0.63, 0.121), 0.039, 0x6c4f54, 4)
       }
       const [x, y, z] = point(a, level < 50 ? 0.56 : -0.37, 0)
       m.oval(x, y, z, r * 0.034, r * 0.035, r * 0.034, black, 6)

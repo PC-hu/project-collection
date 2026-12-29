@@ -55,16 +55,28 @@ void main() {
     float drop = max(horizon - vUv.y,0.002);
     float d = 9.2*1.125/drop;
     vec2 p = vec2((vUv.x-0.5)*1.333,1.)*d;
-    float n = slope(p,t);
-    float chop = noise(vUv*vec2(625.,885.) + t);
+    float nearBank = smoothstep(0.008,0.231,drop);
+    float gust = noise(p*vec2(0.18,0.32) - t*0.52);
+    vec2 q = p*vec2(0.86,0.53) + vec2(0.64,0.38)*gust;
+    q.y += 0.48*noise(p*vec2(0.64,0.58) - t*0.87);
+    float n = slope(q,t);
+    n += 0.43*noise(q*vec2(1.43,0.98)+t*0.8);
+    float chop = noise(vUv*vec2(646.,821.) + t + gust*0.42);
     float flecks = noise((vUv + vec2(0.12*vUv.y,0.)) * vec2(978.,1330.) + t);
-    n += chop*0.31 + flecks*0.17;
+    n += (chop*0.39 + flecks*0.25)*(1.12-0.47*nearBank);
+    n *= (0.896 + 0.49*gust + 0.153*nearBank) * (1.18 - 0.38*vUv.x);
+    float sky = 1. - vUv.x;
     vec2 reflected = vec2(vUv.x + 0.042*n,horizon + 0.06 + abs(drop*0.51 + 0.84*n));
     vec3 r = texture2D(city, reflected).rgb;
     vec3 silt = vec3(0.196,0.175,0.149) + 0.233*pow(1.-vUv.x,1.52) + 0.033*smoothstep(0.74,1.,vUv.x);
-    float fresnel = 0.028 + 0.06*smoothstep(0.02,0.132,drop);
-    vec3 water = mix(silt,r,fresnel) + (0.114+0.076*(1.-vUv.x))*n;
-    water += vec3(0.18,0.176,0.15) * smoothstep(0.39,0.63,n);
+    // At the shallower grazing angles more of the pale cloud deck is
+    // reflected. Slopes facing the city form dark, intermittent streaks.
+    float fresnel = 0.085 - 0.026*nearBank;
+    vec3 water = mix(silt,r,fresnel) + (0.049 - nearBank*(0.073+0.053*sky));
+    water += nearBank*(0.018*pow(sky, 5.) + 0.027*smoothstep(0.64,0.86,vUv.x)) - 0.008*(1.-nearBank);
+    water += (0.082 + 0.062*sky)*n;
+    water -= (0.037+0.055*sky+0.079*pow(sky,6.))*smoothstep(0.26,0.62,-n);
+    water += vec3(0.054,0.049,0.044)*smoothstep(0.56,0.82,n);
     c = c + water*(1.-shore.a);
   }
   gl_FragColor = vec4(max(c,vec3(0.)),1.);

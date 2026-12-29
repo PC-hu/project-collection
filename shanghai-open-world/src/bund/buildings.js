@@ -41,7 +41,7 @@ function highRises(scene) {
   const ceramic = finish(0.56, 0.09)
   ceramic.emissive.set(0x30313a)
   for (const [model, u, top, height, span, widthScale, yaw] of [
-    [pearl(), 558, 199, 216, 468, 1, Math.PI * 0.42],
+    [pearl(), 558, 199, 216, 468, 0.965, Math.PI * 0.355],
     [tower(), 1466, 338, 296, 632, 0.535, -0.08],
     [world(), 1314, 542, 256, 492, 0.68, -1.806],
     [jinmao(), 1274, 562, 211, 421, 0.96, 0.15],

@@ -10,6 +10,7 @@ export const landmarks = [
   { id: 'pearl', x: 254, z: -90, w: 60, d: 60, h: 216 },
   { id: 'jinmao', x: 392, z: 36, w: 43, d: 43, h: 212 },
   { id: 'world', x: 533, z: 94, w: 54, d: 32, h: 256 },
+  { id: 'aurora', x: 239, z: 168, w: 24.25, d: 33.18, h: 96 },
   { id: 'tower', x: 404, z: 179, w: 64, d: 64, h: 296 },
 ]
 export const stops = [
@@ -100,6 +101,10 @@ export function landmarkCollision(solids, { id, x, z }) {
       for (const s of [-1, 1]) solids.add(x, z + (gap + depth / 2) * s, 26, depth, 219 + i * 5, false, 214 + i * 5)
     }
     solids.add(x, z, 21, 55, 256, false, 248)
+  } else if (id === 'aurora') {
+    solids.add(x, z, 24.25, 33.18, 4.35)
+    solids.add(x, z, 22.8, 30.2, 96, false, 4.35)
+    solids.add(x + 5.46, z, 6.33, 33.18, 91.6, false, 4.35)
   } else if (id === 'tower') {
     cylinder(0, 6, 78)
     for (let i = 0; i < 10; i++) cylinder(i * 29.6, (i + 1) * 29.6, 73 - i * 2.76)

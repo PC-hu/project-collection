@@ -194,6 +194,7 @@ function buildings(scene, solids, blocks) {
   }
   for (const { x, z, id, w, d, h } of landmarks) {
     const building = assets[id]()
+    if (id === 'aurora') building.rotation.y = -across
     building.position.set(x, 0, z)
     building.layers.enable(1)
     scene.add(building)
@@ -268,7 +269,11 @@ function streetFurniture(scene, solids) {
   }
   for (const z of [64, 192, 320]) for (let i = 0; i < 38; i++) {
     const x = 211 + rand() * 98, dz = z - 43 + rand() * 86
-    if (Math.abs(x - 260) > 5 && Math.abs(dz - z) > 5) place('planeTree', x, dz, 0.589, 5, rand() * 6, 1 + rand() * 0.43)
+    if (Math.abs(x - 260) > 5 && Math.abs(dz - z) > 5) {
+      const yaw = rand() * 6, scale = 1 + rand() * 0.43
+      if (landmarks.some(l => Math.abs(l.x - x) < l.w / 2 + 3 && Math.abs(l.z - dz) < l.d / 2 + 3)) continue
+      place('planeTree', x, dz, 0.589, 5, yaw, scale)
+    }
   }
   const dummy = new T.Object3D()
   const update = []

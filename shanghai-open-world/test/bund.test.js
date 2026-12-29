@@ -97,3 +97,20 @@ test('the entire last hoop is clear of the physical fins and lintel', async () =
   }
   assert.ok(hits(252, 0) && hits(231, 23) && hits(212, 0))
 })
+
+test('the golden facade fits its block, retains the plaza path and has distinct metal and stone', async () => {
+  const { landmarks } = await import('../src/layout.js')
+  const { aurora } = await import('../assets/aurora.js')
+  const model = aurora(), entry = landmarks.find(l => l.id === 'aurora')
+  model.rotation.y = -Math.PI / 2
+  const size = new Box3().setFromObject(model).getSize(new Vector3())
+  assert.ok(Math.abs(size.x - entry.w) < 0.01)
+  assert.ok(Math.abs(size.z - entry.d) < 0.01)
+  assert.ok(Math.abs(size.y - entry.h) < 0.01)
+  assert.ok(model.material[1].metalness > model.material[0].metalness)
+  const solids = new Solids()
+  landmarkCollision(solids, entry)
+  assert.ok(solids.blocked(entry.x, 95, entry.z, 0.6, 0.8))
+  assert.ok(!solids.blocked(260, 0, entry.z, 1.25, 2))
+  assert.ok(!solids.blocked(entry.x, 0, 192, 1.25, 2))
+})

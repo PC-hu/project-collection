@@ -81,3 +81,29 @@ export function curtainWall(style = 'glass') {
   }
   return mat
 }
+
+// A local panoramic probe for the mirrored bow. Model the relative angular
+// heights of the opposite skyline and nearer towers instead of painting a
+// fixed reflection onto the window faces. PMREM filters it per pane normal.
+export function waterfrontProbe() {
+  const width = 1024, height = 512
+  const pixels = new Uint8Array(width * height * 4), rand = random(405)
+  for (let x = 0; x < width; x++) {
+    const angle = 1.5 * Math.PI - 2 * Math.PI * x / width
+    const roof = 1 + 4 * rand()
+    const elevation = Math.abs(angle + 1.04) < 0.051 ? 17 :
+      Math.abs(angle + 0.49) < 0.022 ? 14 : Math.abs(angle + 0.18) < 0.018 ? 10 : roof
+    const shade = 42 + 34 * rand()
+    for (let y = 0; y < height; y++) {
+      const v = y - height / 2
+      const sky = 209 + 27 * Math.cos(2 * angle + 1) + 5 * rand() - 32 * Math.exp(-((angle + 0.45) ** 2) / 0.032)
+      const light = v >= elevation ? sky : v < -2 ? 63 : shade + rand() * 28
+      pixels.set([light - 4, light, light + 9, 255], (y * width + x) * 4)
+    }
+  }
+  const texture = new T.DataTexture(pixels, width, height)
+  texture.mapping = T.EquirectangularReflectionMapping
+  texture.colorSpace = T.SRGBColorSpace
+  texture.needsUpdate = true
+  return texture
+}

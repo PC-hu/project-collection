@@ -9,6 +9,7 @@
 | 文件名（省略 .glb） | 模型 |
 | --- | --- |
 | pearl / tower / jinmao / world | 东方明珠、上海中心、金茂大厦、环球金融中心 |
+| aurora | 震旦大厦，弧面镀膜玻璃、横向分格与石材裙房，局部 +Z 朝江 |
 | conference | 上海国际会议中心，双球玻璃幕墙、圆形裙楼和九跨拱廊，正面朝局部 +Z |
 | bund / dome / peaceHotel | 海关钟楼、圆顶历史建筑、和平饭店 |
 | walker / gull | 城市跑者、黑尾鸥 |

@@ -1,8 +1,10 @@
 import * as T from 'three'
 import { Model, random } from '../../assets/kit.js'
 import { pearl, tower, world, jinmao } from '../../assets/skyline.js'
+import { aurora } from '../../assets/aurora.js'
+import { waterfront } from './waterfront.js'
 import { atDepth } from './lens.js'
-import { finish, curtainWall } from './materials.js'
+import { finish, curtainWall, waterfrontProbe } from './materials.js'
 
 // Roof centres and widths measured in the 1920 × 1280 working frame. Depth
 // separates the four rows of buildings and controls parallax and occlusion.
@@ -21,11 +23,8 @@ const offices = [
   [889, 722, 43, 1340, 0x728483, 'round'],
   [1074, 640, 77, 1175, 0x8296a0, 'ribbon', 20],
   [1163, 625, 78, 1135, 0x83939c, 'ribbon', -16],
-  [1279, 705, 84, 1060, 0x6c9d9a, 'valley', 35],
+  [1279, 705, 84, 1060, 0x78adaf, 'valley', 35],
   [1416, 691, 83, 1095, 0x54716c, 'round'],
-  [1505, 727, 88, 1190, 0x36465a, 'glass', 16],
-  [1610, 682, 96, 1110, 0xffd492, 'round'],
-  [1686, 694, 67, 1290, 0x405453, 'ribbon', -11],
   [1727, 779, 44, 1520, 0x968879, 'stone'],
   [1797, 794, 47, 1730, 0xab9c90, 'stone', -5],
   [1849, 829, 41, 1840, 0x9b9790, 'stone'],
@@ -34,7 +33,6 @@ const offices = [
   [901, 804, 58, 1000, 0x9b8174, 'stone'],
   [962, 808, 111, 902, 0x9f9d9b, 'glass', 5],
   [1073, 862, 68, 860, 0xa49d99, 'ribbon'],
-  [1410, 790, 95, 917, 0xa58773, 'stone', -18],
 ]
 
 const stone = 0xb4a99b, steel = 0x687581, shadow = 0x292e39
@@ -71,8 +69,27 @@ function highRises(scene) {
   }
 }
 
+function goldFacade(scene) {
+  const model = aurora()
+  const { x, y, z } = atDepth(1610, 681, 1110)
+  model.scale.set(2.18, y / 96, 2.18)
+  model.position.set(x, 0, z)
+  model.rotation.y = -Math.atan2(x, -z)
+  // Only the fixed view sees this neighbourhood. Keep the reusable material
+  // independent of camera, environment texture and game lighting.
+  const glass = model.material[1].clone()
+  glass.envMap = waterfrontProbe()
+  glass.roughness = 0.049
+  glass.metalness = 0.91
+  glass.envMapIntensity = 0.76
+  model.material[1] = glass
+  scene.add(model)
+}
+
 export function businessDistrict(scene) {
   highRises(scene)
+  goldFacade(scene)
+  waterfront(scene)
   const trim = new Model(), glass = new Model(), ribbon = new Model(), masonry = new Model()
   const rand = random(530)
   for (const [u, top, span, d, paint, type, drop = 0] of offices) {
@@ -153,7 +170,6 @@ export function businessDistrict(scene) {
       trim.cyl(x + 7, h + 6, z, 18, 18, 7, stone, 24)
       trim.cyl(x + 7, h + 31, z, 3, 0.7, 5, shadow)
     }
-    if (u === 1410) trim.box(x, h - 6, front + 2, 41, 11, 5, 0x3c3026, 0, 0, 0.07)
     if (u === 901) {
       trim.cyl(x + 5, h + 7, z, 15, 15, 12, 0x75614d, 24)
       trim.cyl(x + 5, h + 14, z, 23, 4, 8, 0x897b6f, 32)
@@ -169,7 +185,7 @@ export function businessDistrict(scene) {
     masonry.box(x, y / 2, z, w, y, w, rand() > 0.5 ? 0x8a8380 : 0x939b9d)
     trim.box(x, y + 1, z, w * 0.68, 4, w * 0.67, steel)
   }
-  for (const [u, v, w, color] of [[789, 918, 284, 0x51463f], [1225, 887, 144, 0xdba667], [1330, 902, 83, 0x22607a]]) {
+  for (const [u, v, w, color] of [[789, 918, 284, 0x51463f]]) {
     const { x, y, z, scale: k } = atDepth(u, v, 795)
     ribbon.box(x, y / 2, z, w * k, y, 32, color)
     for (let j = 0; j < y; j += 6) trim.box(x, j, z, w * k + 1, 1.7, 34, color)
@@ -181,10 +197,6 @@ export function businessDistrict(scene) {
     const { x, y, z, scale } = atDepth(u, v, 752)
     glass.box(x, y - h/2, z, span * scale, h, 21, paint)
     trim.box(x, y, z, span * scale + 0.96, 1.2, 21.2, steel)
-  }
-  for (let j = 0; j < 11; j++) {
-    const { x, y, z, scale } = atDepth(1218, 894 + j * 6, 767)
-    trim.box(x, y, z, 122 * scale, 2.48, 1.4, [0x484543, 0x1f343a, 0x864536][j % 3])
   }
   const badge = atDepth(797, 934, 777)
   trim.rod([badge.x, badge.y, -778], [badge.x, badge.y, -775], 13.4, 0x7c9ec7, 36)
@@ -205,8 +217,11 @@ export function roofLettering(scene) {
     ['震 旦', 1611, 692, 61, 23, 1057, '#622926'],
     ['上海国际会议中心', 384, 885, 88, 6, 724, '#624232'],
     ['东 方 明 珠', 799, 958, 68, 7, 763, '#dbc19b'],
-    ['浦 东', 1410, 703, 58, 8, 1054, '#e0d8b9'],
-    ['陆 家 嘴', 1407, 792, 53, 9, 881, '#c89437'],
+    ['浦 东', 1395, 706, 23, 7, 1054, '#e0d8b9'],
+    ['浦东香格里拉', 1432, 789, 39, 7, 881, '#c89437'],
+    ['花旗集团', 1674, 705, 33, 7, 1235, '#aaa89f'],
+    ['未来资产', 1430, 704, 33, 6, 1041, '#dbd2bf'],
+    ['中国太平', 1485, 744, 27, 6, 1042, '#b8b9be'],
   ]) {
     const canvas = document.createElement('canvas')
     canvas.width = w * 6

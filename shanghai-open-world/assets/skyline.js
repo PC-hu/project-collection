@@ -1,4 +1,4 @@
-import { MeshStandardMaterial } from 'three'
+import { Color, MeshStandardMaterial } from 'three'
 import { Model } from './kit.js'
 
 const silver = 0x87898c, dark = 0x233448
@@ -172,18 +172,10 @@ export function world() {
     if (y <= 213) return [16.5 - 4 * (y - 145) / 68, 22.5 + 2.5 * (y - 145) / 68]
     return [12.5 - 2.5 * (y - 213) / 36, 25 + 2 * (y - 213) / 36]
   }
-  // Match the panel courses so the camera-specific perspective correction
-  // cannot put the body through the crease or its narrow floor bands.
-  const sections = [], colors = []
-  for (let y = 0; y <= 213; y += 3) {
-    const [x, z] = span(y)
-    sections.push([y, x * 2, z * 2])
-    if (y) colors.push(y <= 145 ? 0x637787 : cladding)
-  }
-  m.loft(sections, colors)
+  const lower = new Color(0x637787), upper = new Color(cladding), tint = new Color()
   for (const side of [-1, 1]) {
     // The slanted crease divides the glazing into two differently lit faces.
-    const point = (y, ratio, lift = 0.14) => {
+    const point = (y, ratio, lift = y > 213 ? 0.21 : 0) => {
       const [x, z] = span(y)
       const fold = Math.min(z - 0.5, 0.286 * (249 - y))
       return [side * (x + lift), y, -side * (z - fold * ratio)]
@@ -195,9 +187,15 @@ export function world() {
         m.face([point(y, b), point(y, a), point(end, a), point(end, b)], k % 2 ? 0x394657 : 0x444f5c)
       }
       m.rod(point(y, 1, 0.16), point(end, 1, 0.16), 0.19, frame, 5)
-      if (y > 0 && y < 213) {
-        const lip = h => [side * (span(h)[0] + 0.07), h, side * span(h)[1]]
-        m.face([lip(y), point(y, 1, 0.07), point(y + 0.18, 1, 0.07), lip(y + 0.18)], 0x596772)
+      if (y < 213) {
+        // Abut the two colours, rather than placing one wall just above
+        // another. At city distances the depth buffer cannot separate them.
+        const lip = (h, lift = 0) => [side * (span(h)[0] + lift), h, side * span(h)[1]]
+        const corner = h => [-side * span(h)[0], h, side * span(h)[1]]
+        tint.lerpColors(lower, upper, Math.min(1, Math.max(0, (y - 74) / 115)))
+        m.face([corner(y), lip(y), lip(end), corner(end)], tint)
+        m.face([lip(y), point(y, 1), point(end, 1), lip(end)], tint)
+        m.face([lip(y, 0.09), point(y, 1, 0.09), point(y + 0.18, 1, 0.09), lip(y + 0.18, 0.09)], 0x596772)
       }
     }
   }

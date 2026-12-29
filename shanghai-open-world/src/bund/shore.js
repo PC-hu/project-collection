@@ -79,6 +79,7 @@ function landings(m) {
 export function riverbank(scene) {
   scene.add(conventionCentre())
   const quay = new Model(), foliage = new Model(), rand = random(221)
+  const twigs = random(38)
   const colors = [0x1c231d, 0x2a301e, 0x323c20, 0x464724, 0x445227, 0x49352a]
   for (let i = -4; i < 196; i++) {
     const u = i * 10, v = u + 10
@@ -102,7 +103,15 @@ export function riverbank(scene) {
     const r = (1.6 + rand() * 3.1) * (i > 126 ? 1.56 : 1)
     const { x, z } = bank(u + rand() * 3, 8 + rand() * 14)
     quay.cyl(x, 6, z, 0.38, 0.25, 6, 0x2f231d, 5)
-    riverCrown(foliage, x, 7.8 + r * 0.43, z, r, rand, colors)
+    const y = 7.8 + r * 0.43
+    riverCrown(foliage, x, y, z, r, rand, colors)
+    for (let branch = 0; branch < 12; branch++) {
+      const a = branch * Math.PI / 6
+      const k = 0.26 + twigs() * 0.39
+      const light = colors[1 + Math.floor(twigs() * 5)]
+      const dx = Math.sin(a) * r * 1.43, dy = Math.cos(a) * r * 0.92
+      foliage.oval(x + dx, y + dy + r * 0.57, z + 1.09 * r, k * r, 0.74 * k * r, 0.49 * r, light, 0, a)
+    }
   }
   landings(quay)
   scene.add(quay.mesh('Embankment', finish(0.75, 0.03)), foliage.mesh('Binjiang tree line', finish(0.94, 0)))

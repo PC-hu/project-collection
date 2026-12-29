@@ -49,9 +49,9 @@ export function pearl() {
     }
     for (let i = 0; i < 32; i++) {
       const a = Math.PI * (i / 32 - 0.5), b = a + Math.PI / 32
-      const paint = i < 10 ? 0x918787 : i < 12 ? (level < 50 ? 0x7e7175 : 0x524e53) :
-        i < 14 ? 0x874e63 : i < 18 ? 0xb7677e : i < 20 ? 0xa25b70 : i === 20 ? 0x7f6158 :
-        level < 50 ? 0xafa89d : 0x9f7374
+      const paint = i < 10 ? 0x978f89 : i < 12 ? (level < 50 ? 0x7e7175 : 0x63595b) :
+        i < 14 ? 0x8b5e6b : i < 18 ? 0xb77288 : level < 50 ? 0xb6aaa2 : i < 20 ? 0xa25b70 : i === 20 ? 0x7f6158 :
+        0x9f7374
       m.cyl(0, level + r * (Math.sin(a) + Math.sin(b)) / 2, 0,
         Math.max(0.01, r * Math.cos(a)), Math.max(0.01, r * Math.cos(b)), r * (Math.sin(b) - Math.sin(a)), paint, 48)
     }

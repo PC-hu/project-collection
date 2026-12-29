@@ -120,5 +120,112 @@ export function waterfront(scene) {
   offices(panes, trim, rand)
   riversideHotel(panes, trim, rand)
   gallery(panes, trim, rand)
+  officeGrid(panes, trim, rand)
+  insuranceHouse(panes, trim, rand)
+  riverArcade(panes, trim, rand)
   scene.add(panes.mesh('Pujiang glazing', finish(0.31, 0.36)), trim.mesh('Riverside masonry', finish(0.65, 0.12)))
+}
+
+// The pale office block has two returns of very unequal apparent width.
+// Recess the dark glazing behind a continuous frame, including the roof fascia.
+function officeGrid(glazing, trim, rand) {
+  const path = [[906, 821, 943], [941, 807, 905], [1016, 812, 913]]
+  const c = new Color()
+  for (let i = 0; i < 2; i++) {
+    const { shell, point, panel, h } = wall(path[i], path[i + 1])
+    const columns = i ? 10 : 7, pitch = (h - 10) / 10
+    shell(trim, i ? 0xbebbb8 : 0xd5cfcb)
+    for (let n = 0; n < columns; n++) {
+      const u = (n + 0.097) / columns, v = (n + 0.912) / columns
+      for (let j = 0; j < 10; j++) {
+        const y = j * pitch
+        c.set(0x32343a).multiplyScalar(0.66 + rand() * 2.02)
+        panel(glazing, u, v, y + 0.71, y + pitch - 0.47, 0.062, c)
+        panel(trim, u, v, y + pitch - 1.32, y + pitch - 0.42, 0.11, 0x13171c)
+        panel(trim, u + 0.021, u + 0.028, y + 0.67, y + pitch - 0.32, 0.17, 0x53514f)
+      }
+    }
+    for (let k = 0; k <= columns; k++) {
+      const u = k / columns
+      const height = atDepth(...path[i]).y * (1 - u) + atDepth(...path[i + 1]).y * u
+      trim.rod(point(u, h - 10, 0.126), point(u, height, 0.126), 0.074, 0x8d8a89, 4)
+    }
+  }
+}
+
+function insuranceHouse(glazing, trim, rand) {
+  const path = [[655, 828, 965], [687, 787, 931], [723, 780, 912], [769, 786, 930]]
+  for (let i = 1; i < path.length; i++) {
+    const { point, panel, shell, h } = wall(path[i - 1], path[i])
+    const columns = [0, 5, 6, 7][i]
+    const step = (h - 11) / (i === 1 ? 12 : 15)
+    shell(trim, i === 3 ? 0xa59888 : 0xb8aa9a)
+    for (let k = 0; k < columns; k++) {
+      const x = (k + 0.1) / columns, z = (k + 0.91) / columns
+      for (let j = 0; j < (i === 1 ? 12 : 15); j++) {
+        const y = j * step
+        panel(glazing, x, z, y + 0.61, y + step - 0.46, 0.113, rand() < 0.67 ? 0x55545b : 0x696f73)
+        panel(trim, x, z, y + step - 1.62, y + step - 0.39, 0.166, 0x373539)
+        panel(trim, x + 0.043, x + 0.055, y + 0.58, y + step - 0.32, 0.214, 0x85786b)
+      }
+    }
+    for (let j = 0; j <= 15; j++) {
+      if (step * j > h - 9) break
+      const cap = j % 4 === 3 || j === 12
+      trim.rod(point(0, step * j, 0.59), point(1, step * j, 0.59), cap ? 1.13 : 0.44, cap ? 0xa89988 : 0x8f8272, 5)
+    }
+    for (const k of [0, 0.94]) {
+      panel(trim, k, k + 0.06, 0, h, 0.89, 0xb4a797)
+      panel(trim, k, k + 0.012, 0, h, 0.96, 0x797067)
+    }
+    trim.rod(point(0, h, 0.4), point(1, h, 0.4), 0.94, 0xc8bbab, 5)
+  }
+  // Mechanical room on the neighbouring stepped roof.
+  const { x, y, z } = atDepth(675, 868, 850)
+  for (const s of [-1, 1]) for (const t of [-1, 1]) {
+    trim.box(x + s * 9, y / 2, z + t * 7, 1.1, y, 1.1, 0x28242a)
+  }
+  for (let i = 0; i < 4; i++) {
+    trim.box(x, y - i * 6.9, z, 21, 1, 15.52, 0x322f2c)
+    glazing.box(x, y - i * 6.9 - 3.68, z, 14, 5.03, 12, 0x939693)
+    trim.rod([x - 9, y - i * 6.9, z + 7], [x + 9, y - (i + 1) * 6.9, z + 7], 0.47, 0x24232a)
+  }
+}
+
+function riverArcade(glazing, trim, rand) {
+  const { x, y, z, scale } = atDepth(795, 916, 795)
+  trim.box(x, y / 2, z, scale * 264, y, 28, 0x453c34)
+  trim.box(x, y - 0.73, z, scale * 266, 1.86, 30, 0x282224)
+  for (let i = 0; i < 17; i++) {
+    trim.box(x + (rand() - 0.5) * 133, y + 1.07, z, 6 + rand() * 12, 6 * rand(), 8, 0x474440)
+  }
+  for (const [left, right, columns] of [[698, 856, 39], [879, 917, 8]]) {
+    const { point, panel, shell, h } = wall([left, 920, 779], [right, 920, 779])
+    shell(glazing, 0x282327)
+    for (let k = 0; k < columns; k++) {
+      const u = k / columns
+      panel(trim, u, u + 0.005, 2, h, 0.33, 0x817363)
+      for (let j = 0; j < 6; j++) {
+        const base = h - j * 5.4 - 6
+        const paint = j === 4 && rand() > 0.28 ? 0xc49753 : j === 1 || j === 2 ? 0x73675c : 0x413537
+        panel(glazing, u, u + 0.92 / columns, base, base + 4.67, 0.17, paint)
+      }
+    }
+    for (const drop of [0, 17, 24, 30]) trim.rod(point(0, h - drop, 0.94), point(1, h - drop, 0.94), 0.67, 0x292323)
+  }
+  for (const u of [684, 866]) {
+    const { x, y, z } = atDepth(u, 918, 775)
+    trim.box(x, y / 2, z, 11.6, y, 7.1, 0x292225)
+    for (const dy of [6, 17, 28]) {
+      glazing.box(x, y - dy, z + 3.57, 9.76, 9, 0.124, 0x301e21)
+      trim.box(x, y - dy, z + 3.72, 4.5, 1.25, 0.18, 0x8f2926)
+    }
+  }
+  const fascia = wall([698, 919, 777], [857, 919, 777])
+  for (let i = 0; i < 10; i++) {
+    const y = fascia.h - 2.03 * i
+    fascia.panel(trim, 0, 1, y, y + 0.32, 0.36, 0x382e26)
+  }
+  const wing = wall([648, 933, 789], [674, 925, 772])
+  wing.shell(trim, 0xb2aba4)
 }

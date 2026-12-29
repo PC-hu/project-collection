@@ -31,7 +31,6 @@ const offices = [
   [1888, 844, 37, 1890, 0x73808c, 'stone'],
   [719, 775, 88, 968, 0xb9a38f, 'stone'],
   [901, 804, 58, 1000, 0x9b8174, 'stone'],
-  [962, 808, 111, 902, 0x9f9d9b, 'glass', 5],
   [1073, 862, 68, 860, 0xa49d99, 'ribbon'],
 ]
 
@@ -127,17 +126,17 @@ export function businessDistrict(scene) {
       trim.rod([a, 0, b], [a, y, b], valley ? 1.24 : 0.54, j === 2 ? shadow : steel)
       if (type === 'ribbon' || valley) {
         for (const t of [0.19, 0.41, 0.69, 0.71]) {
-          trim.rod([a, h * t, b], [c, h * t, e], 1.32, shadow)
+          trim.rod([a, h * t, b], [c, h * t, e], u === 1279 ? 1.1 : 0.94, 0x31383f)
         }
       }
     }
-    if (type === 'stone' || u === 962) {
+    if (type === 'stone') {
       for (let i = 0; i <= span / 9; i++) {
         const dx = left + i * 9 * k
-        trim.box(dx, h * 0.49, front + 3.2, 1.34, h * 0.98, 1.54, u === 962 ? 0xe0e0df : stone)
+        trim.box(dx, h * 0.49, front + 3.2, 1.34, h * 0.98, 1.54, stone)
       }
-      for (let j = 0; j < h - 2; j += u === 962 ? 11 : 18) {
-        trim.box(x, j, z, w + 2.3, 1, depth + 7, u === 962 ? 0xe2e1df : stone)
+      for (let j = 0; j < h - 2; j += 18) {
+        trim.box(x, j, z, w + 2.3, 1, depth + 7, stone)
       }
     }
     if (u === 1074 || u === 1163 || u === 605) {
@@ -173,6 +172,12 @@ export function businessDistrict(scene) {
     if (u === 901) {
       trim.cyl(x + 5, h + 7, z, 15, 15, 12, 0x75614d, 24)
       trim.cyl(x + 5, h + 14, z, 23, 4, 8, 0x897b6f, 32)
+      for (let k = 0; k < 24; k++) {
+        const a = k * Math.PI / 12
+        const rim = (r, y) => [x + 5 + r * Math.sin(a), h + y, z + r * Math.cos(a)]
+        trim.rod(rim(15.1, 0), rim(15.1, 9), 0.52, shadow)
+        trim.rod(rim(15.1, 6), rim(21.8, 10.3), 0.73, shadow)
+      }
     }
   }
 
@@ -185,14 +190,7 @@ export function businessDistrict(scene) {
     masonry.box(x, y / 2, z, w, y, w, rand() > 0.5 ? 0x8a8380 : 0x939b9d)
     trim.box(x, y + 1, z, w * 0.68, 4, w * 0.67, steel)
   }
-  for (const [u, v, w, color] of [[789, 918, 284, 0x51463f]]) {
-    const { x, y, z, scale: k } = atDepth(u, v, 795)
-    ribbon.box(x, y / 2, z, w * k, y, 32, color)
-    for (let j = 0; j < y; j += 6) trim.box(x, j, z, w * k + 1, 1.7, 34, color)
-    for (let j = 0; j < 7; j++) trim.box(x + (rand() - 0.5) * w * k, y + 1, z, 6, 7 * rand(), 8, steel)
-  }
-  for (const [u, v, span, h, paint] of [[666, 918, 34, 42, 0x87817b], [687, 933, 13, 22, 0x392a23],
-    [857, 929, 13, 29, 0x50362b], [887, 924, 20, 32, 0x423c34], [1119, 887, 43, 48, 0x465f85],
+  for (const [u, v, span, h, paint] of [[1119, 887, 43, 48, 0x465f85],
     [1150, 948, 53, 17, 0x8e8a7f], [1173, 970, 27, 19, 0x343434], [1320, 900, 39, 14, 0x4a4242]]) {
     const { x, y, z, scale } = atDepth(u, v, 752)
     glass.box(x, y - h/2, z, span * scale, h, 21, paint)
@@ -216,7 +214,8 @@ export function roofLettering(scene) {
   for (const [text, u, v, w, h, d, color] of [
     ['震 旦', 1611, 692, 61, 23, 1057, '#622926'],
     ['上海国际会议中心', 384, 885, 88, 6, 724, '#624232'],
-    ['东 方 明 珠', 799, 958, 68, 7, 763, '#dbc19b'],
+    ['中国平安', 747, 792, 39, 8, 882, '#7b2924'],
+    ['中国平安', 699, 793, 23, 6, 893, '#872728'],
     ['浦 东', 1395, 706, 23, 7, 1054, '#e0d8b9'],
     ['浦东香格里拉', 1432, 789, 39, 7, 881, '#c89437'],
     ['花旗集团', 1674, 705, 33, 7, 1235, '#aaa89f'],

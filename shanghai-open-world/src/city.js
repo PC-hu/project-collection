@@ -126,6 +126,10 @@ function buildings(scene, solids, blocks) {
   const rand = random(916)
   const cladding = new Model(), homes = new Model(), caps = new Model()
   const historic = [assets.bund('classic'), assets.bund(), assets.dome(), assets.peaceHotel()]
+  const outlines = historic.map(building => {
+    const box = new T.Box3().setFromObject(building)
+    return { centre: box.getCenter(new T.Vector3()), size: box.getSize(new T.Vector3()), top: box.max.y }
+  })
   const add = (x, z, w, d, h, modern, distant) => {
     const body = modern ? cladding : homes
     const color = randChoice(modern ? [0x627689, 0x90979d, 0x818686, 0xa9978a, 0x657d79, 0x9ba1a6] :
@@ -161,8 +165,9 @@ function buildings(scene, solids, blocks) {
           building.position.set(-235, 0, dz)
           building.layers.enable(1)
           scene.add(building)
-          solids.add(-235, dz, 49, 47, [27, 69, 48, 70][id])
-          blocks.push({ x: -235, z: dz, w: 46, d: 47, h: 28 })
+          const { centre, size, top } = outlines[id]
+          solids.add(-235 + centre.x, dz + centre.z, size.x, size.z, top)
+          blocks.push({ x: -235, z: dz, w: size.x, d: size.z, h: [26, 31, 26, 33][id] })
           add(-287, dz, 43, 43, 18 + rand() * 13, false)
         }
         continue

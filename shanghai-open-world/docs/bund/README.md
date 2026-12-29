@@ -12,6 +12,8 @@
 | 近岸石材、灯和栏杆 | Balon Greyjoy，[20191112 Bund walkway-2](https://commons.wikimedia.org/wiki/File:20191112_Bund_walkway-2.jpg) · [5614 × 3743 原片](https://upload.wikimedia.org/wikipedia/commons/5/58/20191112_Bund_walkway-2.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 外滩步道，照片标注 31.237190° N、121.486600° E，沿堤向南望，略偏西，2019-11-12 14:11，阴天，24 mm，f/7.1，1/320 s，ISO 200。 |
 | 植被、花箱与历史建筑 | Balon Greyjoy，[20191112 HSBC Building Bund-1](https://commons.wikimedia.org/wiki/File:20191112_HSBC_Building_Bund-1.jpg) · [5760 × 3840 原片](https://upload.wikimedia.org/wikipedia/commons/7/7c/20191112_HSBC_Building_Bund-1.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 照片标注 31.234872° N、121.483416° E。中山东一路东侧朝北略偏西，汇丰银行大楼和海关大楼一侧。2019-11-12 15:10，阴天，24 mm，f/7.1，1/200 s，ISO 200。 |
 | 三座高楼的冠部、幕墙和近岸反射 | Balon Greyjoy，[20191112 Lujiazui skyscrapers-1](https://commons.wikimedia.org/wiki/File:20191112_Lujiazui_skyscrapers-1.jpg) · [3840 × 5760 原片](https://upload.wikimedia.org/wikipedia/commons/2/2e/20191112_Lujiazui_skyscrapers-1.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 外滩 31.237016° N、121.484718° E，向东偏南仰拍金茂、环球金融中心和上海中心。2019-11-12 14:28，阴天，70 mm，f/7.1，1/250 s，ISO 200。 |
+| 海关大楼正面、钟盘及短柱门廊 | Livelikerw，[Shanghai Customs House](https://commons.wikimedia.org/wiki/File:Shanghai_Customs_House.JPG) · [4912 × 3264 原片](https://upload.wikimedia.org/wikipedia/commons/6/6d/Shanghai_Customs_House.JPG) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | 中山东一路，海关大楼东侧向西仰拍。无明确机位坐标。2014-01-14 15:31:26，云隙透光。Sony NEX-3N，16 mm，等效 24 mm，f/14，1/60 s，ISO 200。只据此观察建筑结构，保留 2019 年阴天光色。 |
+| 岸墙、台阶、树带与历史建筑远观 | Balon Greyjoy，[20191112 The Bund-1](https://commons.wikimedia.org/wiki/File:20191112_The_Bund-1.jpg) · [5760 × 3840 原片](https://upload.wikimedia.org/wikipedia/commons/6/6a/20191112_The_Bund-1.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 照片标注 31.232214° N、121.490960° E，沿岸向南略偏西。2019-11-12 13:51，阴天，33 mm，f/7.1，1/320 s，ISO 200。 |
 
 时间和坐标来自图片页及 EXIF。方位、天色、建筑纵深、镜头俯仰和移轴量按画面估计。只将照片用于人工观察、测量和颜色比较。定景的楼体、格栅、球面、植被、云、环境反射和水波均由代码生成，游戏无需访问图片站点。
 
@@ -93,3 +95,13 @@
 原片中左侧的江面从远到近变暗。按 x=310、宽 660、高 68 的区域，在 y=1014、1102、1197 取灰度均值，参考为 147、138、130，调整前的定景样帧为 140、142、143。加入视角相关的天空反光、风向扰动和暗波纹后，抽查样帧为 148、140、131。整片江面的色彩很接近，水面涌浪的大小、亮斑分布和节奏仍不完全一致。
 
 浦东岸线按主图的转弯方向分段退远，加入码头、系船柱、登岸台阶、遮阳伞、行人和一艘远处小船。定景中的船和行人是静态几何，水面动态更新。普通漫游中的船、车和行人继续运动。
+
+## 回望浦西 · 海关大楼
+
+| 改造前 | 改造后 |
+| --- | --- |
+| [![旧钟楼](customs-before.jpg)](customs-before.jpg) | [![新钟楼](customs.jpg)](customs.jpg) |
+
+在游戏里按 M 选择「海关大楼」，保留原有的第三人称视角。两张图都从门户进入 Chromium，1200 × 800，DPR 1，高清档，隐藏界面后推进至传送后的第一帧。这组用于比较漫游模型的变化，机位比 2014 年的正立面照片远。
+
+海关大楼按正面照片重做分缝石墙、短柱门廊、七列竖窗、窗间金属板和屋顶两翼。四面钟盘增加罗马数字、圆环、刻度和中心花格。指针取主参考的 14:20，不随本地时钟变化。石材、窗玻璃、金属和旗面各自使用物理材质，碰撞盒依据生成的模型范围计算。圆顶楼参考 2019 年街景调整浅色穹顶和肋条，和平饭店参考步道照片调整绿色坡屋顶和红色屋脊。两栋相邻建筑保留缩尺底座，背立面、侧巷和街道宽度未按实物复原。

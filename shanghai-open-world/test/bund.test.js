@@ -114,3 +114,18 @@ test('the golden facade fits its block, retains the plaza path and has distinct 
   assert.ok(!solids.blocked(260, 0, entry.z, 1.25, 2))
   assert.ok(!solids.blocked(entry.x, 0, 192, 1.25, 2))
 })
+
+test('Bund buildings keep masonry, clock dials and roof decorations within the street frontage', async () => {
+  const { bund, dome, peaceHotel } = await import('../assets/bund.js')
+  const customs = bund()
+  assert.equal(customs.material.length, 4)
+  assert.ok(customs.material[0].roughness > customs.material[1].roughness)
+  for (const [building, height] of [[customs, 69], [dome(), 48], [peaceHotel(), 70], [bund('classic'), 28.44]]) {
+    const { min, max } = new Box3().setFromObject(building)
+    assert.ok(min.x >= -25 && max.x <= 25 && Math.max(-min.z, max.z) <= 23.55)
+    assert.ok(Math.abs(max.y - height) < 0.06 && min.y > -0.01)
+    const { groups, index, attributes } = building.geometry
+    if (groups.length) assert.equal(groups.reduce((n, g) => n + g.count, 0), index.count)
+    assert.ok(attributes.normal.array.every(Number.isFinite))
+  }
+})

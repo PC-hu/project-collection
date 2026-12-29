@@ -89,7 +89,8 @@ def test(browser, base, mobile):
         with page.expect_download() as archive:
             page.locator('a[download]').click()
         with ZipFile(archive.value.path()) as contents:
-            assert len([f for f in contents.namelist() if f.endswith('.glb')]) == 19
+            assert len([f for f in contents.namelist() if f.endswith('.glb')]) == 20
+            assert 'conference.glb' in contents.namelist()
             assert contents.testzip() is None
         page.locator('.resume').click()
         page.reload()

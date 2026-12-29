@@ -1,5 +1,6 @@
 import * as T from 'three'
 import * as assets from '../assets/index.js'
+import { conferenceScale, halls } from '../assets/conference.js'
 import { Model, random } from '../assets/kit.js'
 import { bank, bridges, columns, landmarkCollision, landmarks, rows, Solids } from './layout.js'
 import { finish } from './bund/materials.js'
@@ -100,6 +101,27 @@ function bridgesAndBanks(scene, solids) {
   scene.add(m.mesh('Twin bridges'))
 }
 
+// The central arcade and two drum-shaped halls leave both adjacent roads
+// and the circular podium of the Pearl Tower clear.
+export function riversideHalls(scene, solids, blocks) {
+  const x = 223.2, z = -45, k = conferenceScale
+  const centre = assets.conference()
+  centre.position.set(x, 0, z)
+  centre.rotation.y = -across
+  centre.layers.enable(1)
+  scene.add(centre)
+  solids.add(x - k * 4, z + k * 7, 68 * k, 100 * k, 59 * k)
+  solids.add(x - k * 39, z + k * 7, 2.1 * k, 44 * k, 1.67 * k)
+  blocks.push({ x: x - k * 4, z: z + k * 7, w: 68 * k, d: 100 * k, h: 59 * k })
+  solids.add(x + 23 * k, z, 10 * k, 167 * k, 50 * k)
+  for (const hall of halls) {
+    const d = (hall.radius + 2.2) * 2 * k, cz = z + hall.x * k
+    solids.add(x, cz, d, d, 26 * k, true)
+    solids.add(x, cz, 2 * hall.radius * k, 2 * hall.radius * k, (hall.y + hall.radius) * k, true, 26 * k)
+    blocks.push({ x, z: cz, w: d, d, h: hall.y * k })
+  }
+}
+
 function buildings(scene, solids, blocks) {
   const rand = random(916)
   const cladding = new Model(), homes = new Model(), caps = new Model()
@@ -180,6 +202,7 @@ function buildings(scene, solids, blocks) {
     landmarkCollision(solids, { id, x, z })
     blocks.push({ x, z, w, d, h })
   }
+  riversideHalls(scene, solids, blocks)
   const distantTrees = new Model()
   for (let i = -330; i <= 330; i += 11) {
     const size = 2 + rand() * 1.45

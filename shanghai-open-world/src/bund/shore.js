@@ -1,54 +1,20 @@
 import { Model, random } from '../../assets/kit.js'
 import { atDepth } from './lens.js'
-import { finish, curtainWall } from './materials.js'
+import { finish } from './materials.js'
+import { conference } from '../../assets/conference.js'
 
-// Shanghai International Convention Center. Curved ribs surround two glazed
-// globes. The blue/green variations are vertex colours on the actual facets.
-function conventionCentre(scene) {
-  const rand = random(670), globe = new Model(), skeleton = new Model(), arcade = new Model()
-  const bronze = 0x837668, limestone = 0xc0afa1, joint = 0x484346
-  for (const [u, v, size, depth] of [[339, 929, 60, 790], [516, 921, 54, 741]]) {
-    const { x, y, z, scale } = atDepth(u, v, depth)
-    const r = size * scale
-    function pt(i, j) {
-      const a = i * Math.PI / 30, b = j * Math.PI / 24
-      return [x + Math.sin(a) * Math.cos(b) * r, y + Math.sin(b) * r, z + Math.cos(a) * Math.cos(b) * r]
-    }
-    for (let i = 0; i < 60; i++) {
-      for (let j = -6; j < 12; j++) {
-        const patch = Math.cos(i * 0.6 + j) + Math.sin(i * 0.46 - j * 0.63) + rand()
-        const color = j < 0 ? 0x173138 : patch < 0.83 ? 0x6199a6 : patch > 2 ? 0xcf8b65 : 0x507e6b
-        const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1)
-        globe.face([a, b, c, d], color)
-        if (i % 2 === 0) skeleton.rod(a, d, 0.135, bronze, 4)
-        if (j % 2 === 0) skeleton.rod(a, b, j === 0 ? 0.42 : 0.14, j === 0 ? joint : limestone, 4)
-      }
-    }
-    arcade.cyl(x, 10, z, r + 1, r + 1, 19, 0x536376, 44)
-    for (const h of [8, 13, 18, 19.1]) skeleton.cyl(x, h, z, r + 3, r + 3, 0.78, limestone, 44)
-  }
-  const { x, y, z, scale: k } = atDepth(383, 888, 729)
-  const w = k * 150
-  arcade.box(x, y / 2, z - 8, w, y, 16, 0x745e55)
-  for (let i = 0; i < 9; i++) {
-    const cx = x + w * (i - 4) / 9
-    const radius = w / 18 - 0.75
-    for (const side of [-1, 1]) {
-      const px = cx + radius * side
-      skeleton.cyl(px, (y - 9) / 2, z + 0.8, 0.83, 0.77, y - 9, limestone, 8)
-      skeleton.cyl(px, y - 9, z + 0.8, 0.96, 1, 1.16, bronze, 8)
-    }
-    const arch = t => [cx + radius * Math.cos(t), y - 9 + 5.3 * Math.sin(t), z + 0.8]
-    for (let j = 0; j < 10; j++) skeleton.rod(arch(Math.PI * j / 10), arch(Math.PI * (j + 1) / 10), 0.67, limestone)
-    for (const offset of [-1.15, 0, 1.15]) skeleton.box(cx + offset, (y - 7) / 2, z + 0.32, 0.24, y - 7, 0.33, limestone)
-  }
-  for (const h of [12, 29, y - 4, y - 1, y]) skeleton.box(x, h, z + 0.6, w + 1.3, 1, 2.6, limestone)
-  scene.add(skeleton.mesh('Convention Centre arcades', finish(0.6, 0.1)), globe.mesh('Globe curtain walls', finish(0.21, 0.43)),
-    arcade.mesh('Conference halls', curtainWall()))
+// Align the long axis with the two globe centres in the reference. Keep
+// playable dimensions and the off-axis camera independent of each other.
+export function conventionCentre() {
+  const left = atDepth(339, 929, 790), right = atDepth(516, 921, 741)
+  const building = conference(1)
+  building.position.set((left.x + right.x) / 2, 0, (left.z + right.z) / 2)
+  building.rotation.y = -Math.atan2(right.z - left.z, right.x - left.x)
+  return building
 }
 
 export function riverbank(scene) {
-  conventionCentre(scene)
+  scene.add(conventionCentre())
   const quay = new Model(), foliage = new Model(), rand = random(221)
   const colors = [0x233023, 0x303623, 0x2b331a, 0x454324, 0x3b4b26, 0x493328]
   function bank(u) {

@@ -46,3 +46,27 @@ test('lantern stone, metal and diffuser have separate GLB-ready surfaces', async
   assert.equal(rail.x, 4)
   assert.ok(rail.z > 0.31 && rail.y > 1)
 })
+
+test('both globe centres match the reference and the arcade fits between the roads', async () => {
+  const { Scene } = await import('three')
+  const { halls } = await import('../assets/conference.js')
+  const { conventionCentre } = await import('../src/bund/shore.js')
+  const { riversideHalls } = await import('../src/city.js')
+  const camera = bundCamera(), centre = conventionCentre()
+  for (const [i, { x, y }] of halls.entries()) {
+    const p = centre.localToWorld(new Vector3(x, y, 0)).project(camera)
+    assert.ok(Math.abs((1 + p.x) * 960 - [339, 516][i]) < 0.1)
+    assert.ok(Math.abs((1 - p.y) * 640 - [929, 921][i]) < 0.1)
+  }
+  const solids = new Solids(), scene = new Scene()
+  riversideHalls(scene, solids, [])
+  const box = new Box3().setFromObject(scene)
+  assert.ok(box.min.x > 210 && box.min.z > -118 && box.max.z < -10)
+  assert.ok(solids.blocked(222, 2, -45, 0.43, 1.84))
+  for (const z of [-64, -26]) {
+    assert.ok(solids.blocked(222, 12, z, 0.43, 1.84))
+    assert.ok(!solids.blocked(222, 23, z, 0.43, 1.84))
+  }
+  for (let z = -90; z < 0; z++) assert.ok(!solids.blocked(199, 0, z, 1.6, 1.7))
+  for (let x = 201; x <= 241; x++) assert.ok(!solids.blocked(x, 0, -9, 1.6, 1.7))
+})

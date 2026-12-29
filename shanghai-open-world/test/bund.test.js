@@ -81,3 +81,19 @@ test('street vegetation sheds at least three quarters of its triangles at distan
     assert.ok(b.max.x >= a.max.x * 0.78 && b.max.z >= a.max.z * 0.78)
   }
 })
+
+test('the entire last hoop is clear of the physical fins and lintel', async () => {
+  const { Raycaster } = await import('three')
+  const { course } = await import('../src/flight.js')
+  const gate = course.at(-1), model = world()
+  const ray = new Raycaster()
+  const hits = (y, z) => {
+    ray.set(new Vector3(-31, y, z), new Vector3(1, 0, 0))
+    return ray.intersectObject(model).length
+  }
+  for (let i = 0; i < 36; i++) {
+    const a = i * Math.PI / 18
+    assert.equal(hits(gate.y + Math.cos(a) * gate.r, Math.sin(a) * gate.r), 0)
+  }
+  assert.ok(hits(252, 0) && hits(231, 23) && hits(212, 0))
+})

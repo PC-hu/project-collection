@@ -4,7 +4,6 @@ import { riverCrown } from '../assets/planting.js'
 import { conferenceScale, halls } from '../assets/conference.js'
 import { Model, random } from '../assets/kit.js'
 import { bank, bridges, columns, landmarkCollision, landmarks, rows, Solids } from './layout.js'
-import { finish } from './bund/materials.js'
 import { shops } from './shops.js'
 import { plane, paving, facadeMaterial } from './surfaces.js'
 
@@ -193,10 +192,8 @@ function buildings(scene, solids, blocks) {
     const x = (rand() < 0.5 ? -1 : 1) * (192 + rand() * 1510), z = (rand() - 0.5) * 3340
     if (Math.abs(x) > 956 || Math.abs(z) > 860) add(x, z, 30 + rand() * 50, 31 + rand() * 41, 19 + rand() ** 2 * 120, true, true)
   }
-  const facade = finish(0.35, 0.27), concrete = finish(0.57, 0.1)
   for (const { x, z, id, w, d, h } of landmarks) {
     const building = assets[id]()
-    building.material = id === 'pearl' ? concrete : facade
     building.position.set(x, 0, z)
     building.layers.enable(1)
     scene.add(building)

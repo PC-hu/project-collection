@@ -40,29 +40,30 @@ const offices = [
 const stone = 0xb4a99b, steel = 0x687581, shadow = 0x292e39
 
 function highRises(scene) {
-  const glass = finish(0.39, 0.28)
   const ceramic = finish(0.56, 0.09)
   ceramic.emissive.set(0x30313a)
   for (const [model, u, top, height, span, widthScale, yaw] of [
     [pearl(), 558, 199, 216, 468, 1, Math.PI * 0.42],
-    [tower(), 1466, 338, 296, 632, 0.52, 0.19],
-    [world(), 1314, 542, 256, 492, 0.65, -1.45],
-    [jinmao(), 1274, 562, 211, 421, 0.87, 0.15],
+    [tower(), 1466, 338, 296, 632, 0.535, -0.08],
+    [world(), 1314, 542, 256, 492, 0.68, -1.806],
+    [jinmao(), 1274, 562, 211, 421, 0.96, 0.15],
   ]) {
     const depth = (span - 9.2) / (atDepth(u, top, 1).y - 9.2)
     const pos = atDepth(u, top, depth)
     model.position.set(pos.x, 0, pos.z)
     model.rotation.y = yaw
     model.scale.set(widthScale, 1, widthScale).multiplyScalar(span / height)
-    model.material = model.name === 'Oriental Pearl' ? ceramic : glass
+    if (model.name === 'Oriental Pearl') model.material = ceramic
     if (model.name === 'World Financial Center') {
       // In this oblique view the trapezoid's crosspiece rises to the right.
       const p = model.geometry.attributes.position
       for (let i = 0; i < p.count; i++) {
         const y = p.getY(i), z = p.getZ(i)
         const top = Math.max(0, (y - 172) / 84)
-        p.setY(i, y + top * ((256 - y) * 0.47 - z * 0.14))
-        p.setZ(i, z * (1 + 0.3 * top * (1 - top)))
+        const lift = y < 213 ? Math.max(0, (y - 159) / 54) : Math.max(0, (249 - y) / 36)
+        p.setY(i, y + 16.3 * lift - top * z * 0.124)
+        const edge = 1 - Math.min(1, (Math.abs(z) / 26) ** 3)
+        p.setZ(i, z * (1 + 0.75 * top * (1 - top) * edge))
       }
       model.geometry.computeVertexNormals()
     }

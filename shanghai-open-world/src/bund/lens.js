@@ -8,7 +8,9 @@ const { width, height, focal, horizon, pitch, eye } = frame
 const slope = Math.tan(pitch)
 
 export function bundCamera() {
-  const camera = new PerspectiveCamera(360 / Math.PI * Math.atan(height / (2 * focal)), width / height, 1, 5200)
+  // All survey geometry is across the river. Keep precision for centimetre-wide
+  // projecting mullions and glass panels several kilometres away.
+  const camera = new PerspectiveCamera(360 / Math.PI * Math.atan(height / (2 * focal)), width / height, 60, 5200)
   camera.position.y = eye
   camera.rotation.x = pitch
   camera.setViewOffset(width, height, 0, height / 2 - horizon + focal * slope, width, height)

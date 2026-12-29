@@ -1,7 +1,14 @@
+import { MeshStandardMaterial } from 'three'
 import { Model } from './kit.js'
 
-const ivory = 0xbfb9ad, silver = 0x87898c, edge = 0x4b5b68, dark = 0x233448
+const silver = 0x87898c, dark = 0x233448
 const tau = Math.PI * 2
+const finish = (name, roughness, metalness) => new MeshStandardMaterial({ name, roughness, metalness, vertexColors: true })
+const blueGlass = finish('Blue grey curtain wall', 0.47, 0.32)
+const zinc = finish('Folded stainless fins', 0.48, 0.46)
+const coated = finish('Silver coated glazing', 0.39, 0.29)
+const cement = finish('Pearl concrete', 0.57, 0.1)
+
 export function pearl() {
   const m = new Model()
   const concrete = 0x89827e, steel = 0x57555b, lip = 0xb3a8a0, black = 0x292b33
@@ -58,28 +65,54 @@ export function pearl() {
   for (const [y, h, r, end] of [[176, 15, 0.96, 0.72], [191, 17, 0.55, 0.36], [208, 8, 0.24, 0.085]]) {
     m.cyl(0, y + h / 2, 0, r, end, h, steel)
   }
-  return m.mesh('Oriental Pearl')
+  return m.mesh('Oriental Pearl', cement)
 }
 
 export function tower() {
-  // A continuously twisting rounded triangle, with three curved bays and a slanted crown.
   const m = new Model(), n = 72
+  // One revolution is 72 panels. The three spiral corners carry a recessed
+  // vertical joint. The screen above the last mechanical floor is open.
   function point(i, t, extra = 0) {
-    const a = i * tau / n, turn = a + 2.1 * t
-    const r = (33.8 - t * 13) * (1 + 0.08 * Math.cos(3 * a)) + extra
-    return [Math.sin(turn) * r, 296 * t - 2.2 * (1 + Math.sin(turn)) * t ** 10, Math.cos(turn) * r]
+    const a = i * tau / n, turn = a - 2.1 * t
+    const r = (33.8 - t * 13) * (1 + 0.076 * Math.cos(3 * a)) + extra
+    return [Math.sin(turn) * r, 296 * t - 1.2 * (1 - Math.sin(turn)) * t ** 10, Math.cos(turn) * r]
   }
+  const glass = [0x4b5b69, 0x546675, 0x536471, 0x526775, 0x5a6874, 0x596a77, 0x535e68]
+  const pane = (i, k, low, high, r, color) => m.face([
+    point(i, low, r), point(k, low, r), point(k, high, r), point(i, high, r),
+  ], color)
+  m.surface(blueGlass)
   for (let j = 0; j < 122; j++) {
     const t = j / 122, u = (j + 1) / 122
     for (let i = 0; i < n; i++) {
-      const a = point(i, t), b = point(i + 1, t), c = point(i + 1, u), d = point(i, u)
-      const glass = [0x4b6070, 0x546675, 0x5e7284, 0x637786, 0x576d7d, 0x5f7386, 0x4e5f71]
-      m.face([a, b, c, d], i % 24 === 4 || j === 111 || j === 112 ? 0x293b50 : glass[Math.floor(j / 20)])
-      const v = t + (j % 15 < 2 ? 0.0034 : 0.0014)
-      m.face([point(i, t, 0.09), point(i + 1, t, 0.09), point(i + 1, v, 0.09), point(i, v, 0.09)], j % 15 < 2 ? 0x283447 : 0x95a3ac)
-      if (i % 3 === 0 || j > 115) m.face([point(i, t, 0.14), point(i + 0.09, t, 0.14), point(i + 0.09, u, 0.14), point(i, u, 0.14)], j > 115 ? 0x282f37 : 0x8195a1)
-      if (j === 121) m.face([d, c, [0, 289, 0]], silver)
+      const joint = i % 24 === 8, bay = (i + 15) % 24
+      if (j >= 116 && bay >= 2 && bay <= 16) {
+        // Inner wall behind the steel lattice catches the bright cloud deck.
+        pane(i, i + 1, t, u, -1.87, (i + j) % 5 === 2 ? 0xa5b2b9 : 0x8296a2)
+      } else {
+        const vent = bay >= 1 && bay <= 15 && j >= 108 && j <= 110
+        pane(i, i + 1, t, u, 0, vent ? 0x262e3b : joint ? 0x364652 : glass[Math.floor(j / 20)])
+      }
+      // Two narrow, spaced service bands, separated by ordinary glazing.
+      const service = j % 15 === 0 || j % 15 === 14
+      pane(i, i + 1, t, t + (service ? 0.0017 : 0.00091), 0.079, service ? 0x252935 : 0x758490)
+      if (j < 108 && i % 2 === 0) pane(i, i + 0.043, t, u, 0.093, 0x7a8997)
     }
+  }
+  m.surface(zinc)
+  for (let i = 0; i < n; i++) {
+    const bay = (i + 15) % 24
+    for (let j = 111; j < 122; j++) {
+      const t = j / 122, u = (j + 1) / 122
+      if (bay < 2 || bay > 17) continue
+      if (j !== 113) pane(i, i + (j >= 116 ? 0.17 : 0.28), t, u, 0.145, 0x313846)
+      if (j >= 116) {
+        pane(i, i + 1, t, t + 0.0019, 0.17, 0x43454e)
+        if (j % 2 === 0) m.rod(point(i, t, -0.3), point(i + 1, u, -0.3), 0.081, 0x818585, 4)
+      }
+    }
+    pane(i, i + 1, 0.997, 1, 0.18, 0x343f47)
+    m.face([point(i, 1), point(i + 1, 1), [0, 289, 0]], silver)
   }
   m.cyl(0, 3, 0, 39, 37, 6, dark, 32)
   return m.mesh('Shanghai Tower')
@@ -87,46 +120,102 @@ export function tower() {
 
 export function jinmao() {
   const m = new Model()
+  const pewter = 0x999593, shade = 0x666b76
   let y = 0
-  for (let i = 0; i < 14; i++) {
+  m.surface(coated)
+  for (const [i, h] of [40, 24, 19, 17, 15, 13, 11, 9, 8, 7, 6, 5, 4, 4].entries()) {
     const r = 23.5 - i * 1.32
-    const h = [40, 24, 19, 17, 15, 13, 11, 9, 8, 7, 6, 5, 4, 4][i]
-    m.cyl(0, y + h / 2, 0, r, r, h, 0x384257, 8, Math.PI / 8)
+    m.cyl(0, y + h / 2, 0, r, r, h, shade, 8, Math.PI / 8)
     for (let j = 0; j < 8; j++) {
       const a = j * tau / 8, s = Math.sin(a), c = Math.cos(a)
-      m.box(s * r * 0.91, y + h * 0.5, c * r * 0.91, r * 0.56, h + 1, 1.3, silver, a)
-      m.box(s * r * 0.95, y + h * 0.52, c * r * 0.95, r * 0.38, h, 1.4, 0x4b5362, a)
-      for (const k of [-1, 1]) m.box(s * r * 0.96 + c * r * k * 0.23, y + h * 0.52, c * r * 0.96 - s * r * k * 0.23, 0.69, h + 1.5, 1, silver, a)
+      const pt = (dx, radius, height) => [s * radius + c * dx, y + height, c * radius - s * dx]
+      // Flared bays and slender corner ribs continue up to the open spire.
+      const w = 0.22 * r, reach = r * 1.054
+      const base = r * 0.943
+      m.face([pt(-w, base, 0), pt(w, base, 0), pt(w, reach, h), pt(-w, reach, h)], j % 2 ? 0x727a82 : 0x545e6c)
+      for (const k of [-1, 1]) {
+        m.rod(pt(k * w, base, 0), pt(k * w, reach, h + 0.57), 0.24, pewter, 5)
+        m.face([pt(k * w, base, 0), pt(k * w, reach, h), pt(k * w, 0.9 * r, h)], 0x414958)
+      }
+      for (let k = -1; k <= 1; k++) m.rod(pt(k * w / 2, base, 0), pt(k * w / 2, reach, h), 0.085, 0x656b76, 4)
+      for (let k = 2.8; k < h; k += 2.8) {
+        const d = base + (reach - base) * k / h
+        m.rod(pt(-w, d, k), pt(w, d, k), 0.071, 0x8d8784, 4)
+      }
     }
-    m.cyl(0, y + h, 0, r * 1.08, r * 1.02, 1.1, silver, 8, Math.PI / 8)
-    for (let j = 2; j < h; j += 2.5) m.cyl(0, y + j, 0, r * 1.08, r * 1.08, 0.35, edge, 8, Math.PI / 8)
+    m.cyl(0, y + h, 0, r * 1.078, r * 1.043, 0.61, pewter, 8, Math.PI / 8)
     y += h
   }
-  m.cyl(0, y + 7, 0, 6, 1, 14, silver, 8)
-  m.cyl(0, y + 21, 0, 1.1, 0.15, 16, ivory)
+  m.surface(zinc)
+  m.cyl(0, y + 7, 0, 3.6, 1, 14, shade, 8)
+  for (let i = 0; i < 8; i++) {
+    const a = i * tau / 8
+    const pt = (dx, r, h) => [Math.sin(a) * r + Math.cos(a) * dx, y + h, Math.cos(a) * r - Math.sin(a) * dx]
+    for (const [h, r, end, top] of [[0, 5.2, 3.08, 6], [6, 3.08, 4.52, 11], [11, 1.9, 2.69, 16]]) {
+      m.face([pt(-0.88, r, h), pt(0.88, r, h), pt(0.72, end, top), pt(-0.72, end, top)], i % 2 ? shade : pewter)
+      m.rod(pt(0, r, h), pt(0, end, top + 0.7), 0.23, silver, 5)
+    }
+  }
+  m.cyl(0, y + 21, 0, 1, 0.2, 16, 0x56575a)
   return m.mesh('Jin Mao Tower')
 }
 
 export function world() {
   const m = new Model()
-  // Model the through-opening as two piers beneath a lintel.
-  m.loft([[0, 42, 55], [145, 33, 45], [213, 25, 50]], [0x637686, 0x97aab4])
-  for (const s of [-1, 1]) {
-    m.loft([[212, 25, 14, 0, 18 * s], [249, 20, 6, 0, 24 * s]], 0x808f96)
-    for (const l of [-1, 1]) {
-      m.rod([l * 21, 0, s * 27.5], [l * 16.5, 145, s * 22.5], 0.98, silver)
-      m.rod([l * 16.5, 145, s * 22.5], [l * 12.5, 213, s * 25], 0.98, ivory)
-      m.rod([l * 12.5, 213, s * 25], [l * 10, 250, s * 27], 1.1, ivory)
-      m.rod([l * 12.5, 213, s * 11], [l * 10, 250, s * 21], 1.1, ivory)
+  const frame = 0x44505d, cladding = 0x96aab5
+  m.surface(coated)
+  // Each tapered pier has a narrow copper-grey reveal above the last office
+  // floor. Keep the centre clear for the final flight gate.
+  for (const s of [-1, 1]) m.loft([[212, 25, 14, 0, 18 * s], [249, 20, 6, 0, 24 * s]], 0x718494)
+  const span = y => {
+    if (y <= 145) return [21 - 4.5 * y / 145, 27.5 - 5 * y / 145]
+    if (y <= 213) return [16.5 - 4 * (y - 145) / 68, 22.5 + 2.5 * (y - 145) / 68]
+    return [12.5 - 2.5 * (y - 213) / 36, 25 + 2 * (y - 213) / 36]
+  }
+  // Match the panel courses so the camera-specific perspective correction
+  // cannot put the body through the crease or its narrow floor bands.
+  const sections = [], colors = []
+  for (let y = 0; y <= 213; y += 3) {
+    const [x, z] = span(y)
+    sections.push([y, x * 2, z * 2])
+    if (y) colors.push(y <= 145 ? 0x637787 : cladding)
+  }
+  m.loft(sections, colors)
+  for (const side of [-1, 1]) {
+    // The slanted crease divides the glazing into two differently lit faces.
+    const point = (y, ratio, lift = 0.14) => {
+      const [x, z] = span(y)
+      const fold = Math.min(z - 0.5, 0.286 * (249 - y))
+      return [side * (x + lift), y, -side * (z - fold * ratio)]
+    }
+    for (let y = 0; y < 249; y += 3) {
+      const end = y + 3
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6, b = (k + 1) / 6
+        m.face([point(y, b), point(y, a), point(end, a), point(end, b)], k % 2 ? 0x394657 : 0x444f5c)
+      }
+      m.rod(point(y, 1, 0.16), point(end, 1, 0.16), 0.19, frame, 5)
+      if (y > 0 && y < 213) {
+        const lip = h => [side * (span(h)[0] + 0.07), h, side * span(h)[1]]
+        m.face([lip(y), point(y, 1, 0.07), point(y + 0.18, 1, 0.07), lip(y + 0.18)], 0x596772)
+      }
     }
   }
-  for (let i = 3; i < 213; i += 3) {
-    const w = i < 145 ? 42 - 9 * i / 145 : 33 - 8 * (i - 145) / 68
-    const d = i < 145 ? 55 - 10 * i / 145 : 45 + 5 * (i - 145) / 68
-    m.box(0, i, 0, w + 0.32, 0.48, d + 0.32, edge)
+  m.surface(zinc)
+  for (const s of [-1, 1]) for (const l of [-1, 1]) {
+    m.rod([l * 21, 0, s * 27.5], [l * 16.5, 145, s * 22.5], 0.47, silver)
+    m.rod([l * 16.5, 145, s * 22.5], [l * 12.5, 213, s * 25], 0.45, silver)
+    m.rod([l * 12.5, 213, s * 25], [l * 10, 250, s * 27], 0.49, frame)
+    m.rod([l * 12.5, 213, s * 11], [l * 10, 249, s * 21], 0.54, frame)
+    for (let i = 1; i < 12; i++) {
+      const t = i / 12
+      m.rod([l * (12.6 - 2.5 * t), 213 + t * 36, s * (11 + t * 10)],
+        [l * (12.6 - 2.5 * t), 213 + t * 36, s * (25 + t * 2)], 0.095, frame, 4)
+    }
   }
-  m.box(0, 213, 0, 25.6, 1.6, 51, silver)
-  m.box(0, 252, 0, 20, 7, 54, edge)
-  m.box(0, 255, 0, 20.4, 2, 54.5, ivory)
+  m.box(0, 213, 0, 25.6, 1.6, 51, frame)
+  m.box(0, 252, 0, 20, 7, 54, 0x687783)
+  for (let i = 0; i < 4; i++) m.box(0, 249 + i * 1.86, 0, 20.3, 0.36, 54.21, frame)
+  m.box(0, 255.7, 0, 20.4, 0.6, 54.5, silver)
   return m.mesh('World Financial Center')
 }

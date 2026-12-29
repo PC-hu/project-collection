@@ -9,6 +9,7 @@
 | 构图、建筑和光色 | Balon Greyjoy，[20191112 Lujiazui skyline-14](https://commons.wikimedia.org/wiki/File:20191112_Lujiazui_skyline-14.jpg) · [5760 × 3840 原片](https://upload.wikimedia.org/wikipedia/commons/1/15/20191112_Lujiazui_skyline-14.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 外滩，照片标注 31.237353° N、121.484918° E，朝东略偏北望陆家嘴。2019-11-12 14:20:30，阴天，左上云层较亮，岸线低对比。Canon 5D Mark III，27 mm，f/7.1，1/400 s，ISO 200。 |
 | 近岸石材、灯和栏杆 | Balon Greyjoy，[20191112 Bund walkway-2](https://commons.wikimedia.org/wiki/File:20191112_Bund_walkway-2.jpg) · [5614 × 3743 原片](https://upload.wikimedia.org/wikipedia/commons/5/58/20191112_Bund_walkway-2.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 外滩步道，照片标注 31.237190° N、121.486600° E，沿堤向南望，略偏西，2019-11-12 14:11，阴天，24 mm，f/7.1，1/320 s，ISO 200。 |
 | 植被、花箱与历史建筑 | Balon Greyjoy，[20191112 HSBC Building Bund-1](https://commons.wikimedia.org/wiki/File:20191112_HSBC_Building_Bund-1.jpg) · [5760 × 3840 原片](https://upload.wikimedia.org/wikipedia/commons/7/7c/20191112_HSBC_Building_Bund-1.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 照片标注 31.234872° N、121.483416° E。中山东一路东侧朝北略偏西，汇丰银行大楼和海关大楼一侧。2019-11-12 15:10，阴天，24 mm，f/7.1，1/200 s，ISO 200。 |
+| 三座高楼的冠部、幕墙和近岸反射 | Balon Greyjoy，[20191112 Lujiazui skyscrapers-1](https://commons.wikimedia.org/wiki/File:20191112_Lujiazui_skyscrapers-1.jpg) · [3840 × 5760 原片](https://upload.wikimedia.org/wikipedia/commons/2/2e/20191112_Lujiazui_skyscrapers-1.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 外滩 31.237016° N、121.484718° E，向东偏南仰拍金茂、环球金融中心和上海中心。2019-11-12 14:28，阴天，70 mm，f/7.1，1/250 s，ISO 200。 |
 
 时间和坐标来自图片页及 EXIF。方位、天色、建筑纵深、镜头俯仰和移轴量按画面估计。只将照片用于人工观察、测量和颜色比较。定景的楼体、格栅、球面、植被、云、环境反射和水波均由代码生成，游戏无需访问图片站点。
 
@@ -68,3 +69,9 @@
 两图为高清档 Chromium 网页截图，1200 × 800，DPR 1。浅色花箱取形于汇丰银行大楼街景，加入扇形装饰、花丛、垂藤和底座。游戏将这种花箱沿用到滨水一侧。步道参考里，梧桐有黄褐色秋叶，近景增加分枝、树干色斑、树池篦子和叶片。远岸使用不等间距的深色树冠，避开十字路口。枝叶仍是简化的几何形。
 
 远景梧桐从 16,228 个三角面降为 1,292 个，花箱从 8,678 个降为 1,208 个。这是几何统计，实际性能取决于可见实例数与硬件。切换发生在流畅档约 16 米、均衡和高清档约 26 米处，跟随原有街具刷新，枝叶细节可能跳变。
+
+## 三座高楼的二次校正
+
+70 mm 竖幅辅助原片拍于主图约八分钟后，仅供核对结构，保留主图的 27 mm 视场。上海中心调整幕墙扭转、冠部框格、凹入式内墙、通风槽和设备层。金茂改为八面外翻窗带和分层尖顶。环球金融中心用折面区分亮暗两立面，实景机位单独修正开口和桥楣的透视。定景近裁面推到江面内，减少远处相隔几厘米的窗框和玻璃相互穿插。
+
+在 (1452,350,34,336) 的上海中心上部区域，原片平均 sRGB 为 (77,86,97)，第一次定景为 (82,94,107)，调整后为 (77,87,97)。侧边高光和纹理仍有差异。漫游与 GLB 保留可穿越的三维开口，测试沿最后一道光环的边缘向楼体投射 36 条射线，并检查桥楣、窗下墙和侧壁都能正常相交。

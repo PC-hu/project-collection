@@ -70,3 +70,14 @@ test('both globe centres match the reference and the arcade fits between the roa
   for (let z = -90; z < 0; z++) assert.ok(!solids.blocked(199, 0, z, 1.6, 1.7))
   for (let x = 201; x <= 241; x++) assert.ok(!solids.blocked(x, 0, -9, 1.6, 1.7))
 })
+
+test('street vegetation sheds at least three quarters of its triangles at distance', async () => {
+  const { planeTree, planter } = await import('../assets/planting.js')
+  for (const [near, far] of [[planeTree(3), planeTree(3, false)], [planter(), planter(false)]]) {
+    assert.ok(far.geometry.index.count * 4 < near.geometry.index.count)
+    const a = new Box3().setFromObject(near)
+    const b = new Box3().setFromObject(far)
+    assert.ok(Math.abs(a.max.y - b.max.y) < 0.16)
+    assert.ok(b.max.x >= a.max.x * 0.78 && b.max.z >= a.max.z * 0.78)
+  }
+})

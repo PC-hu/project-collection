@@ -1,5 +1,5 @@
 import { MeshStandardMaterial } from 'three'
-import { Model, random } from './kit.js'
+import { Model } from './kit.js'
 
 const iron = 0x393a3a, steel = 0x727274, stone = 0xa49d93, wood = 0x885539
 const powderCoat = new MeshStandardMaterial({ name: 'Enamel', vertexColors: true, metalness: 0.34, roughness: 0.43 })
@@ -49,32 +49,6 @@ export function bench() {
   for (let i = -2; i <= 2; i++) m.box(0, 0.473, 0.119 * i, 1.944, 0.064, 0.103, wood)
   for (let i = 0; i < 3; i++) m.box(0, 0.68 + 0.116 * i, 0.262 + 0.017 * i, 1.948, 0.098, 0.04, wood, 0, 0.148)
   return m.mesh('Wooden bench')
-}
-
-export function planeTree(seed = 3) {
-  const m = new Model(), rand = random(seed)
-  m.cyl(0, 1.56, 0, 0.29, 0.19, 3.12, 0x6c5040, 7)
-  m.cyl(0, 0.58, 0, 0.302, 0.271, 1.16, 0xe3d7ba, 7)
-  for (let i = 0; i < 6; i++) {
-    const a = (i + rand() * 0.52) * Math.PI / 3
-    const x = Math.sin(a) * 1.84, z = Math.cos(a) * 1.84, y = 4.02 + rand() * 1.51
-    m.rod([0, 2.27 + rand() * 0.7, 0], [x, y, z], 0.17, 0x634534, 6, 0.061)
-    m.oval(x, y + 0.72, z, 2.12, 1.86, 2.08, [0x377354, 0x498343, 0x5a9245][i % 3], 0, a)
-    m.oval(x * 0.914, y + 1.62, z * 0.914, 1.93, 1.39, 1.96, i % 2 ? 0x74a546 : 0x96b94c, 0, a)
-  }
-  m.oval(0, 7.17, 0, 2.66, 1.88, 2.58, 0x88af42)
-  return m.mesh('London plane')
-}
-
-export function planter() {
-  const m = new Model(), rand = random(726)
-  m.loft([[0, 2.82, 0.784], [0.46, 3, 1], [0.544, 3.06, 1.04]], [0x494749, 0x666162])
-  m.box(0, 0.609, 0, 2.914, 0.238, 0.916, 0x24432d)
-  for (let i = 0; i < 64; i++) {
-    const x = (rand() - 0.5) * 2.9, z = (rand() - 0.5) * 0.92
-    m.oval(x, 0.708 + rand() * 0.139, z, 0.145, 0.143, 0.133, [0xb81f38, 0xf76a85, 0xb22739, 0x617334][i % 4])
-  }
-  return m.mesh('Marigolds')
 }
 
 export function railing() {

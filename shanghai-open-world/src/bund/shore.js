@@ -1,4 +1,5 @@
 import { Model, random } from '../../assets/kit.js'
+import { riverCrown } from '../../assets/planting.js'
 import { atDepth } from './lens.js'
 import { finish } from './materials.js'
 import { conference } from '../../assets/conference.js'
@@ -38,11 +39,7 @@ export function riverbank(scene) {
     const r = (1.6 + rand() * 3.4) * (i > 145 ? 1.32 : 1)
     const x = a.x + rand() * 3, z = a.z - 6 - rand() * 9
     quay.cyl(x, 6, z, 0.38, 0.25, 6, 0x2f231d, 5)
-    for (let j = 0; j < 8; j++) {
-      const shade = Math.floor(rand() * colors.length)
-      foliage.oval(x + r * (rand() - 0.5) * 2, 7 + r * rand() * 1.55, z + rand() * r, r, r * 0.76, r,
-        colors[j < 2 ? 0 : shade])
-    }
+    riverCrown(foliage, x, 6.2 + r * 0.55, z, r, rand, colors)
     if (i % 3 === 0) quay.box(a.x, 3.78, a.z - 1, 9, 1.3, 2.1, 0x4c591b)
   }
   scene.add(quay.mesh('Embankment', finish(0.75, 0.03)), foliage.mesh('Binjiang tree line', finish(0.94, 0)))

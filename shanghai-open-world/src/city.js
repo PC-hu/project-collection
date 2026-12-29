@@ -1,5 +1,6 @@
 import * as T from 'three'
 import * as assets from '../assets/index.js'
+import { riverCrown } from '../assets/planting.js'
 import { conferenceScale, halls } from '../assets/conference.js'
 import { Model, random } from '../assets/kit.js'
 import { bank, bridges, columns, landmarkCollision, landmarks, rows, Solids } from './layout.js'
@@ -204,11 +205,13 @@ function buildings(scene, solids, blocks) {
   }
   riversideHalls(scene, solids, blocks)
   const distantTrees = new Model()
-  for (let i = -330; i <= 330; i += 11) {
-    const size = 2 + rand() * 1.45
-    distantTrees.oval(209, 5.51, i, size, size, size, rand() < 0.53 ? 0x3e532d : 0x455b2a)
-    distantTrees.cyl(209, 2.45, i, 0.25, 0.19, 5, 0x6f5038, 5)
-    solids.add(209, i, 0.5, 0.5, 5.51, true)
+  const leaves = [0x223021, 0x394122, 0x454f27, 0x5d542a, 0x644529]
+  for (let i = -330; i <= 330; i += 6 + rand() * 5) {
+    if (rows.some(z => Math.abs(i - z) < 13) || (i > -78 && i < -10)) continue
+    const size = 1.48 + rand() * 1.64, x = 207.7 + rand() * 1.8
+    riverCrown(distantTrees, x, 2.36 + size, i, size, rand, leaves)
+    distantTrees.cyl(x, 2, i, 0.25, 0.19, 4, 0x574537, 6)
+    solids.add(x, i, 0.5, 0.5, 4, true)
   }
   for (const mesh of [distantTrees.mesh('Riverside'), cladding.mesh('Offices', facadeMaterial(true)), homes.mesh('Shophouses', facadeMaterial(false)), caps.mesh('Parapets')]) {
     mesh.layers.enable(1)
@@ -239,7 +242,10 @@ function streetFurniture(scene, solids) {
         place('bench', s * (bank + 14.7), z + 1, 0, 1, s * across)
         solids.add(s * (bank + 14.7), z + 1, 0.74, 2, 1.01)
       }
-      if (z % 12 === 0 && !(s < 0 && z === 36)) place('planeTree', s * (bank + 19.8), z, 0.562, 5, rand() * 6, 0.91 + rand() * 0.31)
+      if (z % 12 === 0 && !(s < 0 && z === 36)) {
+        const centre = s > 0 && z === -24 ? -27.5 : z
+        place('planeTree', s * (bank + 19.8), centre, 0.562, 5, rand() * 6, 0.91 + rand() * 0.31)
+      }
     }
     for (const x of columns) for (const z of rows.slice(0, -1)) {
       if (x <= 470) {
@@ -269,26 +275,40 @@ function streetFurniture(scene, solids) {
   }
   const dummy = new T.Object3D()
   const update = []
-  for (const [id, points] of groups) {
-    const src = assets[id]()
-    const mesh = new T.InstancedMesh(src.geometry, src.material, points.length)
-    mesh.name = id
+  function batch(src, total) {
+    const mesh = new T.InstancedMesh(src.geometry, src.material, total)
+    mesh.name = src.name
     mesh.castShadow = true
     mesh.frustumCulled = false
     scene.add(mesh)
+    return mesh
+  }
+  const tints = [0xfff9ec, 0xdbc4a9, 0xbad5b7, 0xcbd3bc, 0xb1b996].map(c => new T.Color(c))
+  for (const [id, points] of groups) {
+    const mesh = batch(assets[id](), points.length)
+    const tree = id === 'planeTree', flowers = id === 'planter'
+    const distant = tree ? batch(assets.planeTree(3, false), points.length) :
+      flowers ? batch(assets.planter(false), points.length) : null
     update.push((x, z, distance) => {
-      let count = 0
-      const radius = id === 'planeTree' ? distance : id === 'planter' ? distance * 0.32 : distance * 0.63
-      for (const p of points) {
-        if ((x - p.x) ** 2 + (z - p.z) ** 2 > radius ** 2) continue
+      const radius = tree ? distance : flowers ? distance * 0.32 : distance * 0.63
+      const detail = Math.min(26, distance * 0.16)
+      mesh.count = 0
+      if (distant) distant.count = 0
+      for (let i = 0; i < points.length; i++) {
+        const p = points[i], d2 = (x - p.x) ** 2 + (z - p.z) ** 2
+        if (d2 > radius ** 2) continue
+        const target = distant && d2 > detail ** 2 ? distant : mesh
         dummy.position.set(p.x, 0.048, p.z)
         dummy.rotation.y = p.yaw
         dummy.scale.setScalar(p.size)
         dummy.updateMatrix()
-        mesh.setMatrixAt(count++, dummy.matrix)
+        if (tree) target.setColorAt(target.count, tints[i % tints.length])
+        target.setMatrixAt(target.count++, dummy.matrix)
       }
-      mesh.count = count
-      mesh.instanceMatrix.needsUpdate = true
+      for (const target of [mesh, distant]) if (target?.count) {
+        target.instanceMatrix.needsUpdate = true
+        if (target.instanceColor) target.instanceColor.needsUpdate = true
+      }
     })
   }
   return (...args) => update.forEach(fn => fn(...args))

@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | 构图、建筑和光色 | Balon Greyjoy，[20191112 Lujiazui skyline-14](https://commons.wikimedia.org/wiki/File:20191112_Lujiazui_skyline-14.jpg) · [5760 × 3840 原片](https://upload.wikimedia.org/wikipedia/commons/1/15/20191112_Lujiazui_skyline-14.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 外滩，照片标注 31.237353° N、121.484918° E，朝东略偏北望陆家嘴。2019-11-12 14:20:30，阴天，左上云层较亮，岸线低对比。Canon 5D Mark III，27 mm，f/7.1，1/400 s，ISO 200。 |
 | 近岸石材、灯和栏杆 | Balon Greyjoy，[20191112 Bund walkway-2](https://commons.wikimedia.org/wiki/File:20191112_Bund_walkway-2.jpg) · [5614 × 3743 原片](https://upload.wikimedia.org/wikipedia/commons/5/58/20191112_Bund_walkway-2.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 外滩步道，照片标注 31.237190° N、121.486600° E，沿堤向南望，略偏西，2019-11-12 14:11，阴天，24 mm，f/7.1，1/320 s，ISO 200。 |
+| 植被、花箱与历史建筑 | Balon Greyjoy，[20191112 HSBC Building Bund-1](https://commons.wikimedia.org/wiki/File:20191112_HSBC_Building_Bund-1.jpg) · [5760 × 3840 原片](https://upload.wikimedia.org/wikipedia/commons/7/7c/20191112_HSBC_Building_Bund-1.jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | 照片标注 31.234872° N、121.483416° E。中山东一路东侧朝北略偏西，汇丰银行大楼和海关大楼一侧。2019-11-12 15:10，阴天，24 mm，f/7.1，1/200 s，ISO 200。 |
 
 时间和坐标来自图片页及 EXIF。方位、天色、建筑纵深、镜头俯仰和移轴量按画面估计。只将照片用于人工观察、测量和颜色比较。定景的楼体、格栅、球面、植被、云、环境反射和水波均由代码生成，游戏无需访问图片站点。
 
@@ -57,3 +58,13 @@
 从门户进入后按 M，选「东方明珠」，在塔前可以看到九跨拱廊和两座玻璃球。上图为高清档网页实拍，1200 × 800，DPR 1，逐帧推进到传送后的第一帧。
 
 主参考左下的两个球心在 1920 × 1280 画幅上约为 (339,929) 和 (516,921)。按两条视线反推中心轴朝向，区分球径和基座层高。以实物上的彩色釉面为依据，用顶点色拼出简化色块。拱廊和裙楼用石材，窗框和玻璃单独控制粗糙度。定景与漫游共用模型，游戏里缩放到 0.31 倍，按台阶、拱廊和双球分开碰撞。模型包中可单独取出 `conference.glb`。背立面、内部和釉面图案没有测绘依据，近看仍有简化。
+
+## 滨江绿化
+
+| 外滩出生点的花箱 | 东方明珠传送点的秋色 |
+| --- | --- |
+| [![花箱](flowers.jpg)](flowers.jpg) | [![梧桐](autumn.jpg)](autumn.jpg) |
+
+两图为高清档 Chromium 网页截图，1200 × 800，DPR 1。浅色花箱取形于汇丰银行大楼街景，加入扇形装饰、花丛、垂藤和底座。游戏将这种花箱沿用到滨水一侧。步道参考里，梧桐有黄褐色秋叶，近景增加分枝、树干色斑、树池篦子和叶片。远岸使用不等间距的深色树冠，避开十字路口。枝叶仍是简化的几何形。
+
+远景梧桐从 16,228 个三角面降为 1,292 个，花箱从 8,678 个降为 1,208 个。这是几何统计，实际性能取决于可见实例数与硬件。切换发生在流畅档约 16 米、均衡和高清档约 26 米处，跟随原有街具刷新，枝叶细节可能跳变。

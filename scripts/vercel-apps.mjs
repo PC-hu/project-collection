@@ -13,6 +13,7 @@ const apps = [
   { directory: 'OrbitalArchive', slug: 'orbital-archive', output: 'dist' },
   { directory: 'AegisFlagship', slug: 'aegis-flagship', output: 'dist' },
   { directory: 'HelicopterLab', slug: 'helicopter-lab', output: 'dist' },
+  { directory: 'Aurelia', slug: 'aurelia', output: 'dist' },
   { directory: 'MechanicalWatch', slug: 'mechanical-watch', output: 'dist' },
   { directory: 'OrbitalFleet', slug: 'orbital-fleet', output: 'dist' },
   { directory: 'BaoanLive', slug: 'baoan-live', output: 'dist' },

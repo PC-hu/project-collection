@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#070d13">
+  <title>蓝曜凤蝶 · AURELIA 机械生物图鉴</title>
+  <link rel="icon" href="%BASE_URL%emblem.svg">
+  <link rel="stylesheet" href="./src/viewer.css">
+</head>
+<body>
+  <main aria-label="蓝曜凤蝶三维展厅">
+    <div class="sky" aria-hidden="true">
+      <canvas id="dust"></canvas>
+      <svg class="dial" viewBox="-400 -400 800 800" fill="none">
+        <defs>
+          <path id="spindle" d="M0 -392V-370M0 -367l3.4 5.2L0 -356.6l-3.4 -5.2Z M0 -353V-334"/>
+          <path id="tick" d="M0 -362v5"/>
+        </defs>
+        <g stroke="currentColor">
+          <circle r="361.8" stroke-opacity=".25"/>
+          <circle r="347" stroke-opacity=".14"/>
+          <circle r="321" stroke-opacity=".12" stroke-dasharray="2 7"/>
+          <g id="ticks" stroke-opacity=".40"></g>
+          <g stroke-opacity=".91">
+            <use href="#spindle"/><use href="#spindle" transform="rotate(90)"/>
+            <use href="#spindle" transform="rotate(180)"/><use href="#spindle" transform="rotate(270)"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <img id="cover" src="%BASE_URL%cover.webp" alt="蓝曜凤蝶展翅全貌" fetchpriority="high">
+    <div id="stage" aria-label="可交互的三维模型"></div>
+
+    <header>
+      <div class="brand">
+        <img src="%BASE_URL%emblem.svg" width="46" height="44" alt="">
+        <span>AURELIA</span>
+        <span class="subbrand">机械生物图鉴</span>
+      </div>
+      <div class="actions">
+        <button id="download" title="下载完整模型 · GLB" disabled>
+          <svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a1.6 1.6 0 0 0 1.6 1.6h12.8A1.6 1.6 0 0 0 20 19v-4"/></svg>
+          <span>下载模型</span>
+        </button>
+        <button id="fullscreen" aria-label="全屏" title="全屏 (F)">
+          <svg viewBox="0 0 24 24">
+            <path class="expand" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/>
+            <path class="shrink" d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="caption">
+      <div class="number"><i></i>SPECIMEN <span>001</span></div>
+      <h1>蓝曜凤蝶</h1>
+      <div class="stats">
+        <span title="完整模型的三角面数">
+          <svg viewBox="0 0 20 20"><path d="M2 16 9 3l9 13H2ZM9 3l1 8 8 5m-8-5-8 5"/></svg>
+          <b id="triangles"></b> 三角面
+        </span>
+        <span title="完整模型的位置顶点数">
+          <svg viewBox="0 0 20 20"><circle cx="5" cy="5" r="2.1"/><circle cx="15" cy="5" r="2.1"/><circle cx="5" cy="15" r="2.1"/><circle cx="15" cy="15" r="2.1"/><path d="M7 5h6m2 2v6m-2 2H7m-2-2V7"/></svg>
+          <b id="vertices"></b> 顶点
+        </span>
+      </div>
+    </div>
+
+    <div class="dock">
+      <div id="views" hidden role="group" aria-label="选择特写">
+        <button data-view="eye"><span>01</span>复眼与触角</button>
+        <button data-view="gears"><span>02</span>翅根轮组</button>
+        <button data-view="scale"><span>03</span>前翅鳞片</button>
+        <button data-view="jewel"><span>04</span>蓝宝石眼斑</button>
+        <button data-view="back"><span>05</span>腹面机芯</button>
+      </div>
+      <nav aria-label="模型控制">
+        <button id="spin" aria-pressed="false" title="自动旋转 (空格)" disabled>
+          <svg viewBox="0 0 24 24"><path d="M18.8 16.7c2-.9 3.2-2 3.2-3.4 0-2.5-4.45-4.6-10-4.6S2 10.8 2 13.3 6.45 18 12 18h3m-3.1-3.1L15 18l-3.1 3.1M12 3v8.4"/></svg>
+          自动旋转
+        </button>
+        <button id="flap" aria-pressed="false" title="振翅 (B)" disabled>
+          <svg viewBox="0 0 24 24"><path d="M12 11Q8.2 5.2 2.7 4.3c-.7-.1-1 .3-.9 1.3.5 4.8 1.5 6.8 5.6 7.5-2.1 1.4-3 3.5-2.8 5.5.1 1.3.7 1.8 2 1.4 2.7-.7 4.3-3.4 5.4-6.1 1.1 2.7 2.7 5.4 5.4 6.1 1.3.4 1.9-.1 2-1.4.2-2-.7-4.1-2.8-5.5 4.1-.7 5.1-2.7 5.6-7.5.1-1-.2-1.4-.9-1.3Q15.8 5.2 12 11ZM10 4l2 3.8L14 4M12 8v9"/></svg>
+          振翅
+        </button>
+        <button id="wire" aria-pressed="false" title="显示或隐藏线框 (W)" disabled>
+          <svg viewBox="0 0 24 24"><path d="M12 2 21 7v10l-9 5-9-5V7l9-5ZM3 7l9 5 9-5m-9 5v10m-9-5 9-5 9 5-9-15-9 15"/></svg>
+          线框
+        </button>
+        <button id="detail" aria-expanded="false" aria-controls="views" title="选择局部特写" disabled>
+          <svg viewBox="0 0 24 24"><path d="M3 9V5a2 2 0 0 1 2-2h4m6 0h4a2 2 0 0 1 2 2v4m0 6v4a2 2 0 0 1-2 2h-4m-6 0H5a2 2 0 0 1-2-2v-4"/><circle cx="11" cy="11" r="3.6"/><path d="m13.8 13.8 3 3"/></svg>
+          局部特写
+        </button>
+        <span class="separator"></span>
+        <button id="reset" title="恢复初始视图 (R)" disabled>
+          <svg viewBox="0 0 24 24"><path d="M3.5 10a8.7 8.7 0 1 1 1.6 7.4M3.5 4.1v6.2h6.2"/></svg>
+          复位
+        </button>
+      </nav>
+    </div>
+
+    <aside class="hints" aria-label="鼠标操作">
+      <div><svg viewBox="0 0 20 24"><rect x="3.5" y="2" width="13" height="20" rx="6.5"/><path d="M10 2v8H3.5M10 10h6.5"/><path d="M9 3Q4.5 4 4.5 9H9Z" fill="currentColor" stroke="none"/></svg>拖动旋转</div>
+      <div><svg viewBox="0 0 20 24"><rect x="3.5" y="2" width="13" height="20" rx="6.5"/><path d="M10 6v5" stroke-width="2.4"/></svg>滚轮缩放</div>
+      <div><svg viewBox="0 0 20 24"><rect x="3.5" y="2" width="13" height="20" rx="6.5"/><path d="M10 2v8H3.5M10 10h6.5"/><path d="M11 3q4.5 1 4.5 6H11Z" fill="currentColor" stroke="none"/></svg>右键平移</div>
+      <div title="双击模型上的任意部位"><svg viewBox="0 0 20 24"><circle cx="10" cy="12" r="6.7"/><circle cx="10" cy="12" r="2.1"/><path d="M10 3v3m0 12v3M1 12h3m12 0h3"/></svg>双击聚焦</div>
+    </aside>
+    <div class="loading" id="status" role="status">
+      <span>正在载入模型</span><progress aria-label="载入进度"></progress>
+    </div>
+  </main>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

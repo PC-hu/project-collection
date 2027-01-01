@@ -1,0 +1,16 @@
+{
+  "name": "echoes-of-the-isles",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "three": "0.171.0",
+    "@fontsource/ma-shan-zheng": "6.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.4"
+  }
+}

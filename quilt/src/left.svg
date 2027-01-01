@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 880">
+ <defs>
+  <linearGradient id="wood"><stop stop-color="#b37647"/><stop offset=".28" stop-color="#f6d299"/><stop offset=".72" stop-color="#ecba7b"/><stop offset="1" stop-color="#b9763f"/></linearGradient>
+  <linearGradient id="red"><stop stop-color="#b4483b"/><stop offset=".32" stop-color="#ff9576"/><stop offset=".65" stop-color="#ed725d"/><stop offset="1" stop-color="#a23a34"/></linearGradient>
+  <pattern id="yarn" patternUnits="userSpaceOnUse" width="100" height="5" patternTransform="rotate(-9)">
+    <path d="M0 1H100" stroke="#8e302c" opacity=".6"/><path d="M0 3H100" stroke="#ffb68b" opacity=".65"/>
+  </pattern>
+  <filter id="shadow" x="-40%" y="-40%" width="200%" height="200%"><feDropShadow dx="1" dy="6" stdDeviation="5" flood-color="#663813" flood-opacity=".23"/></filter>
+  <g id="button">
+    <circle r="29" cy="3" fill="#215c55"/><circle r="29" fill="#58a898" stroke="#388171" stroke-width="1.5"/>
+    <circle r="24" fill="none" stroke="#a4d2b7" stroke-width="1.7"/>
+    <circle r="20" fill="#509a89" stroke="#3d8273" stroke-width="2"/>
+    <path d="M-6-6h12M-6 6h12" stroke="#294a46" stroke-width="7" stroke-linecap="round" stroke-dasharray=".1 11.7"/>
+    <path d="M-6-6H6M-6 6H6" stroke="#ffebc0" stroke-width="3" stroke-linecap="round"/>
+  </g>
+ </defs>
+ <path d="M53 286C-7 399 188 440 140 368C98 303-45 454 69 486Q85 490 73 503C42 535 21 523-12 555" fill="none" stroke="#cf644b" stroke-width="2.6" stroke-linecap="round"/>
+ <g transform="translate(60 266) rotate(-27)" filter="url(#shadow)">
+  <rect x="-56" y="43" width="112" height="17" rx="7" fill="url(#wood)" stroke="#aa6837"/>
+  <ellipse rx="55" ry="14" cy="44" fill="#edbb7b" stroke="#a56332"/>
+  <rect x="-44" y="-52" width="88" height="101" rx="12" fill="url(#red)" stroke="#9c3930"/>
+  <rect x="-44" y="-52" width="88" height="101" rx="12" fill="url(#yarn)"/>
+  <path d="M-44-27L43 1M-44 35L43-11M-44 5L44 42M-44 21L44 10" stroke="#f7997b" stroke-width="2" fill="none"/>
+  <rect x="-56" y="-64" width="112" height="17" rx="7" fill="url(#wood)" stroke="#ac733c"/>
+  <ellipse rx="55" ry="14" cy="-61" fill="#ffda9b" stroke="#b5763c"/>
+  <ellipse rx="45" ry="10" cy="-61" fill="none" stroke="#d9a86e"/>
+  <ellipse rx="15" ry="5" cy="-61" fill="#6e422b" stroke="#c28a54" stroke-width="2"/>
+ </g>
+ <g filter="url(#shadow)">
+  <use href="#button" transform="translate(90 664) rotate(28)"/>
+  <use href="#button" transform="translate(36 706) scale(.64) rotate(-15)"/>
+ </g>
+</svg>

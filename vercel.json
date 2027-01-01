@@ -5,6 +5,7 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "redirects": [
+    { "source": "/quilt", "destination": "/quilt/", "permanent": true },
     { "source": "/chengkan", "destination": "/chengkan/", "permanent": true },
     { "source": "/helicopter-lab", "destination": "/helicopter-lab/", "permanent": true },
     { "source": "/shanghai-open-world", "destination": "/shanghai-open-world/", "permanent": true },
@@ -28,6 +29,7 @@
     { "source": "/p2p-transfer", "destination": "/p2p-transfer/", "permanent": true }
   ],
   "rewrites": [
+    { "source": "/quilt/", "destination": "/quilt/index.html" },
     { "source": "/chengkan/", "destination": "/chengkan/index.html" },
     { "source": "/helicopter-lab/", "destination": "/helicopter-lab/index.html" },
     { "source": "/shanghai-open-world/", "destination": "/shanghai-open-world/index.html" },

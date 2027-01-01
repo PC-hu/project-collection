@@ -1,0 +1,11 @@
+{
+  "name": "quilt",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python3 -m http.server 48137 --directory src",
+    "build": "node build.mjs",
+    "test": "node --test",
+    "solve": "node solve.mjs"
+  }
+}

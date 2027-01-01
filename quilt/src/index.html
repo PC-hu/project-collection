@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <base href="./">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>拼布小铺 · 双盘拼图</title>
+  <link rel="icon" href="logo.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg id="defs" width="0" height="0" aria-hidden="true"></svg>
+  <div class="decor" aria-hidden="true"><div></div><div></div></div>
+  <header>
+    <h1><img width="48" height="48" src="logo.svg" alt="">拼布小铺</h1>
+    <nav>
+      <button id="numbers" role="switch" aria-checked="false"><span class="switch"></span><span><span class="wide">显示</span>编号</span></button>
+      <button data-modal="guide"><i data-icon="map"></i>实物对照</button>
+      <button data-modal="help" aria-label="玩法说明"><i data-icon="help"></i><span class="wide">玩法说明</span></button>
+    </nav>
+  </header>
+  <main>
+    <div class="controls">
+      <div id="presets" role="group" aria-label="满格预设"></div>
+      <div class="actions">
+        <button id="undo" aria-label="撤销" title="撤销"><i data-icon="undo"></i></button>
+        <button id="redo" aria-label="重做" title="重做"><i data-icon="redo"></i></button>
+        <button id="clear"><i data-icon="clear"></i>清空棋盘</button>
+        <button data-modal="editor" class="primary"><i data-icon="plus"></i>新建拼块</button>
+      </div>
+    </div>
+    <div class="boardHeads">
+      <button data-tab="0"><span>棋盘 A</span><span class="score"></span></button>
+      <button data-tab="1"><span>棋盘 B</span><span class="score"></span></button>
+    </div>
+    <div class="boards">
+      <div class="frame"><svg data-board="0" viewBox="0 0 900 900" aria-label="棋盘 A"></svg></div>
+      <div class="frame"><svg data-board="1" viewBox="0 0 900 900" aria-label="棋盘 B"></svg></div>
+    </div>
+    <section id="tray">
+      <h2><i data-icon="basket"></i>待用拼块<span id="count"></span></h2>
+      <div id="stock"></div>
+      <button id="result" data-modal="guide" aria-live="polite"></button>
+    </section>
+    <div class="hint"><i data-icon="hand"></i>拖动拼块摆放，点选后可旋转、翻面或收回</div>
+  </main>
+  <div id="tools" hidden>
+    <svg id="mini" width="42" height="42" aria-hidden="true"></svg>
+    <strong id="selection"></strong>
+    <button id="rotate" title="顺时针旋转 (R)"><i data-icon="rotate"></i>旋转</button>
+    <button id="flip" title="水平翻面 (F)"><i data-icon="flip"></i>翻面</button>
+    <button id="take"><i data-icon="basket"></i>收回</button>
+    <button id="delete">删除</button>
+    <button id="cancel" aria-label="取消选择"><i data-icon="x"></i></button>
+  </div>
+  <div role="status" id="toast" hidden></div>
+  <dialog id="guide">
+    <h2>实物对照<button aria-label="关闭" data-close><i data-icon="x"></i></button></h2>
+    <p>照片里的 38 块拼布共 171 格，双盘能放 162 格。最大一块只有 8 格，所以至少要留下两块。五套预设都用 36 块铺满了双盘。</p>
+    <div id="maps"></div>
+    <p>虚线标出照片中的上盘边界。打开「显示编号」可以按图找块。拼法一、二保留下盘原样，拼法二需将 06 号翻面。</p>
+    <button id="showNumbers" class="primary">显示编号并返回</button>
+  </dialog>
+  <dialog id="help">
+    <h2>玩法说明<button data-close aria-label="关闭"><i data-icon="x"></i></button></h2>
+    <h3>试试铺满两块 9 × 9 棋盘</h3>
+    <p>从任一拼法开始，或清空棋盘自己拼。允许剩下拼块，棋盘上不能重叠、越界或留空。切换拼法会收回自制拼块，可以撤销。</p>
+    <h3>摆放和收回</h3>
+    <p>直接拖动，或点选拼块再点空格，拼块第一行最左边的格子会落在此处。窄屏上可先选块，再切换棋盘。点「收回」或将拼块拖到待用区。</p>
+    <h3>旋转和翻面</h3>
+    <p>选中后可顺时针旋转 90° 或左右翻面。如果原位放不下，拼块会回到待用区。键盘可用 R 旋转、F 翻面、Delete 收回、Esc 取消。</p>
+    <h3>新建拼块</h3>
+    <p>在 1 至 9 格宽、高的画布上绘制连通形状，再选花色。棋局与自制拼块自动保存在本机浏览器中。</p>
+  </dialog>
+  <dialog id="editor">
+    <h2>新建拼块<button data-close aria-label="关闭"><i data-icon="x"></i></button></h2>
+    <div class="sizes">
+      <label>宽 <select id="cols"></select></label> × <label>高 <select id="rows"></select></label>
+      <button id="fill">填满</button><button id="erase">清除</button>
+    </div>
+    <div class="canvas"><div id="drawing"></div></div>
+    <div id="palette"></div>
+    <div class="save"><span id="feedback"></span><button class="primary" id="create">添加到待用区</button></div>
+  </dialog>
+</body>
+</html>

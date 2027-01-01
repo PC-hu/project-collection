@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 880">
+ <defs>
+  <linearGradient id="silver" x1="0" x2="1" y1="0" y2="0"><stop stop-color="#756252"/><stop offset=".48" stop-color="#fff"/><stop offset="1" stop-color="#98948c"/></linearGradient>
+  <filter id="shadow" x="-60%" y="-40%" width="220%" height="200%"><feDropShadow dx="1" dy="5" stdDeviation="4" flood-color="#663813" flood-opacity=".24"/></filter>
+  <g id="button">
+    <circle r="29" cy="3" fill="#914d27"/><circle r="29" fill="currentColor" stroke="#a96432" stroke-width="1.5"/>
+    <circle r="25" fill="none" stroke="#fff7ce" opacity=".6" stroke-width="1.7"/>
+    <circle r="20" fill="#ae4e271a" stroke="#7a321855" stroke-width="2"/>
+    <path d="M-6-6h12M-6 6h12" stroke="#633928" stroke-width="7" stroke-linecap="round" stroke-dasharray=".1 11.7"/>
+    <path d="M-6-6L6 6M-6 6L6-6" stroke="#ffedd1" stroke-width="3.3" stroke-linecap="round"/>
+  </g>
+ </defs>
+ <g filter="url(#shadow)">
+  <use href="#button" color="#f5bb46" transform="translate(139 258) scale(.95) rotate(-18)"/>
+  <use href="#button" color="#e87861" transform="translate(188 208) scale(.65) rotate(38)"/>
+ </g>
+ <path d="M251 448C126 391 67 505 144 508C208 510 179 399 101 465C52 508 126 555 167 566S244 639 175 687S68 721 72 663" fill="none" stroke="#438f84" stroke-width="2.6" stroke-linecap="round"/>
+ <g transform="translate(72 663) rotate(33)" filter="url(#shadow)">
+  <path d="M0-164L-5 6C-5 28 5 28 5 6ZM0 10C-3 10-3-12 0-12S3 10 0 10" fill="url(#silver)" stroke="#847667" stroke-width="1.2" fill-rule="evenodd"/>
+ </g>
+ <path d="M72 663Q93 658 115 633" stroke="#438f84" fill="none" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

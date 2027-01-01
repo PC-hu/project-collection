@@ -63,6 +63,7 @@ npm run build
 | 项目 | 运行方式 |
 | --- | --- |
 | [网站门户](Portal/index.html) | Vercel `/portal/`，也可直接用浏览器打开 HTML 文件，无需构建。 |
+| [拼布小铺](quilt/README.md) | Vercel `/quilt/`，双盘拼图游戏，切换满格预设或绘制自己的拼块。 |
 | [呈坎 · 水巷行](chengkan/README.md) | Vercel `/chengkan/`，桌面端步行与飞鸟漫游徽州古村，高精度三维场景。 |
 | [沪上漫游](shanghai-open-world/README.md) | Vercel `/shanghai-open-world/`，步行、驾车或化身飞鸟探索上海两岸，支持横屏触控和 GLB 模型下载。 |
 | [深圳导航](shenzhen-navigation/README.md) | Vercel `/shenzhen-navigation/`，深圳自定义路网、路线规划与实时 GPS 导航。 |

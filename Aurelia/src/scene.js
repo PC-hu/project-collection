@@ -29,7 +29,7 @@ export function compose(camera, w, h) {
 }
 
 export function home(w, h) {
-  const distance = Math.max(10.86, 14.75 * h/w) / (2 * Math.tan(THREE.MathUtils.degToRad(10.5)))
+  const distance = Math.max(13.8, 14.75 * h/w) / (2 * Math.tan(THREE.MathUtils.degToRad(10.5)))
   return new THREE.Vector3(0, -.174, 1).setLength(distance)
 }
 

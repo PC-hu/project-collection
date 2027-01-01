@@ -11,24 +11,35 @@
 }
 * { box-sizing: border-box }
 body { height: 100vh; margin: 0; user-select: none; overflow: hidden }
-main, .sky, #stage, #dust { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden }
+main, .sky, #stage { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden }
 .sky {
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 49% 51% at 50% 45%, rgba(31, 70, 91, .50), transparent 92%),
-    radial-gradient(ellipse 78% 81% at 48% 44%, #0e1f2f, #07101a 62%, #04080e 99%);
+  background: #040c11;
 }
 #stage canvas { display: block; width: 100%; height: 100%; cursor: grab; outline: none }
 #stage canvas:active { cursor: grabbing }
-.dial {
+/* The water and the photograph share a crop, including on wide displays. */
+.garden {
   position: absolute;
-  top: 46.5%;
+  width: max(100vw, 165.33vh);
+  height: max(93vh, 51vw);
+  bottom: 7vh;
+  mask-image: linear-gradient(black 94%, transparent);
   left: 50%;
-  width: min(85vh, 59vw);
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  color: rgba(206, 185, 145, .60);
-  stroke-width: .84;
+  transform: translateX(-50%);
+}
+.garden > * { position: absolute; inset: 0; width: 100%; height: 100% }
+#atmosphere { transition: opacity .3s }
+.inspecting #atmosphere { opacity: 0 }
+.sky::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 30% 27% at 7% 0%, #010a10a8, transparent),
+    radial-gradient(ellipse 25% 23% at 98% 0%, #01080eb8, transparent),
+    radial-gradient(ellipse 32% 25% at 8% 100%, #020810ef, transparent),
+    radial-gradient(ellipse 28% 24% at 94% 100%, #020810ed, transparent);
 }
 button {
   appearance: none;
@@ -55,7 +66,7 @@ button svg, .caption svg, .hints svg {
   fill: none;
 }
 header, .brand, .actions, .stats, .stats span, nav, .hints div, .number { display: flex; align-items: center }
-header, .caption, .hints, .brand { pointer-events: none }
+header, .caption, .hints, .brand { pointer-events: none; text-shadow: 0 2px 7px #01060d }
 header {
   position: absolute;
   top: clamp(23px, 4vh, 52px);
@@ -82,7 +93,7 @@ header {
   gap: 10px;
   color: var(--gold);
   border: 1px solid rgba(226,191,136,.49);
-  background: rgba(208,168,103,.045);
+  background: #09172282;
   height: 41px;
   min-width: 131px;
   padding: 0 20px;
@@ -116,7 +127,7 @@ h1 {
   letter-spacing: .11em;
   text-shadow: 0 3px 23px #03081090;
 }
-.stats { color: #a3afbb; font-size: 12px; gap: 15px }
+.stats { color: #bac9d0; font-size: 12px; gap: 15px }
 .stats span { gap: 5px; line-height: 15px }
 .stats span + span { border-left: 1px solid #a4adb639; padding-left: 15px }
 .stats b {
@@ -126,7 +137,7 @@ h1 {
   font-variant-numeric: tabular-nums;
 }
 .stats svg { width: 16px; height: 16px; stroke-width: 1.15; color: #a2afba; margin-right: 2px }
-.dock { position: absolute; bottom: var(--bottom); left: 50%; transform: translateX(-50%) }
+.dock { position: absolute; bottom: 2vh; left: 50%; transform: translateX(-50%) }
 nav, #views {
   border: 1px solid #b9d5ec29;
   background: linear-gradient(176deg, rgba(26,36,48,.81), var(--panel));
@@ -161,7 +172,7 @@ nav button:hover svg, nav button[aria-pressed=true] svg, nav button[aria-expande
   display: grid;
   grid-template-columns: auto auto;
   gap: 15px 24px;
-  color: #a6b0bb;
+  color: #d1dce0;
   font-size: 12px;
   letter-spacing: .05em;
 }
@@ -197,7 +208,8 @@ nav button:hover svg, nav button[aria-pressed=true] svg, nav button[aria-expande
 #cover {
   position: absolute;
   pointer-events: none;
-  height: min(100vh, 73.627vw);
+  /* Match the home camera framing of the original 10.86-unit poster. */
+  height: min(78.7vh, 73.627vw);
   left: 50%;
   top: 46.5%;
   transform: translate(-50%, -46.5%);

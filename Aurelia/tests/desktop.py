@@ -14,6 +14,8 @@ root = Path(__file__).resolve().parents[1]
 def inspect(page, output):
     page.wait_for_selector("body[data-ready=yes]")
     assert page.locator("#cover").is_hidden()
+    page.locator("#glasshouse").evaluate("image => image.decode()")
+    assert page.locator("#atmosphere").evaluate("canvas => canvas.width > 300")
     triangles = int(page.locator("#triangles").inner_text().replace(",", ""))
     assert triangles > 1_000_000
     print("Full mesh loaded", triangles, flush=True)

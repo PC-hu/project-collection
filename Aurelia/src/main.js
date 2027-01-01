@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { cameraFor, compose, home, loadModel, modelURL } from './scene.js'
-import { engrave } from './background.js'
+import { createAtmosphere } from './background.js'
 
 const $ = id => document.getElementById(id)
 const status = $('status')
@@ -42,7 +42,6 @@ function isSoftwareRenderer(gl) {
 }
 
 async function start() {
-  engrave()
   const gl = canvas.getContext('webgl2', {alpha:true, antialias:true, powerPreference:'high-performance'})
   if (!gl) {
     showError('交互查看需要 WebGL 2，请开启浏览器硬件加速。')
@@ -81,6 +80,7 @@ async function start() {
     }).catch(() => console.warn('轻量模型不可用，将持续显示完整模型。'))
   }
 
+  const atmosphere = createAtmosphere($('atmosphere'), $('glasshouse'), software)
   const dark = new THREE.MeshBasicMaterial({
     color:0x08131e, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1
   })
@@ -93,6 +93,7 @@ async function start() {
   let flight, dragging = false, settling = 0, atHome = true
   function draw(moving) {
     const inspecting = controls.getDistance() < home(innerWidth,innerHeight).length()*.82
+    atmosphere?.setPaused(inspecting)
     document.body.classList.toggle('inspecting', inspecting)
     document.body.classList.toggle('orbiting', !atHome || lift > 0)
     // Keep clearance between the raised wingtips and the toolbar.

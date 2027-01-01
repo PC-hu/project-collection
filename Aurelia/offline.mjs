@@ -9,15 +9,17 @@ const [{output}] = await build({
     rollupOptions: {output: {inlineDynamicImports:true}},
   },
 })
-const [entry, css, icon, cover, high, low, license] = await Promise.all([
+const [entry, css, icon, cover, glasshouse, high, low, license] = await Promise.all([
   readFile('index.html','utf8'), readFile('src/viewer.css','utf8'),
   readFile('public/emblem.svg','base64'), readFile('public/cover.webp','base64'),
+  readFile('public/glasshouse.webp','base64'),
   readFile('public/aurelia.glb','base64'), readFile('public/motion.glb','base64'),
   readFile('node_modules/three/LICENSE','utf8'),
 ])
 const js = output.find(f => f.type === 'chunk').code.replaceAll('</script', '<\\/script')
 const file = entry
   .replaceAll('%BASE_URL%emblem.svg','data:image/svg+xml;base64,' + icon)
+  .replace('%BASE_URL%glasshouse.webp','data:image/webp;base64,' + glasshouse)
   .replace('%BASE_URL%cover.webp','data:image/webp;base64,' + cover)
   .replace('<link rel="stylesheet" href="./src/viewer.css">',() => '<style>'+css+'</style>')
   .replace('<script type="module" src="./src/main.js"></script>', () => [

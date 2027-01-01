@@ -22,7 +22,10 @@ with sync_playwright() as p:
         r.setSize(2700,1800)
         const scene = new Scene()
         scene.add((await loadModel()).root)
-        r.render(scene,cameraFor(2700,1800))
+        // Keep the original poster crop. The viewer scales it to fit the garden.
+        const camera = cameraFor(2700,1800)
+        camera.position.setLength(10.86 / (2 * Math.tan(camera.fov * Math.PI / 360)))
+        r.render(scene,camera)
         return r.domElement.toDataURL("image/webp",.94)
     }""")
     (root / "public/cover.webp").write_bytes(base64.b64decode(image.split(",")[1]))

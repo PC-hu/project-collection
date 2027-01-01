@@ -11,23 +11,10 @@
 <body>
   <main aria-label="蓝曜凤蝶三维展厅">
     <div class="sky" aria-hidden="true">
-      <canvas id="dust"></canvas>
-      <svg class="dial" viewBox="-400 -400 800 800" fill="none">
-        <defs>
-          <path id="spindle" d="M0 -392V-370M0 -367l3.4 5.2L0 -356.6l-3.4 -5.2Z M0 -353V-334"/>
-          <path id="tick" d="M0 -362v5"/>
-        </defs>
-        <g stroke="currentColor">
-          <circle r="361.8" stroke-opacity=".25"/>
-          <circle r="347" stroke-opacity=".14"/>
-          <circle r="321" stroke-opacity=".12" stroke-dasharray="2 7"/>
-          <g id="ticks" stroke-opacity=".40"></g>
-          <g stroke-opacity=".91">
-            <use href="#spindle"/><use href="#spindle" transform="rotate(90)"/>
-            <use href="#spindle" transform="rotate(180)"/><use href="#spindle" transform="rotate(270)"/>
-          </g>
-        </g>
-      </svg>
+      <div class="garden">
+        <img id="glasshouse" src="%BASE_URL%glasshouse.webp" alt="" fetchpriority="high">
+        <canvas id="atmosphere"></canvas>
+      </div>
     </div>
     <img id="cover" src="%BASE_URL%cover.webp" alt="蓝曜凤蝶展翅全貌" fetchpriority="high">
     <div id="stage" aria-label="可交互的三维模型"></div>

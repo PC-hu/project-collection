@@ -69,6 +69,7 @@ npm run build
 | [沪上漫游](shanghai-open-world/README.md) | Vercel `/shanghai-open-world/`，步行、驾车或化身飞鸟探索上海两岸，支持横屏触控和 GLB 模型下载。 |
 | [深圳导航](shenzhen-navigation/README.md) | Vercel `/shenzhen-navigation/`，深圳自定义路网、路线规划与实时 GPS 导航。 |
 | [QuickGloss](QuickGloss/) | Windows 桌面取词助手，本地运行。 |
+| [轻迹 LightTrack](LightTrack/README.md) | Android 15 原生离线运动记录，签名 APK 本机安装，不接入 Web 门户。 |
 | [直传](P2PTransfer/README.md) | Vercel `/p2p-transfer/`，浏览器点对点文件与文字传输。 |
 | [6T SRAM 显微镜](SramLab/README.md) | Vercel `/sram-lab/`，交互式 MOS 开关级读写实验。 |
 | [尺度漫游](universe-scale-lab/README.md) | Vercel `/universe-scale-lab/`，从微观连续缩放到可观测宇宙。 |

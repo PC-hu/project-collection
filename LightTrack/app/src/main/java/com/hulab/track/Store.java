@@ -1,0 +1,20 @@
+package com.hulab.track;
+import android.content.*;import android.database.*;import android.database.sqlite.*;import java.util.*;import java.io.*;import java.text.*;
+final class Store extends SQLiteOpenHelper {
+ static final class Trip {long id,start,elapsed; double meters,max,climb; String state;}
+ static final class Point {double lat,lon,alt,speed,accuracy; long time,id; int seg; boolean hasAlt; Point(Cursor c){lat=c.getDouble(0);lon=c.getDouble(1);hasAlt=!c.isNull(2);alt=c.getDouble(2);speed=c.getDouble(3);accuracy=c.getDouble(4);time=c.getLong(5);seg=c.getInt(6);id=c.getLong(7);}}
+ Store(Context c){super(c,"tracks.db",null,1);}
+ public void onCreate(SQLiteDatabase d){d.execSQL("CREATE TABLE trips(id INTEGER PRIMARY KEY,start INTEGER,elapsed INTEGER DEFAULT 0,meters REAL DEFAULT 0,max REAL DEFAULT 0,climb REAL DEFAULT 0,state TEXT DEFAULT 'recording')");d.execSQL("CREATE TABLE points(id INTEGER PRIMARY KEY,trip INTEGER,lat REAL,lon REAL,alt REAL,speed REAL,accuracy REAL,time INTEGER,seg INTEGER)");d.execSQL("CREATE INDEX points_trip ON points(trip,id)");}
+ public void onUpgrade(SQLiteDatabase d,int old,int n){}
+ long start(){ContentValues v=new ContentValues();v.put("start",System.currentTimeMillis());return getWritableDatabase().insertOrThrow("trips",null,v);}
+ void update(Trip t){ContentValues v=new ContentValues();v.put("elapsed",t.elapsed);v.put("meters",t.meters);v.put("max",t.max);v.put("climb",t.climb);v.put("state",t.state);getWritableDatabase().update("trips",v,"id=?",new String[]{""+t.id});}
+ void save(Trip t,android.location.Location p,double speed,int seg){SQLiteDatabase d=getWritableDatabase(); d.beginTransaction();try{ContentValues v=new ContentValues();v.put("trip",t.id);v.put("lat",p.getLatitude());v.put("lon",p.getLongitude());if(p.hasAltitude())v.put("alt",p.getAltitude());v.put("speed",speed);v.put("accuracy",p.getAccuracy());v.put("time",p.getTime());v.put("seg",seg);d.insertOrThrow("points",null,v);update(t);d.setTransactionSuccessful();}finally{d.endTransaction();}}
+ Trip read(Cursor c){Trip t=new Trip();t.id=c.getLong(0);t.start=c.getLong(1);t.elapsed=c.getLong(2);t.meters=c.getDouble(3);t.max=c.getDouble(4);t.climb=c.getDouble(5);t.state=c.getString(6);return t;}
+ Trip get(long id){try(Cursor c=getReadableDatabase().rawQuery("SELECT id,start,elapsed,meters,max,climb,state FROM trips WHERE id=?",new String[]{""+id})){return c.moveToFirst()?read(c):null;}}
+ ArrayList<Trip> trips(){ArrayList<Trip> a=new ArrayList<>();try(Cursor c=getReadableDatabase().rawQuery("SELECT id,start,elapsed,meters,max,climb,state FROM trips ORDER BY id DESC",null)){while(c.moveToNext())a.add(read(c));}return a;}
+ ArrayList<Point> points(long id){return pointsAfter(id,0);}
+ ArrayList<Point> pointsAfter(long id,long after){ArrayList<Point> a=new ArrayList<>();try(Cursor c=getReadableDatabase().rawQuery("SELECT lat,lon,alt,speed,accuracy,time,seg,id FROM points WHERE trip=? AND id>? ORDER BY id",new String[]{""+id,""+after})){while(c.moveToNext())a.add(new Point(c));}return a;}
+ void delete(long id){SQLiteDatabase d=getWritableDatabase();d.beginTransaction();try{d.delete("points","trip=?",new String[]{""+id});d.delete("trips","id=?",new String[]{""+id});d.setTransactionSuccessful();}finally{d.endTransaction();}}
+ void recover(){getWritableDatabase().execSQL("UPDATE trips SET state='interrupted' WHERE state IN ('recording','paused')");}
+ void export(long id,OutputStream out)throws IOException{SimpleDateFormat f=new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",Locale.US);f.setTimeZone(TimeZone.getTimeZone("UTC"));try(Writer w=new OutputStreamWriter(out,"UTF-8")){w.write("<?xml version=\"1.0\" encoding=\"UTF-8\"?><gpx version=\"1.1\" creator=\"LightTrack\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><name>LightTrack "+id+"</name>");int seg=-1;for(Point p:points(id)){if(seg!=p.seg){if(seg!=-1)w.write("</trkseg>");w.write("<trkseg>");seg=p.seg;}w.write("<trkpt lat=\""+p.lat+"\" lon=\""+p.lon+"\">");if(p.hasAlt)w.write("<ele>"+p.alt+"</ele>");w.write("<time>"+f.format(new Date(p.time))+"</time></trkpt>");}if(seg!=-1)w.write("</trkseg>");w.write("</trk></gpx>");}}
+}

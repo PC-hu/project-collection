@@ -3,94 +3,249 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>home</title>
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      background: #f2f5fb;
-      color: #17243b;
-      font-family: system-ui, "Microsoft YaHei", sans-serif;
-      line-height: 1.5;
-    }
-
-    main {
-      width: min(100% - 2rem, 48rem);
-      margin: clamp(2.5rem, 12vw, 7rem) auto;
-    }
-
-    h1 {
-      margin: 0 0 1.75rem;
-      font-size: clamp(2rem, 6vw, 3.25rem);
-      line-height: 1.15;
-    }
-
-    ul {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-      gap: 1rem;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    a {
-      display: grid;
-      align-content: center;
-      gap: 0.35rem;
-      min-height: 7rem;
-      height: 100%;
-      padding: 1.25rem;
-      border: 1px solid #d7e1f0;
-      border-radius: 1rem;
-      background: #fff;
-      color: inherit;
-      text-decoration: none;
-    }
-
-    a:hover { border-color: #567ac0; }
-    a:hover strong { text-decoration: underline; }
-    a:focus-visible { outline: 3px solid #245bb5; outline-offset: 3px; }
-    strong { font-size: 1.25rem; }
-
-    span {
-      color: #475c79;
-      font-size: 0.875rem;
-      overflow-wrap: anywhere;
-    }
-  </style>
+  <title>HuLab · 项目门户</title>
+  <meta name="description" content="探索 HuLab 的三维作品、沉浸体验、交互实验和实用工具。">
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="portal.css">
+  <script defer src="portal.js"></script>
 </head>
 <body>
-  <main>
-    <h1>home</h1>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.3"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M21 13.2A9.2 9.2 0 0 1 10.8 3 9.2 9.2 0 1 0 21 13.2Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></symbol>
+    <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.5L5 21z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+    <symbol id="chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="shapes" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/><circle cx="17.5" cy="6.5" r="3.5"/></symbol>
+    <symbol id="cube" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10"/></symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M5.1 8c-3.2 2.8-4.6 5.4-3.7 7.1 1.4 2.5 7.2 1.8 13-1.4s9.3-7.1 8.1-9.3c-.7-1.2-2.8-1.3-5.5-.8"/></symbol>
+    <symbol id="flask" viewBox="0 0 24 24"><path d="M8 3h8m-6 0v6L3.6 19a1.5 1.5 0 0 0 1.3 2.3h14.2a1.5 1.5 0 0 0 1.3-2.3L14 9V3M7 14h10"/></symbol>
+    <symbol id="tools" viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="14" rx="2.5"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12.5h18M8 12v2m8-2v2"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8.5 5.5H21M8.5 12H21M8.5 18.5H21M3 5.5h.8M3 12h.8M3 18.5h.8"/></symbol>
+    <symbol id="qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4M14 20h2m5-6v.3m-1 6H21"/></symbol>
+    <symbol id="message" viewBox="0 0 24 24"><path d="M3 7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v7a4 4 0 0 1-4 4H9l-6 4zM7 9h10M7 13h6"/></symbol>
+  </svg>
+
+  <header>
+    <div class="wrap topbar">
+      <a class="brand" href="./index.html" aria-label="HuLab 首页"><img src="mark.svg" width="36" height="36" alt="">HuLab</a>
+      <div class="sections interactive" role="group" aria-label="内容">
+        <button data-section="discover" aria-pressed="true">项目探索</button>
+        <button data-section="saved" aria-pressed="false">我的收藏</button>
+        <button data-section="links" aria-pressed="false">快捷链接</button>
+      </div>
+      <label class="search interactive">
+        <svg aria-hidden="true"><use href="#search"/></svg>
+        <input type="search" placeholder="搜索项目" aria-label="搜索项目和链接" autocomplete="off" aria-keyshortcuts="/">
+        <kbd>/</kbd>
+      </label>
+      <button class="theme icon interactive" aria-label="切换至深色模式">
+        <svg aria-hidden="true"><use href="#moon"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1 class="sr-only">HuLab 项目门户</h1>
+    <section class="hero" aria-label="精选项目" aria-roledescription="轮播">
+      <div class="slide shanghai" aria-live="polite" aria-atomic="true">
+        <img class="scene" src="images/shanghai.webp" alt="" fetchpriority="high">
+        <div class="intro">
+          <div class="eyebrow">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9.5 2.5C10.7 9.1 12 11 18 12.3c-6 1.4-7.4 3.3-8.5 9.7C8.4 15.6 7 13.7 1 12.3 7 11 8.3 9.1 9.5 2.5ZM19 0c.5 3.5 1.2 4.2 4.5 5C20.2 5.7 19.5 6.5 19 10c-.6-3.5-1.3-4.3-4.5-5C17.7 4.2 18.4 3.5 19 0Z"/></svg>
+            精选项目
+          </div>
+          <h2>沪上漫游</h2>
+          <p>漫步外滩，驾车穿越上海街区，或化身飞鸟俯瞰黄浦江。</p>
+          <a href="../shanghai-open-world/">进入项目 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+      </div>
+      <div class="pager interactive" role="group" aria-label="选择精选项目"></div>
+      <div class="arrows interactive">
+        <button class="icon prev" aria-label="上一个精选项目"><svg aria-hidden="true"><use href="#chevron"/></svg></button>
+        <button class="icon next" aria-label="下一个精选项目"><svg aria-hidden="true"><use href="#chevron"/></svg></button>
+      </div>
+    </section>
+
     <nav aria-label="网站入口">
-      <ul>
-        <li><a href="../shanghai-open-world/"><strong>沪上漫游</strong><span>步行逛外滩，驾驶跑车穿过上海街区，化作飞鸟俯瞰黄浦江</span></a></li>
-        <li><a href="../shenzhen-navigation/"><strong>深圳导航</strong><span>自定义道路和路口，规划步行、骑行与驾车路线，跟随 GPS 导航</span></a></li>
-        <li><a href="https://qr-ledger-henna.vercel.app/"><strong>QR Ledger</strong><span>qr-ledger-henna.vercel.app</span></a></li>
-        <li><a href="https://aa565627dd7cf1c3a.app.workbuddy.host/?sharecode=MSOD3GYAZZ"><strong>留言板</strong><span>aa565627dd7cf1c3a.app.workbuddy.host</span></a></li>
-        <li><a href="../p2p-transfer/"><strong>直传</strong><span>在浏览器之间传输文字与文件</span></a></li>
-        <li><a href="../sram-lab/"><strong>6T SRAM 显微镜</strong><span>观察 SRAM 读写与 8 位计算机运行</span></a></li>
-        <li><a href="../universe-scale-lab/"><strong>尺度漫游</strong><span>从微观连续缩放到可观测宇宙</span></a></li>
-        <li><a href="../pelican-ride/"><strong>鹈鹕骑自行车</strong><span>海滨骑行 SVG 循环动画</span></a></li>
-        <li><a href="../chip-assembly/"><strong>芯片内部结构</strong><span>交互查看芯片层级、布线和装配动画</span></a></li>
-        <li><a href="../pensive-angel/"><strong>沉思天使</strong><span>旋转欣赏天使雕塑，近看羽翼与银面具，下载三维模型</span></a></li>
-        <li><a href="../orbital-archive/"><strong>环航者</strong><span>旋转探索多环飞船，查看舰体细节并下载三维模型</span></a></li>
-        <li><a href="../aegis-flagship/"><strong>天穹级旗舰</strong><span>旋转查看参考图风格的巨型环形舰岛与楔形舰体</span></a></li>
-        <li><a href="../helicopter-lab/"><strong>旋翼实验室</strong><span>拆解三维民用直升机，慢放观察总距和周期变距</span></a></li>
-        <li><a href="../aurelia/"><strong>蓝曜凤蝶</strong><span>放大观察百万面机械凤蝶、振翅和下载三维模型</span></a></li>
-        <li><a href="../mechanical-watch/"><strong>机械表工坊</strong><span>手动上链，逐拍观察三维机芯与擒纵机构</span></a></li>
-        <li><a href="../orbital-fleet/"><strong>天穹舰队</strong><span>环绕主舰，切换镜头俯瞰行星上空的护航编队</span></a></li>
-        <li><a href="../baoan-live/"><strong>网球音乐嘉年华</strong><span>走进深圳宝安体育场，在舞台前跳跃，或从看台和空中欣赏灯光秀</span></a></li>
-        <li><a href="../tide-s1/"><strong>汐影 S1</strong><span>旋转查看双门跑车，切换车漆并下载三维模型</span></a></li>
-        <li><a href="../money-creation-lab/"><strong>钱从哪来</strong><span>亲手放贷，看看钱在哪本账里出现</span></a></li>
-        <li><a href="../travel-aa-ledger/"><strong>旅行 AA 记账</strong><span>多币种消费、成员分摊和结算，本地保存</span></a></li>
-        <li><a href="../three-body-lab/"><strong>三体引力实验</strong><span>拖动天体，观察引力轨道如何分岔</span></a></li>
-        <li><a href="https://www.google.com/"><strong>谷歌</strong><span>www.google.com</span></a></li>
-        <li><a href="https://hulab.vercel.app/"><strong>portal</strong><span>hulab.vercel.app</span></a></li>
+      <div class="toolbar interactive">
+        <h2 id="section-title" hidden></h2>
+        <div class="filters" role="group" aria-label="项目类别">
+          <button data-filter="all" aria-pressed="true"><svg aria-hidden="true"><use href="#shapes"/></svg><span>全部<span class="long">项目</span></span></button>
+          <button data-filter="model" aria-pressed="false"><svg aria-hidden="true"><use href="#cube"/></svg><span>三维<span class="long">作品</span></span></button>
+          <button data-filter="scene" aria-pressed="false"><svg aria-hidden="true"><use href="#orbit"/></svg><span><span class="long">沉浸</span>体验</span></button>
+          <button data-filter="lab" aria-pressed="false"><svg aria-hidden="true"><use href="#flask"/></svg><span><span class="long">交互</span>实验</span></button>
+          <button data-filter="tool" aria-pressed="false"><svg aria-hidden="true"><use href="#tools"/></svg><span><span class="long">实用</span>工具</span></button>
+        </div>
+        <span class="count" role="status"></span>
+        <div class="layout" role="group" aria-label="显示方式">
+          <button class="icon" data-layout="grid" aria-label="网格视图" aria-pressed="true"><svg aria-hidden="true"><use href="#grid"/></svg></button>
+          <button class="icon" data-layout="list" aria-label="列表视图" aria-pressed="false"><svg aria-hidden="true"><use href="#list"/></svg></button>
+        </div>
+      </div>
+
+      <ul class="projects">
+        <li data-category="model" data-feature="让机械凤蝶振翅，近看蓝宝石眼斑与金色齿轮。">
+          <a href="../aurelia/" data-keywords="蝴蝶 蓝蝶 三维模型 下载 GLB">
+            <div class="cover aurelia"><img src="images/aurelia.webp" alt=""></div>
+            <div class="info"><strong>蓝曜凤蝶</strong><span>放大蝶翼，细看鳞片与齿轮</span></div>
+          </a>
+        </li>
+        <li data-category="scene">
+          <a href="../orbital-fleet/" data-keywords="太空 飞船 太空船">
+            <div class="cover fleet"><img src="images/fleet.webp" alt=""></div>
+            <div class="info"><strong>天穹舰队</strong><span>驾驶旗舰，俯瞰行星上空的舰队</span></div>
+          </a>
+        </li>
+        <li data-category="model">
+          <a href="../mechanical-watch/" data-keywords="手表 钟表 擒纵">
+            <div class="cover watch"><img src="images/watch.webp" alt=""></div>
+            <div class="info"><strong>机械表工坊</strong><span>手动上链，逐拍观察机芯运转</span></div>
+          </a>
+        </li>
+        <li data-category="model">
+          <a href="../tide-s1/" data-keywords="汽车 模型下载 GLB">
+            <div class="cover tide"><img src="images/tide.webp" alt=""></div>
+            <div class="info"><strong>汐影 S1</strong><span>切换车漆，环绕欣赏双门跑车</span></div>
+          </a>
+        </li>
+        <li data-category="tool">
+          <a href="../shenzhen-navigation/" data-keywords="GPS 步行 骑行 驾车 地图">
+            <div class="cover shenzhen"><img src="images/shenzhen.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>深圳导航</strong><span>自定义路网，规划路线并导航</span></div>
+          </a>
+        </li>
+        <li data-category="lab" data-feature="从普朗克长度到可观测宇宙，连续缩放，感受万物的尺度。">
+          <a href="../universe-scale-lab/">
+            <div class="cover universe"><img src="images/universe.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>尺度漫游</strong><span>从微观世界缩放至可观测宇宙</span></div>
+          </a>
+        </li>
+        <li data-category="model">
+          <a href="../pensive-angel/" data-keywords="天使雕像 模型下载 GLB">
+            <div class="cover angel"><img src="images/angel.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>沉思天使</strong><span>近看雕塑的羽翼、银发与面具</span></div>
+          </a>
+        </li>
+        <li data-category="model">
+          <a href="../chip-assembly/">
+            <div class="cover chip"><img src="images/chip.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>芯片内部结构</strong><span>逐层拆解芯片，查看布线与装配</span></div>
+          </a>
+        </li>
+        <li data-category="scene">
+          <a href="../shanghai-open-world/" data-keywords="上海 城市 跑车 飞鸟">
+            <div class="cover shanghai"><img src="images/shanghai.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>沪上漫游</strong><span>逛外滩、驾车穿行或飞越黄浦江</span></div>
+          </a>
+        </li>
+        <li data-category="lab">
+          <a href="../three-body-lab/">
+            <div class="cover gravity"><img src="images/gravity.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>三体引力实验</strong><span>拖动三颗天体，观察轨道如何分岔</span></div>
+          </a>
+        </li>
+        <li data-category="model">
+          <a href="../helicopter-lab/">
+            <div class="cover helicopter"><img src="images/helicopter.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>旋翼实验室</strong><span>拆解直升机，慢放观察旋翼变距</span></div>
+          </a>
+        </li>
+        <li data-category="tool">
+          <a href="../p2p-transfer/" data-keywords="文件传输 分享">
+            <div class="cover transfer"><img src="images/transfer.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>直传</strong><span>在浏览器之间直传文字与文件</span></div>
+          </a>
+        </li>
+        <li data-category="model" data-feature="转动多环飞船，近看环舱与指挥舱的细节。">
+          <a href="../orbital-archive/" data-keywords="太空 飞船 模型下载 GLB">
+            <div class="cover orbital"><img src="images/orbital.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>环航者</strong><span>旋转多环飞船，近看舰桥与环舱</span></div>
+          </a>
+        </li>
+        <li data-category="lab">
+          <a href="../sram-lab/" data-keywords="8 位计算机 电路">
+            <div class="cover sram"><img src="images/sram.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>6T SRAM 显微镜</strong><span>观察存储单元读写与八位机运行</span></div>
+          </a>
+        </li>
+        <li data-category="scene">
+          <a href="../baoan-live/" data-keywords="深圳 演唱会 灯光秀">
+            <div class="cover concert"><img src="images/concert.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>网球音乐嘉年华</strong><span>走进宝安体育场，切换机位看演出</span></div>
+          </a>
+        </li>
+        <li data-category="tool">
+          <a href="../travel-aa-ledger/" data-keywords="结算 分账">
+            <div class="cover travel"><img src="images/travel.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>旅行 AA 记账</strong><span>记录多币种开销，分摊旅行费用</span></div>
+          </a>
+        </li>
+        <li data-category="lab">
+          <a href="../money-creation-lab/">
+            <div class="cover money"><img src="images/money.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>钱从哪来</strong><span>亲手放贷，看看存款如何产生</span></div>
+          </a>
+        </li>
+        <li data-category="model">
+          <a href="../aegis-flagship/" data-keywords="太空 飞船 模型下载 GLB">
+            <div class="cover flagship"><img src="images/flagship.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>天穹级旗舰</strong><span>从舰艏到舰岛，细看巨舰结构</span></div>
+          </a>
+        </li>
+        <li data-category="scene">
+          <a href="../pelican-ride/">
+            <div class="cover pelican"><img src="images/pelican.webp" alt="" loading="lazy"></div>
+            <div class="info"><strong>鹈鹕骑自行车</strong><span>沿海骑行的 SVG 循环动画</span></div>
+          </a>
+        </li>
       </ul>
+
+      <section class="shortcuts" aria-label="快捷链接">
+        <h2>快捷链接</h2>
+        <ul>
+          <li>
+            <a href="https://qr-ledger-henna.vercel.app/">
+              <svg class="shortcut qr" aria-hidden="true"><use href="#qr"/></svg>
+              <strong>QR Ledger</strong>
+            </a>
+          </li>
+          <li>
+            <a href="https://aa565627dd7cf1c3a.app.workbuddy.host/?sharecode=MSOD3GYAZZ">
+              <svg class="shortcut message" aria-hidden="true"><use href="#message"/></svg>
+              <strong>留言板</strong>
+            </a>
+          </li>
+          <li>
+            <a href="https://www.google.com/">
+              <span class="shortcut google" aria-hidden="true">G</span>
+              <strong>谷歌</strong>
+            </a>
+          </li>
+          <li>
+            <a href="https://hulab.vercel.app/">
+              <img class="shortcut" src="mark.svg" alt="">
+              <strong>portal</strong>
+            </a>
+          </li>
+        </ul>
+      </section>
+      <div class="empty" hidden>
+        <svg aria-hidden="true"><use href="#search"/></svg>
+        <h2></h2>
+        <p></p>
+        <button>查看全部项目</button>
+      </div>
     </nav>
   </main>
+  <footer class="wrap">
+    <span>HuLab</span>
+    <a href="#top">回到顶部 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+  </footer>
+  <template id="save-control">
+    <button class="save icon"><svg aria-hidden="true"><use href="#bookmark"/></svg></button>
+  </template>
 </body>
 </html>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#194f63">
+<title>风屿回响 · 第十三个六月七日</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<img hidden id="sky" src="SKY_URL">
+<div id="stage"></div>
+<div id="title">
+ <div id="cover"></div><div id="dust"></div>
+ <div class="titleBox">
+  <svg class="crown" viewBox="0 0 360 80" aria-hidden="true">
+   <g stroke="currentColor" fill="none">
+    <path d="M27 63Q120 54 166 56M333 63Q240 54 194 56M126 44L153 52M234 44L207 52"/>
+    <circle cx="180" cy="44" r="22"/><circle cx="180" cy="44" r="29" stroke-dasharray="51 9" transform="rotate(12,180,44)"/>
+   </g>
+   <path fill="currentColor" d="M180 0L186 35L207 21L194 39L245 44L194 48L207 66L185 52L180 79L175 52L153 66L166 48L115 44L166 39L153 21L174 35Z"/>
+   <path fill="#fff7d9" d="M180 23L185 44L180 62L175 44Z"/>
+   <path fill="currentColor" d="M110 38L112 44L118 46L112 48L110 54L108 48L102 46L108 44ZM250 38L252 44L258 46L252 48L250 54L248 48L242 46L248 44Z"/>
+  </svg>
+  <h1>风屿回响</h1>
+  <div class="eng">ECHOES OF THE ISLES</div>
+  <div class="chapter"><i></i>序章 · 第十三个六月七日<i></i></div>
+  <button class="primary start" data-act="start" id="start"><span>开始冒险</span></button>
+  <div class="links"><button data-act="team"><u i="team"></u>同行者</button><s></s><button data-act="help"><u i="book"></u>操作指南</button></div>
+ </div>
+ <div id="saveLabel"></div>
+</div>
+<div id="top"><button class="round" data-act="sound" aria-label="开关声音"></button><button class="round" data-act="full" title="全屏" aria-label="全屏"><u i="full"></u></button></div>
+<div id="loading" hidden><div class="spin">✧</div><p>风 正 吹 向 群 岛</p></div>
+<div id="hud" hidden>
+ <div class="leftTop">
+  <button id="miniWrap" data-act="map" title="海岛地图 M"><canvas id="mini" width="330" height="330"></canvas><em>北</em><b>M</b></button>
+  <div class="task"><div id="area"></div><button id="goal" data-act="map"></button></div>
+ </div>
+ <nav><button class="round" data-act="map" aria-label="地图" title="地图 M"><u i="map"></u></button><button class="round" data-act="team" aria-label="同行者" title="同行者 C"><u i="team"></u></button><button class="round" data-act="journal" aria-label="旅行手记" title="手记 J"><u i="book"></u></button><button class="round" data-act="pause" aria-label="菜单" title="菜单 Esc"><u i="menu"></u></button></nav>
+ <div id="party"></div><div id="tag"></div><div id="mobLabels"></div>
+ <button id="action" data-act="interact" hidden></button>
+ <div id="stats"><div><span id="name"></span><small id="health"></small></div><div class="rail"><div id="hp"></div></div><div class="rail thin"><div id="stam"></div></div></div>
+ <div id="keys">WASD 移动　拖动视角　空格 跳跃 / 滑翔　Shift 冲刺</div>
+ <div class="actions">
+ <button data-act="dash" class="round" title="冲刺"><u i="dash"></u><b>Shift</b></button>
+ <button data-act="skill" class="round" id="skill"><u i="star"></u><span></span><b>E</b></button>
+ <button data-act="jump" class="round" title="跳跃 / 滑翔"><u i="wings"></u><b>空格</b></button>
+ <button data-act="attack" id="attack" class="round" title="攻击"><u i="sword"></u><b>左键</b></button>
+ </div>
+ <div id="stick"><div></div></div>
+</div>
+<div id="panel" hidden></div>
+<div id="dialog" hidden></div>
+<div id="toast"></div>
+<script>/*GAME*/</script>
+</body>
+</html>

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 const apps = [
   { directory: 'quilt', slug: 'quilt', output: 'dist' },
+  { directory: 'echoes-of-the-isles', slug: 'echoes-of-the-isles', output: 'dist' },
   { directory: 'shanghai-open-world', slug: 'shanghai-open-world', output: 'dist' },
   { directory: 'chengkan', slug: 'chengkan', output: 'dist' },
   { directory: 'shenzhen-navigation', slug: 'shenzhen-navigation', output: 'dist' },

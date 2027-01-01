@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>呈坎 · 水巷行</title><meta name="description" content="步行穿巷，飞临屋脊。徽州呈坎的实时三维艺术复原。"><link href="style.css" rel="stylesheet"><link rel="icon" href="data:,">
+</head><body>
+<canvas id="world" tabindex="0" aria-label="呈坎三维漫游，按住鼠标拖动转向，WASD 移动"></canvas><div id="shade" class="overlay"></div>
+<div id="loader"><div class="chop">徽<br>州</div><strong>呈 坎</strong><span id="loading">正在铺设石板路与瓦面</span><div class="pulse"></div></div>
+<header class="overlay">
+ <div class="identity"><div class="chop">徽<br>州</div><div><strong>呈坎</strong><span>CHENGKAN</span></div><i></i><div id="siteName">永兴湖</div></div>
+ <div class="tools">
+ <button id="quality" title="切换画质 G"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H3z M9 21h6M12 17v4M7 13l3-4 3 3 4-5"/></svg><b>自适应</b></button>
+ <button id="hud" title="几何统计 H" aria-label="几何统计"><svg viewBox="0 0 24 24"><path d="M3 20h18M5 16V9m7 7V3m7 13v-5"/></svg></button>
+ <button id="photo" title="保存当前画面 P" aria-label="保存当前画面"><svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
+ <button id="help" aria-label="操作说明" title="操作说明 I"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16.5v.1M9 9.5a3 3 0 1 1 5 2.1c-1 .9-2 1-2 2.1"/></svg></button>
+ <button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+ </div>
+</header>
+<aside id="metrics" class="overlay glass" hidden></aside>
+<div id="status" role="status"></div>
+<footer class="overlay">
+ <div class="instructions"><span><kbd>W A S D</kbd> 移动</span><span>拖动转向</span><span id="elevate"><kbd>Q</kbd> 降 <kbd>E</kbd> 升</span><span id="sprint"><kbd>Shift</kbd> 加速</span></div>
+ <div class="dock">
+  <nav id="nav" class="glass" aria-label="快速换景"></nav>
+  <button id="more" class="glass" title="全村导览 M"><svg viewBox="0 0 24 24"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zm6-3v15m8-12v15"/></svg>导览</button>
+ </div>
+ <div id="modes" class="glass"><button id="walking"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m4 11 5-3 4 1 3 4h4m-8-4-2 6 4 1 2 6M10 15l-4 6"/></svg>步行</button><button id="flying"><svg viewBox="0 0 24 24"><path d="M2 5c5 1 8 2 10 7C14 6 18 5 22 4l-5 5-1 4-3 3 1 4-3-2-3 1 2-4-4-4z"/></svg>飞鸟</button></div>
+</footer>
+<div id="mobile" class="overlay"><div id="stick"><div></div></div><button id="up">升</button><button id="down">降</button></div>
+<dialog id="guide"><button class="close" aria-label="关闭">×</button><div class="overline">CHENGKAN · 徽州</div><h2>村落导览</h2>
+<canvas id="map" width="870" height="445" aria-label="以北向上绘制的场景示意图，红点标出当前位置"></canvas><div id="stops"></div>
+<p>红点为当前位置。选择地点即可到达，按 F 可随时切换步行和飞鸟。</p></dialog>
+<dialog id="about"><button class="close" aria-label="关闭">×</button><div class="overline">CHENGKAN · 徽州</div><h2>水巷行</h2>
+<dl><dt>移动</dt><dd>WASD 或方向键，Shift 加速</dd><dt>看向四周</dt><dd>鼠标拖动转向，滚轮变焦。双击锁定视角控制，Esc 释放</dd><dt>飞鸟</dt><dd>F 切换，E 升高，Q 降低。降落时就近寻找通路</dd><dt>换景</dt><dd>M 打开导览，数字 1–9 直达</dd><dt>画质</dt><dd>G 切换。自适应在移动时简化瓦面，停下恢复细节。高精度始终保留完整几何</dd><dt>记录</dt><dd>H 看统计，P 存画面，V 隐藏或恢复界面</dd></dl>
+<p>基于合工大建筑资料、南京大学考察记录与实景照片的艺术复原。巷道、地形、尺度和装饰有推定，不能作为测绘依据。</p></dialog>
+<script src="engine.js"></script><script src="tour.js"></script><script src="ui.js"></script></body></html>
